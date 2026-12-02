@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Invoice {{order.ref}} · {{business}}</title>
+  <style>
+    @page { size: A4; margin: 16mm; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1f2130; margin: 0; padding: 24px; font-size: 13px; line-height: 1.45; background: #f3f4f7; }
+    .sheet { max-width: 800px; margin: 0 auto; background: #fff; padding: 32px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    header { display: flex; justify-content: space-between; gap: 24px; border-bottom: 3px solid #1f2263; padding-bottom: 16px; }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .brand img { width: 64px; height: 64px; object-fit: contain; }
+    .brand b { display: block; font-size: 22px; color: #1f2263; letter-spacing: .02em; }
+    .brand small { color: #5d6170; }
+    h1 { font-size: 26px; margin: 0; text-align: right; color: #1f2263; }
+    .meta { text-align: right; color: #5d6170; }
+    .meta b { color: #1f2130; }
+    .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 20px 0; }
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #5d6170; margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #5d6170; border-bottom: 1px solid #e4e6ec; padding: 8px 6px; }
+    td { padding: 8px 6px; border-bottom: 1px solid #eef0f4; vertical-align: top; }
+    .num { text-align: right; white-space: nowrap; }
+    .totals { margin-left: auto; width: 300px; margin-top: 12px; }
+    .totals div { display: flex; justify-content: space-between; padding: 4px 0; }
+    .totals .grand { font-size: 16px; font-weight: 700; border-top: 2px solid #1f2130; padding-top: 8px; margin-top: 4px; }
+    .totals .due { color: #b3261e; font-weight: 700; }
+    .totals .ok { color: #0f7b3f; font-weight: 700; }
+    h2 { font-size: 14px; margin: 28px 0 4px; color: #1f2263; }
+    .pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: #eceef2; }
+    .pill.paid { background: #e8f5ee; color: #0f7b3f; }
+    .note { margin-top: 28px; padding: 12px; background: #f6f7fa; border-radius: 6px; color: #5d6170; font-size: 12px; }
+    .actions { max-width: 800px; margin: 0 auto 12px; display: flex; justify-content: flex-end; }
+    .actions button { font: inherit; padding: 8px 16px; border: 0; border-radius: 6px; background: #1f2263; color: #fff; cursor: pointer; }
+    @media print { body { background: #fff; padding: 0; } .sheet { box-shadow: none; padding: 0; } .actions { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div>
+  <div class="sheet">
+    <header>
+      <div class="brand">
+        <img src="/juhudi-agro-logo.webp" alt="" />
+        <div>
+          <b>{{business}}</b>
+          <small>{{location.area}}, {{location.city}} · {{contact.callPhoneDisplay}}{{#if contact.email}} · {{contact.email}}{{/if}}</small>
+        </div>
+      </div>
+      <div>
+        <h1>{{#if (eq paidKes order.totalKes)}}Receipt{{else}}Invoice{{/if}}</h1>
+        <div class="meta">No. <b>{{order.ref}}</b><br />Date: {{date order.createdAt}}</div>
+      </div>
+    </header>
+
+    <div class="parties">
+      <div>
+        <div class="label">Customer</div>
+        <b>{{order.customerName}}</b><br />{{phone order.customerPhone}}
+      </div>
+      <div>
+        <div class="label">{{#if (eq order.fulfilment "pickup")}}Collection{{else}}Delivery{{/if}}</div>
+        {{#if (eq order.fulfilment "pickup")}}Pickup at our showroom, {{location.area}}{{else}}{{order.town}}, {{order.county}} County{{/if}}
+        {{#if order.notes}}<br /><small>Note: {{order.notes}}</small>{{/if}}
+      </div>
+    </div>
+
+    <table>
+      <thead><tr><th>#</th><th>Item</th><th class="num">Unit price</th><th class="num">Qty</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+        {{#each items}}
+        <tr><td>{{inc @index}}</td><td>{{name}}</td><td class="num">{{kes unitPriceKes}}</td><td class="num">{{qty}}</td><td class="num">{{kes lineTotalKes}}</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+
+    <div class="totals">
+      <div><span>Subtotal</span><span>{{kes order.subtotalKes}}</span></div>
+      <div><span>Delivery</span><span>{{#if (eq order.fulfilment "pickup")}}Pickup{{else}}{{#if (eq order.deliveryFeeKes null)}}To be confirmed{{else}}{{kes order.deliveryFeeKes}}{{/if}}{{/if}}</span></div>
+      <div class="grand"><span>Total</span><span>{{kes order.totalKes}}</span></div>
+      <div><span>Paid</span><span>{{kes paidKes}}</span></div>
+      {{#if (eq paidKes order.totalKes)}}<div class="ok"><span>Fully paid</span><span>✓</span></div>{{else}}<div class="due"><span>Balance due</span><span>{{kes balanceKes}}</span></div>{{/if}}
+    </div>
+
+    {{#if plan}}
+    <h2>Lipa Mdogo Mdogo plan</h2>
+    <div>{{order.planDepositPercent}}% deposit, then {{order.planCount}} {{order.planFrequency}} {{plural order.planCount "payment" "payments"}}. The machine is released once fully paid.</div>
+    <table>
+      <thead><tr><th>Instalment</th><th>Due date</th><th class="num">Amount</th><th class="num">Paid</th><th>Status</th></tr></thead>
+      <tbody>
+        {{#each plan.schedule}}
+        <tr><td>{{#if (eq seq 0)}}Deposit{{else}}Payment {{seq}}{{/if}}</td><td>{{date dueDate}}</td><td class="num">{{kes amountKes}}</td><td class="num">{{kes paidKes}}</td><td><span class="pill {{status}}">{{#if (eq status "paid")}}Paid{{else}}{{#if (eq status "overdue")}}Overdue{{else}}Due{{/if}}{{/if}}</span></td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    {{#if payments.length}}
+    <h2>Payments received</h2>
+    <table>
+      <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+        {{#each payments}}
+        <tr><td>{{date createdAt}}</td><td>{{method}}</td><td>{{reference}}</td><td class="num">{{kes amountKes}}</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    <div class="note">Thank you for choosing {{business}}. Questions about this {{#if (eq paidKes order.totalKes)}}receipt{{else}}invoice{{/if}}? Call {{contact.callPhoneDisplay}} and quote {{order.ref}}.</div>
+  </div>
+</body>
+</html>

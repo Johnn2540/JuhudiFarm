@@ -1,0 +1,4 @@
+# Python tools for the storefront pre-render and browser tests (Google Chrome must be installed).
+#   pip install -r requirements-dev.txt
+playwright>=1.48
+pillow>=10

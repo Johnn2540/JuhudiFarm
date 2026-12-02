@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.vercel/
+
+# Secrets: never commit real keys. Copy .env.example to .env instead.
+.env
+.env.*
+!.env.example
+
+# Local databases and uploads (development only)
+.local-db*/
+uploads/
+
+# Build output (rebuilt by `npm run build` / `npm run storefront:js`)
+admin/dist/
+storefront/build/
+
+# Python / test artefacts
+__pycache__/
+*.pyc
+tests/*.png
+storefront/tests/*.png
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

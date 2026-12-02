@@ -1,0 +1,6 @@
+Hello {{order.customerName}}, your order {{order.ref}} with {{business}} is confirmed.
+Total: {{kes order.totalKes}}{{#if (eq order.fulfilment "delivery")}}{{#if (eq order.deliveryFeeKes null)}} + delivery (we will confirm the cost){{else}} (including delivery){{/if}}{{/if}}.
+{{#if plan}}
+Lipa Mdogo Mdogo: first payment {{kes plan.next.amountKes}} by {{date plan.next.dueDate}}.
+{{/if}}
+We will share payment details with you. Questions? Call {{callPhone}}.

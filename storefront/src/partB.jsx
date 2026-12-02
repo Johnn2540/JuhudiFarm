@@ -1,0 +1,829 @@
+/* ===== Juhudi Farm — part B (placed after product data) ===== */
+
+/* ---------- Buy controls: Add to cart / stepper / Ask for price ---------- */
+function JBuy({ p, size }) {
+  const { add, dec, state } = y();
+  const ci = state.cart.find((x) => x.id === p.id);
+  const cls = size === "lg" ? " jx-btn-lg" : "";
+  if (p.price == null)
+    return h(JAsk, { className: "jx-btn jx-btn-wa jc-buy" + cls, msg: "Hello Juhudi Farm, what is the price and availability of: " + p.name + "?", wa: "Ask for price", call: "Call for price" });
+  if (ci)
+    return h("div", { className: "jx-step jc-buy" + (size === "lg" ? " is-lg" : ""), role: "group", "aria-label": "Quantity of " + p.name + " in cart" },
+      h("button", { type: "button", onClick: () => dec(p), "aria-label": ci.qty <= 1 ? "Remove from cart" : "Decrease quantity" }, ci.qty <= 1 ? h(rs, null) : h(We, null)),
+      h("span", { "aria-live": "polite" }, ci.qty, h("small", null, " in cart")),
+      h("button", { type: "button", onClick: () => add(p), "aria-label": "Increase quantity" }, h(Ye, null)));
+  return h("button", { type: "button", className: "jx-btn jx-btn-a jc-buy" + cls, onClick: () => add(p) }, h(V, { "aria-hidden": true }), "Add to cart");
+}
+
+/* ---------- Product card ---------- */
+function JCard({ p }) {
+  const { toggleWish, state } = y();
+  const u = jui();
+  const w = state.wishlist.includes(p.id);
+  return h("article", { className: "jc" },
+    h("div", { className: "jc-media" },
+      h("button", { type: "button", className: "jc-imgb", onClick: () => u.setQuick(p), "aria-label": "Quick view: " + p.name },
+        h("img", { src: p.image, srcSet: jsrc(p.image, p.thumb), sizes: "(max-width: 599px) 50vw, (max-width: 839px) 33vw, (max-width: 1023px) 25vw, (max-width: 1199px) 20vw, 200px", alt: p.name, loading: "lazy", decoding: "async", width: 400, height: 400, className: p.image.includes("/logike/") ? "is-contain" : "", onError: (ev) => { ev.currentTarget.style.visibility = "hidden"; } })),
+      p.isNew && h("span", { className: "jc-tag" }, "New"),
+      h("button", { type: "button", className: "jc-wish" + (w ? " is-on" : ""), "aria-label": w ? "Remove " + p.name + " from saved items" : "Save " + p.name, "aria-pressed": w, onClick: () => toggleWish(p) }, h(O, null))),
+    h("div", { className: "jc-body" },
+      h("span", { className: "jc-cat" }, p.category),
+      h("h3", { className: "jc-name" }, h("button", { type: "button", onClick: () => u.setQuick(p), title: p.name }, p.name)),
+      h("p", { className: "jc-price" + (p.price == null ? " is-ask" : "") }, g(p.price)),
+      h(JFrom, { p }),
+      h(JBuy, { p })));
+}
+
+/** "or KSh 7,000/month · Lipa Mdogo Mdogo" under a price, when the product qualifies. */
+function JFrom({ p, big }) {
+  jui();
+  const f = jlmmFrom(p.price);
+  if (!f) return h("p", { className: "jc-from is-empty", "aria-hidden": true }, " ");
+  return h("p", { className: "jc-from" + (big ? " is-big" : "") }, "or ", h("b", null, g(f.amount), "/", f.per), " · Lipa Mdogo Mdogo");
+}
+
+/* ---------- Shop: filters, sort, search, grid ---------- */
+const JPAGE = 12;
+const JSORTS = [["rec", "Recommended"], ["low", "Price: low to high"], ["high", "Price: high to low"], ["az", "Name: A to Z"]];
+function JShop() {
+  const u = jui();
+  const { state } = y();
+  const [n, setN] = l.useState(JPAGE);
+  const chipsRef = l.useRef(null);
+  const list = l.useMemo(() => {
+    let a = u.q ? jfind(u.q) : jprod();
+    if (u.cat === "New") a = a.filter((p) => p.isNew);
+    else if (u.cat !== "All") a = a.filter((p) => p.category === u.cat);
+    if (u.sort !== "rec") {
+      a = [...a];
+      const pv = (p, hi) => (p.price == null ? (hi ? -1 : Infinity) : p.price);
+      if (u.sort === "low") a.sort((x, z2) => pv(x) - pv(z2));
+      else if (u.sort === "high") a.sort((x, z2) => pv(z2, 1) - pv(x, 1));
+      else a.sort((x, z2) => x.name.localeCompare(z2.name));
+    }
+    return a;
+  }, [u.q, u.cat, u.sort, u.ver]);
+  l.useEffect(() => { setN(JPAGE); }, [u.q, u.cat, u.sort]);
+  l.useEffect(() => {
+    const el = chipsRef.current && chipsRef.current.querySelector(".is-on");
+    if (el && chipsRef.current.scrollWidth > chipsRef.current.clientWidth) chipsRef.current.scrollTo({ left: el.offsetLeft - 16, behavior: "smooth" });
+  }, [u.cat]);
+  const chips = ["All", "New", ...jcats().map((c) => c.name)];
+  const title = u.q ? "Search results" : u.cat === "All" ? "All products" : u.cat === "New" ? "New arrivals" : u.cat;
+  return h("section", { className: "jx-sec jx-shop", id: "shop" },
+    h("div", { className: "jx-wrap" },
+      h("div", { className: "jx-shop-h" },
+        h("div", null, h("h2", null, title), h("p", { className: "jx-count", "aria-live": "polite" }, list.length, list.length === 1 ? " product" : " products", u.q ? h(F, null, " for “", h("b", null, u.q), "”") : null)),
+        h("label", { className: "jx-sort" }, h("span", null, "Sort by"),
+          h("select", { value: u.sort, onChange: (ev) => u.setSort(ev.target.value) }, JSORTS.map(([v, t]) => h("option", { key: v, value: v }, t))))),
+      u.q && h("div", { className: "jx-qbar" }, h("span", null, "Showing results for “", h("b", null, u.q), "”"), h("button", { type: "button", onClick: () => u.search("") }, h(S, { "aria-hidden": true }), "Clear search")),
+      h("div", { className: "jx-chips", ref: chipsRef, role: "toolbar", "aria-label": "Filter by category" },
+        chips.map((c) => h("button", { type: "button", key: c, className: "jx-chip-b" + (u.cat === c ? " is-on" : ""), "aria-pressed": u.cat === c, onClick: () => u.setCat(c, true) }, c === "New" ? "New arrivals" : c))),
+      list.length
+        ? h("div", { className: "jx-grid" }, list.slice(0, n).map((p) => h(JCard, { key: p.id, p })))
+        : h("div", { className: "jx-empty" },
+            h(L, { "aria-hidden": true }),
+            h("h3", null, "No products found"),
+            h("p", null, "Try a different word or category, or ask us. We may have it in stock."),
+            h("div", { className: "jx-empty-a" },
+              h("button", { type: "button", className: "jx-btn jx-btn-p", onClick: () => { u.search(""); u.setCat("All", true); } }, "Show all products"),
+              h(JAsk, { className: "jx-btn jx-btn-wa", msg: "Hello Juhudi Farm, do you have: " + (u.q || u.cat) + "?", wa: "Ask on WhatsApp", call: ["Call ", JPHONE] }))),
+      list.length > n && h("div", { className: "jx-more" },
+        h("p", null, "Showing ", Math.min(n, list.length), " of ", list.length),
+        h("div", { className: "jx-more-bar" }, h("span", { style: { width: (Math.min(n, list.length) / list.length) * 100 + "%" } })),
+        h("button", { type: "button", className: "jx-btn jx-btn-ol", onClick: () => setN((x) => x + JPAGE) }, "Show more products"))));
+}
+
+/* ---------- New arrivals carousel ---------- */
+function JNew() {
+  const u = jui();
+  const ref = l.useRef(null);
+  const all = jprod().filter((p) => p.isNew);
+  const items = all.slice(0, 8);
+  const step = (d) => { const el = ref.current; if (el) el.scrollBy({ left: d * el.clientWidth * 0.8, behavior: "smooth" }); };
+  return h("section", { className: "jx-sec jx-new", id: "new", "aria-label": "New arrivals" },
+    h("div", { className: "jx-wrap" },
+      h("div", { className: "jx-row-h" },
+        h("div", null, h("span", { className: "jx-tagline" }, "Just in"), h("h2", null, "New arrivals")),
+        h("div", { className: "jx-row-a" },
+          h("button", { type: "button", className: "jx-arrow", "aria-label": "Scroll left", onClick: () => step(-1) }, h(he, null)),
+          h("button", { type: "button", className: "jx-arrow", "aria-label": "Scroll right", onClick: () => step(1) }, h(ue, null)),
+          h("a", { href: "#shop", className: "jx-link", onClick: (ev) => { ev.preventDefault(); u.setCat("New"); setTimeout(() => jgo("shop"), 0); } }, "View all ", all.length, h(ue, { "aria-hidden": true })))),
+      h("div", { className: "jx-rail", ref }, items.map((p) => h("div", { key: p.id, className: "jx-rail-i" }, h(JCard, { p }))))));
+}
+
+/* ---------- Featured product ---------- */
+const JFEAT = ["18 HP engine", "Built for ploughing & tilling", "Suited to small and medium farms", "Confirm stock & attachments with us"];
+function JFeatured() {
+  const u = jui();
+  const p = (JFEATURED && jprod().find((x) => x.slug === JFEATURED)) || jprod().find((x) => x.isFeatured && x.price != null) || jprod().find((x) => x.id === "j-new-07");
+  if (!p) return null;
+  const feats = p.specs && Object.keys(p.specs).length ? Object.entries(p.specs).slice(0, 4).map(([k, v]) => k + ": " + v) : p.id === "j-new-07" ? JFEAT : [];
+  return h("section", { className: "jx-sec jx-feat-s", "aria-label": "Featured product" },
+    h("div", { className: "jx-wrap" },
+      h("div", { className: "jx-feat" },
+        h("div", { className: "jx-feat-txt" },
+          h("span", { className: "jx-tagline is-light" }, "Featured machine"),
+          h("h2", null, p.name),
+          feats.length > 0 && h("ul", null, feats.map((t) => h("li", { key: t }, h(P, { "aria-hidden": true }), t))),
+          h("p", { className: "jx-feat-price" }, g(p.price)),
+          h("div", { className: "jx-feat-a" },
+            h("div", { className: "jx-feat-buy" }, h(JBuy, { p, size: "lg" })),
+            h(JAsk, { className: "jx-btn jx-btn-ghost jx-btn-lg", msg: "Hello Juhudi Farm, I'm interested in the " + p.name + ". Is it available, and which attachments come with it?", wa: "Ask about it", call: "Call about it" }))),
+        h("button", { type: "button", className: "jx-feat-img", onClick: () => u.setQuick(p), title: "Quick view" },
+          h("img", { src: p.image, alt: p.name, loading: "lazy", decoding: "async", width: 800, height: 687 })))));
+}
+
+/* ---------- How to order ---------- */
+const jsteps = () => [
+  [V, "Add to cart", "Browse the shop and add the machines you need, or ask us for a price."],
+  [V, "Place your order", "Order in the app" + (JHASWA ? " or on WhatsApp" : "") + ". You get an order number straight away. No account needed."],
+  [z, "We confirm", JINST.enabled ? "We confirm availability, delivery cost and your payment: in full or Lipa Mdogo Mdogo." : "We confirm availability, delivery cost and payment details with you."],
+  [G, "Delivery or pickup", "We arrange delivery to you, or collect from our " + JADDR1 + " showroom."],
+];
+function JHow() {
+  jui();
+  return h("section", { className: "jx-sec jx-how", id: "how" },
+    h("div", { className: "jx-wrap" },
+      h("div", { className: "jx-sec-h" }, h("h2", null, "How to order"), h("p", null, "Simple, safe ordering. You only pay after we confirm your order.")),
+      h("ol", { className: "jx-steps" },
+        jsteps().map(([Ic, t, s], i) => h("li", { key: t, className: "jx-stepc" },
+          h("span", { className: "jx-stepc-n" }, i + 1),
+          h("span", { className: "jx-stepc-i" }, h(Ic, { "aria-hidden": true })),
+          h("h3", null, t), h("p", null, s))))));
+}
+
+/* ---------- Why Juhudi ---------- */
+function JWhy() {
+  jui();
+  const items = [
+    [ze, "Wide range", Math.floor(jprod().length / 10) * 10 + "+ machines and equipment: tractors, pumps, generators, solar and more."],
+    [hs, "Honest advice", "Tell us about your farm and we'll recommend the right machine for the job."],
+    [U, "Real showroom", "See the equipment before you buy at our showroom in " + JADDR1 + ", " + JCITY + "."],
+    [JHASWA ? Ie : z, "Easy ordering", JHASWA ? "Order online, on WhatsApp or by phone, whichever suits you." : "Order online or by phone, whichever suits you."],
+  ];
+  return h("section", { className: "jx-sec jx-why", id: "about" },
+    h("div", { className: "jx-wrap" },
+      h("div", { className: "jx-sec-h" }, h("h2", null, "Why farmers choose Juhudi"), h("p", null, JBIZ, " supplies farm machinery and equipment from ", JADDR1, ", ", JCITY)),
+      h("div", { className: "jx-why-g" },
+        items.map(([Ic, t, s]) => h("div", { key: t, className: "jx-why-c" },
+          h("span", { className: "jx-why-i" }, h(Ic, { "aria-hidden": true })),
+          h("h3", null, t), h("p", null, s))))));
+}
+
+/* ---------- Contact ---------- */
+function JContact() {
+  jui();
+  return h("section", { className: "jx-sec jx-contact", id: "contact" },
+    h("div", { className: "jx-wrap jx-contact-in" },
+      h("div", { className: "jx-contact-txt" },
+        h("span", { className: "jx-tagline is-light" }, "Visit or contact us"),
+        h("h2", null, "Talk to us before you buy"),
+        h("p", null, JHASWA ? "Not sure which machine you need? Call, WhatsApp or visit our showroom and we'll help you choose." : "Not sure which machine you need? Call us or visit our showroom and we'll help you choose."),
+        h("ul", { className: "jx-contact-l" },
+          h("li", null, h(Fe, { "aria-hidden": true }), h("a", { href: JMAP, target: "_blank", rel: "noopener noreferrer" }, JADDR1, h("br", null), JADDR2)),
+          h("li", null, h(z, { "aria-hidden": true }), h("a", { href: JTEL }, JPHONE)),
+          JHASWA && h("li", null, h(Ie, { "aria-hidden": true }), h("a", { href: jwa(), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp ", JWAPHONE))),
+        h("div", { className: "jx-contact-a" },
+          h("a", { href: JTEL, className: "jx-btn jx-btn-a jx-btn-lg" }, h(z, { "aria-hidden": true }), "Call now"),
+          JHASWA && h("a", { href: jwa("Hello Juhudi Farm, I have a question."), target: "_blank", rel: "noopener noreferrer", className: "jx-btn jx-btn-wa jx-btn-lg" }, h(Ie, { "aria-hidden": true }), "WhatsApp"),
+          h("a", { href: JMAP, target: "_blank", rel: "noopener noreferrer", className: "jx-btn jx-btn-ghost jx-btn-lg" }, h(Fe, { "aria-hidden": true }), "Directions"))),
+      h("div", { className: "jx-map" },
+        h("iframe", { title: "Map: " + JBIZ + ", " + JADDR1 + ", " + JCITY, src: "https://www.google.com/maps?q=" + encodeURIComponent(JADDR1 + ", " + JADDR2) + "&output=embed", loading: "lazy", referrerPolicy: "no-referrer-when-downgrade", allowFullScreen: true }))));
+}
+
+/* ---------- Footer ---------- */
+function JFooter() {
+  const u = jui();
+  const goCat = (c) => (ev) => { ev.preventDefault(); u.setCat(c); setTimeout(() => jgo("shop"), 0); };
+  const goId = (id) => (ev) => { ev.preventDefault(); jgo(id); };
+  const top = ["Tractors", "Chaff Cutters", "Water Pumps", "Generators", "Solar & Power", "Engines & Motors", "Dairy Equipment", "Irrigation"];
+  return h("footer", { className: "jx-foot" },
+    h("div", { className: "jx-wrap jx-foot-in" },
+      h("div", { className: "jx-foot-b" },
+        h("span", { className: "jx-brand" }, h("span", { className: "jx-logo-bg" }, h(JLogo, { w: 83, hh: 44 })), h(JBrand, { dark: true })),
+        h("p", null, "Farm machinery and equipment for Kenyan farmers: tractors, chaff cutters, pumps, generators, solar and more."),
+        h(JAsk, { className: "jx-btn jx-btn-wa", wa: "Chat on WhatsApp", call: ["Call ", JPHONE] })),
+      h("div", null, h("h3", null, "Shop"), h("ul", null, top.map((c) => h("li", { key: c }, h("a", { href: "#shop", onClick: goCat(c) }, c))))),
+      h("div", null, h("h3", null, "Help"), h("ul", null,
+        h("li", null, h("a", { href: "#how", onClick: goId("how") }, "How to order")),
+        h("li", null, h("a", { href: "#about", onClick: goId("about") }, "Why Juhudi")),
+        h("li", null, h("a", { href: "#contact", onClick: goId("contact") }, "Contact us")),
+        h("li", null, h("a", { href: "#track", onClick: (ev) => { ev.preventDefault(); u.setAccount("track"); } }, "Track your order")),
+        h("li", null, h("a", { href: "#new", onClick: (ev) => { ev.preventDefault(); u.setCat("New"); setTimeout(() => jgo("shop"), 0); } }, "New arrivals")))),
+      h("div", null, h("h3", null, "Contact"), h("ul", { className: "jx-foot-c" },
+        h("li", null, h(Fe, { "aria-hidden": true }), h("a", { href: JMAP, target: "_blank", rel: "noopener noreferrer" }, JADDR1, ", ", JADDR2)),
+        h("li", null, h(z, { "aria-hidden": true }), h("a", { href: JTEL }, JPHONE)),
+        JHASWA && h("li", null, h(Ie, { "aria-hidden": true }), h("a", { href: jwa(), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp ", JWAPHONE))))),
+    h("div", { className: "jx-foot-bot" },
+      h("div", { className: "jx-wrap jx-foot-bot-in" },
+        h("p", null, "© ", new Date().getFullYear(), " Juhudi Farm. All rights reserved."),
+        h("p", null, "Designed by ", h("a", { href: "https://brandlab.co.ke/", target: "_blank", rel: "noopener noreferrer" }, "BrandLab")))));
+}
+
+/* ---------- Drawer shell ---------- */
+function JDrawer({ open, onClose, title, children, foot }) {
+  if (!open) return null;
+  return h("div", { className: "jx-overlay", onClick: onClose },
+    h("aside", { className: "jx-sheet jx-drawer", role: "dialog", "aria-modal": "true", "aria-label": title, onClick: (ev) => ev.stopPropagation() },
+      h("div", { className: "jx-sheet-h" }, h("h2", null, title), h("button", { type: "button", className: "jx-x", "aria-label": "Close", onClick: onClose, autoFocus: true }, h(S, null))),
+      h("div", { className: "jx-sheet-b" }, children),
+      foot && h("div", { className: "jx-sheet-f" }, foot)));
+}
+
+/* ---------- Cart ---------- */
+function JCart() {
+  const { cartOpen, setCartOpen, state, setQty, remove, subtotal, cartCount, setCheckoutOpen } = y();
+  const close = () => setCartOpen(false);
+  const items = state.cart;
+  return h(JDrawer, {
+    open: cartOpen, onClose: close, title: "Cart (" + cartCount + ")",
+    foot: items.length > 0 && h(F, null,
+      h("div", { className: "jx-tot" }, h("span", null, "Subtotal"), h("b", null, g(subtotal))),
+      h("p", { className: "jx-note" }, "Delivery cost is confirmed with you before you pay."),
+      h("button", { type: "button", className: "jx-btn jx-btn-a jx-btn-lg jx-btn-full", onClick: () => { close(); setCheckoutOpen(true); } }, "Checkout (", g(subtotal), ")"),
+      h("button", { type: "button", className: "jx-btn jx-btn-link jx-btn-full", onClick: close }, "Continue shopping")),
+  },
+    items.length === 0
+      ? h("div", { className: "jx-empty is-sm" }, h(Qe, { "aria-hidden": true }), h("h3", null, "Your cart is empty"), h("p", null, "Browse our machines and add what you need."),
+          h("button", { type: "button", className: "jx-btn jx-btn-a", onClick: () => { close(); setTimeout(() => jgo("shop"), 0); } }, "Start shopping"))
+      : h("ul", { className: "jx-lines" }, items.map((d) => h("li", { key: d.id, className: "jx-line" },
+          h("img", { src: d.image, alt: "", width: 72, height: 72, className: d.image.includes("/logike/") ? "is-contain" : "" }),
+          h("div", { className: "jx-line-m" },
+            h("p", { className: "jx-line-n" }, d.name),
+            h("p", { className: "jx-line-u" }, g(d.price), " each"),
+            h("div", { className: "jx-line-r" },
+              h("div", { className: "jx-qty", role: "group", "aria-label": "Quantity of " + d.name },
+                h("button", { type: "button", onClick: () => setQty(d.id, d.qty - 1), disabled: d.qty <= 1, "aria-label": "Decrease quantity" }, h(We, null)),
+                h("span", { "aria-live": "polite" }, d.qty),
+                h("button", { type: "button", onClick: () => setQty(d.id, d.qty + 1), "aria-label": "Increase quantity" }, h(Ye, null))),
+              h("b", null, g(d.price * d.qty)))),
+          h("button", { type: "button", className: "jx-line-x", onClick: () => remove(d.id), "aria-label": "Remove " + d.name }, h(rs, null))))));
+}
+
+/* ---------- Saved items (wishlist) ---------- */
+function JWish() {
+  const u = jui();
+  const { state, toggleWish } = y();
+  const items = _.filter((p) => state.wishlist.includes(p.id));
+  const close = () => u.setWishOpen(false);
+  return h(JDrawer, { open: u.wishOpen, onClose: close, title: "Saved items (" + items.length + ")" },
+    items.length === 0
+      ? h("div", { className: "jx-empty is-sm" }, h(O, { "aria-hidden": true }), h("h3", null, "No saved items yet"), h("p", null, "Tap the ♡ on any product to save it for later."),
+          h("button", { type: "button", className: "jx-btn jx-btn-a", onClick: () => { close(); setTimeout(() => jgo("shop"), 0); } }, "Browse products"))
+      : h("ul", { className: "jx-lines" }, items.map((p) => h("li", { key: p.id, className: "jx-line" },
+          h("img", { src: p.image, alt: "", width: 72, height: 72, className: p.image.includes("/logike/") ? "is-contain" : "" }),
+          h("div", { className: "jx-line-m" },
+            h("p", { className: "jx-line-n" }, p.name),
+            h("p", { className: "jx-line-u" }, g(p.price)),
+            h("div", { className: "jx-line-buy" }, h(JBuy, { p }))),
+          h("button", { type: "button", className: "jx-line-x", onClick: () => toggleWish(p), "aria-label": "Remove " + p.name + " from saved items" }, h(rs, null))))));
+}
+
+/* ---------- Quick view ---------- */
+function JQuick() {
+  const u = jui();
+  const { toggleWish, state } = y();
+  const p = u.quick;
+  if (!p) return null;
+  const w = state.wishlist.includes(p.id);
+  const close = () => u.setQuick(null);
+  return h("div", { className: "jx-overlay is-center", onClick: close },
+    h("div", { className: "jx-modal jx-qv", role: "dialog", "aria-modal": "true", "aria-label": p.name, onClick: (ev) => ev.stopPropagation() },
+      h("button", { type: "button", className: "jx-x jx-modal-x", "aria-label": "Close", onClick: close, autoFocus: true }, h(S, null)),
+      h("div", { className: "jx-qv-img" }, h("img", { src: p.image, alt: p.name, className: p.image.includes("/logike/") ? "is-contain" : "" })),
+      h("div", { className: "jx-qv-txt" },
+        h("span", { className: "jc-cat" }, p.category),
+        h("h2", null, p.name),
+        h("p", { className: "jx-qv-price" }, g(p.price)),
+        jlmmFrom(p.price) && h("div", { className: "jx-lmm-box" },
+          h("b", null, "Lipa Mdogo Mdogo available"),
+          h("p", null, "Pay a ", JINST.minDepositPercent, "% deposit (", g(Math.ceil((p.price * JINST.minDepositPercent) / 100)), "), then from ", g(jlmmFrom(p.price).amount), " a ", jlmmFrom(p.price).per, ". Choose your plan at checkout.")),
+        p.description && h("p", { className: "jx-qv-desc" }, p.description),
+        p.specs && Object.keys(p.specs).length > 0 && h("dl", { className: "jx-qv-specs" }, Object.entries(p.specs).map(([k, v]) => h(F, { key: k }, h("dt", null, k), h("dd", null, v)))),
+        h("p", { className: "jx-note" }, h(Se, { "aria-hidden": true }), "Availability and delivery cost are confirmed when you order."),
+        h("div", { className: "jx-qv-a" },
+          h(JBuy, { p, size: "lg" }),
+          h("button", { type: "button", className: "jx-btn jx-btn-ol jx-btn-lg" + (w ? " is-on" : ""), "aria-pressed": w, onClick: () => toggleWish(p) }, h(O, { "aria-hidden": true }), w ? "Saved" : "Save")),
+        h(JCallback, { p }),
+        h(JAsk, { className: "jx-qv-wa" + (JHASWA ? "" : " is-call"), msg: "Hello Juhudi Farm, I'm interested in: " + p.name + (p.price != null ? " (" + g(p.price) + ")" : "") + ". Is it available?", wa: "Ask about this product on WhatsApp", call: ["Questions? Call ", JPHONE] }))));
+}
+
+/* ---------- Checkout (order saved on the server; phone/WhatsApp fallback when offline) ---------- */
+const JCOUNTIES = ["Baringo", "Bomet", "Bungoma", "Busia", "Elgeyo-Marakwet", "Embu", "Garissa", "Homa Bay", "Isiolo", "Kajiado", "Kakamega", "Kericho", "Kiambu", "Kilifi", "Kirinyaga", "Kisii", "Kisumu", "Kitui", "Kwale", "Laikipia", "Lamu", "Machakos", "Makueni", "Mandera", "Marsabit", "Meru", "Migori", "Mombasa", "Murang'a", "Nairobi", "Nakuru", "Nandi", "Narok", "Nyamira", "Nyandarua", "Nyeri", "Samburu", "Siaya", "Taita-Taveta", "Tana River", "Tharaka-Nithi", "Trans Nzoia", "Turkana", "Uasin Gishu", "Vihiga", "Wajir", "West Pokot"];
+const jphoneOk = (v) => /^(?:\+?254|0)?[17]\d{8}$/.test(v.replace(/[\s-]/g, ""));
+function JField({ label, error, children, full, hint }) {
+  return h("label", { className: "jx-field" + (full ? " is-full" : "") + (error ? " has-err" : "") },
+    h("span", { className: "jx-field-l" }, label),
+    children,
+    error ? h("span", { className: "jx-field-e", role: "alert" }, error) : hint ? h("span", { className: "jx-field-h" }, hint) : null);
+}
+function JCheckout() {
+  const { checkoutOpen, setCheckoutOpen, state, subtotal, clear, toast } = y();
+  const u = jui();
+  const [step, setStep] = l.useState(1);
+  const [f, setF] = l.useState({ name: "", phone: "", county: "Nairobi", town: "", method: "deliver", notes: "" });
+  const [err, setErr] = l.useState({});
+  const [ref, setRef] = l.useState("");
+  const [busy, setBusy] = l.useState(false);
+  const [problem, setProblem] = l.useState("");
+  const [offline, setOffline] = l.useState(false);
+  const [placed, setPlaced] = l.useState(null);
+  const defFreq = JINST.allowMonthly ? "monthly" : "weekly";
+  const [pay, setPay] = l.useState({ type: "full", depositPercent: JINST.minDepositPercent, frequency: defFreq, count: Math.min(3, jlmmMax(defFreq)) });
+  l.useEffect(() => {
+    if (!checkoutOpen) { setStep(1); setErr({}); setProblem(""); setOffline(false); setPlaced(null); return; }
+    if (u.me && u.me.phoneNumber) setF((o) => (o.phone ? o : { ...o, phone: "0" + u.me.phoneNumber.replace(/^\+254/, "") }));
+  }, [checkoutOpen]);
+  if (!checkoutOpen) return null;
+  const close = () => setCheckoutOpen(false);
+  const set = (k) => (ev) => setF((o) => ({ ...o, [k]: ev.target.value }));
+  const items = state.cart;
+  const lmm = jlmmOk(subtotal);
+  const plan = pay.type === "installments" && lmm ? { depositPercent: pay.depositPercent, frequency: pay.frequency, count: Math.min(pay.count, jlmmMax(pay.frequency)) } : null;
+  const preview = plan ? jschedule(subtotal, plan) : null;
+  const setPlan = (patchObj) => setPay((o) => {
+    const n = { ...o, ...patchObj };
+    n.count = Math.min(n.count, jlmmMax(n.frequency));
+    return n;
+  });
+  const validate = () => {
+    const e2 = {};
+    if (f.name.trim().length < 2) e2.name = "Please enter your full name.";
+    if (!jphoneOk(f.phone)) e2.phone = "Enter a valid Kenyan phone number, e.g. 0712 345 678.";
+    if (f.method === "deliver" && f.town.trim().length < 2) e2.town = "Please enter your town or area for delivery.";
+    setErr(e2);
+    return !Object.keys(e2).length;
+  };
+  const next = (ev) => {
+    ev.preventDefault();
+    if (!validate()) return;
+    const d = new Date();
+    setRef("JUH-" + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase());
+    setProblem("");
+    setStep(2);
+  };
+  /** Sends the order to the server. Falls back to the phone/WhatsApp flow if the server can't be reached. */
+  const place = async (channel) => {
+    setBusy(true);
+    setProblem("");
+    // Open the WhatsApp window during the tap (pop-up blockers allow that), point it at the order once saved.
+    const win = channel === "whatsapp" ? window.open("", "_blank") : null;
+    try {
+      const r = await jpost("/api/orders", {
+        items: items.map((x) => ({ id: x.id, qty: x.qty })),
+        customer: { name: f.name.trim(), phone: f.phone.trim() },
+        fulfilment: f.method === "deliver" ? "delivery" : "pickup",
+        county: f.method === "deliver" ? f.county : undefined,
+        town: f.method === "deliver" ? f.town.trim() : undefined,
+        notes: f.notes.trim() || undefined,
+        channel: channel || "app",
+        paymentPlan: plan ? { type: "installments", ...plan } : { type: "full" },
+      });
+      if (r.ok && r.data && r.data.ref) {
+        const done = { ref: r.data.ref, subtotalKes: r.data.subtotalKes, phone: f.phone.trim(), plan: r.data.plan, channel: channel || "app" };
+        // Server renders the WhatsApp text from templates/whatsapp/order.hbs; local text is only a fallback.
+        done.waUrl = jwa(r.data.whatsappText || msg(r.data.ref, r.data.plan));
+        if (win) { try { win.location.href = done.waUrl; } catch (_e) { /* user can use the button */ } }
+        setPlaced(done);
+        clear();
+        setStep(3);
+        return;
+      }
+      if (win) win.close();
+      if (r.status === 400 && r.data && r.data.issues) {
+        const e2 = {};
+        for (const i of r.data.issues) e2[i.path === "customer.name" ? "name" : i.path === "customer.phone" ? "phone" : i.path] = i.message;
+        setErr(e2);
+        setStep(1);
+        return;
+      }
+      if (!r.data) { setOffline(true); return; }
+      setProblem(r.data.error || "We couldn't place your order. Please try again or call us.");
+    } catch (_e) {
+      if (win) win.close();
+      setOffline(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const pickupText = "Pickup: " + JADDR1 + " showroom, " + JCITY;
+  const msg = (theRef, srvPlan) => [
+    JHASWA ? "Hello " + JBIZ + ", I would like to place an order." : JBIZ + " order",
+    "Order ref: " + (theRef || ref),
+    "",
+    ...items.map((x, i) => i + 1 + ". " + x.name + " × " + x.qty + " = " + g(x.price * x.qty)),
+    "",
+    "Subtotal: " + g(subtotal),
+    plan ? "Payment: Lipa Mdogo Mdogo, " + plan.depositPercent + "% deposit then " + plan.count + " " + plan.frequency + " payments" : "Payment: in full",
+    ...((srvPlan && srvPlan.schedule) || preview || []).map((r) => "  " + (r.seq === 0 ? "Deposit" : "Payment " + r.seq) + ": " + g(r.amountKes) + " by " + jday(r.dueDate)),
+    f.method === "deliver" ? "Delivery to: " + f.town.trim() + ", " + f.county + " County (please confirm delivery cost)" : pickupText,
+    "",
+    "Name: " + f.name.trim(),
+    "Phone: " + f.phone.trim(),
+    f.notes.trim() ? "Notes: " + f.notes.trim() : "",
+  ].filter((x, i, a) => !(x === "" && a[i - 1] === "")).join("\n").trim();
+  const copy = () => {
+    const t = msg();
+    const ok = () => toast("Order details copied", "info");
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, () => window.prompt("Copy your order details:", t));
+    else window.prompt("Copy your order details:", t);
+  };
+  const steps = ["Your details", offline ? (JHASWA ? "Review & send" : "Review & call") : "Review", "Done"];
+  const review = h(F, null,
+    h("ul", { className: "jx-rev-l" }, items.map((x) => h("li", { key: x.id }, h("span", null, x.name, h("small", null, " × ", x.qty)), h("b", null, g(x.price * x.qty))))),
+    h("div", { className: "jx-tot" }, h("span", null, "Subtotal"), h("b", null, g(subtotal))),
+    h("div", { className: "jx-rev-row" }, h("span", null, f.method === "deliver" ? "Delivery" : "Pickup"), h("span", null, f.method === "deliver" ? f.town.trim() + ", " + f.county + " · cost confirmed with you" : JADDR1 + " showroom · free")),
+    h("div", { className: "jx-rev-row" }, h("span", null, "Contact"), h("span", null, f.name.trim(), " · ", f.phone.trim())),
+    h("div", { className: "jx-rev-row" }, h("span", null, "Payment"), h("span", null, plan ? "Lipa Mdogo Mdogo · " + plan.depositPercent + "% deposit, " + plan.count + " " + plan.frequency + " payments" : "Pay in full after we confirm")),
+    preview && h(JSchedule, { rows: preview, note: "Final amounts are confirmed with you (delivery is added to the last payments)." }));
+  let body, foot;
+  if (step === 3 && placed) {
+    body = h("div", { className: "jx-done" },
+      h("span", { className: "jx-done-i" }, h(P, { "aria-hidden": true })),
+      h("h3", null, "Thank you! Your order is placed"),
+      h("p", { className: "jx-done-ref" }, "Order number ", h("b", null, placed.ref)),
+      h("p", null, "We've sent a confirmation SMS to ", h("b", null, placed.phone), " and will call you shortly to confirm availability, delivery cost and payment. You pay only after we confirm."),
+      placed.plan && h(JSchedule, { rows: placed.plan.schedule, note: "Your Lipa Mdogo Mdogo plan. We release the machine once it is fully paid." }),
+      placed.channel === "whatsapp" && h("p", { className: "jx-note" }, "WhatsApp didn't open? ", h("a", { href: placed.waUrl, target: "_blank", rel: "noopener noreferrer" }, "Send the order on WhatsApp"), "."),
+      h("p", { className: "jx-note" }, "Questions? Call ", h("a", { href: JTEL }, JPHONE), " and quote your order number."));
+    foot = h(F, null,
+      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => { close(); u.setAccount("track", { ref: placed.ref, phone: placed.phone }); } }, "Track this order"),
+      h("button", { type: "button", className: "jx-btn jx-btn-a jx-btn-lg", onClick: close }, "Continue shopping"));
+  } else if (items.length === 0 && step < 3) {
+    body = h("div", { className: "jx-empty is-sm" }, h(Qe, { "aria-hidden": true }), h("h3", null, "Your cart is empty"), h("p", null, "Add products before checking out."));
+    foot = h("button", { type: "button", className: "jx-btn jx-btn-a", onClick: () => { close(); setTimeout(() => jgo("shop"), 0); } }, "Start shopping");
+  } else if (step === 1) {
+    body = h("form", { id: "jx-co-form", className: "jx-form", onSubmit: next, noValidate: true },
+      h(JField, { label: "Full name *", error: err.name }, h("input", { value: f.name, onChange: set("name"), autoComplete: "name", placeholder: "e.g. Jane Wanjiku", "aria-invalid": !!err.name })),
+      h(JField, { label: "Phone number *", error: err.phone }, h("input", { type: "tel", inputMode: "tel", value: f.phone, onChange: set("phone"), autoComplete: "tel", placeholder: "0712 345 678", "aria-invalid": !!err.phone })),
+      h("fieldset", { className: "jx-field is-full jx-radios" },
+        h("legend", { className: "jx-field-l" }, "How do you want to receive your order?"),
+        h("label", { className: "jx-radio" + (f.method === "deliver" ? " is-on" : "") }, h("input", { type: "radio", name: "method", value: "deliver", checked: f.method === "deliver", onChange: set("method") }), h(G, { "aria-hidden": true }), h("span", null, h("b", null, "Deliver to me"), h("small", null, "Delivery cost confirmed before you pay"))),
+        h("label", { className: "jx-radio" + (f.method === "pickup" ? " is-on" : "") }, h("input", { type: "radio", name: "method", value: "pickup", checked: f.method === "pickup", onChange: set("method") }), h(U, { "aria-hidden": true }), h("span", null, h("b", null, "Pick up in ", JADDR1), h("small", null, "Free · our showroom in ", JADDR1, ", ", JCITY)))),
+      f.method === "deliver" && h(F, null,
+        h(JField, { label: "County *", error: err.county }, h("select", { value: f.county, onChange: set("county") }, JCOUNTIES.map((c) => h("option", { key: c, value: c }, c)))),
+        h(JField, { label: "Town / area *", error: err.town }, h("input", { value: f.town, onChange: set("town"), autoComplete: "address-level2", placeholder: "e.g. Mlolongo", "aria-invalid": !!err.town }))),
+      h("fieldset", { className: "jx-field is-full jx-radios" },
+        h("legend", { className: "jx-field-l" }, "How would you like to pay?"),
+        h("label", { className: "jx-radio" + (!plan ? " is-on" : "") }, h("input", { type: "radio", name: "pay", checked: !plan, onChange: () => setPlan({ type: "full" }) }), h(P, { "aria-hidden": true }), h("span", null, h("b", null, "Pay in full"), h("small", null, g(subtotal), " after we confirm your order"))),
+        h("label", { className: "jx-radio" + (plan ? " is-on" : "") + (!lmm ? " is-off" : "") }, h("input", { type: "radio", name: "pay", checked: !!plan, disabled: !lmm, onChange: () => setPlan({ type: "installments" }) }), h(T, { "aria-hidden": true }), h("span", null, h("b", null, "Lipa Mdogo Mdogo"), h("small", null, lmm ? "Deposit now, the rest in small payments" : JINST.enabled ? "Available on orders from " + g(JINST.minOrderKes) : "Not available right now")))),
+      plan && h("div", { className: "jx-lmm is-full" },
+        h("div", { className: "jx-lmm-opts" },
+          h(JField, { label: "Deposit" }, h("select", { value: pay.depositPercent, onChange: (ev) => setPlan({ depositPercent: Number(ev.target.value) }) },
+            [0, 10, 20, 30, 40, 50, 60, 70, 80, 90].filter((p) => p >= JINST.minDepositPercent).map((p) => h("option", { key: p, value: p }, p + "% · " + g(Math.ceil((subtotal * p) / 100)))))),
+          (JINST.allowWeekly && JINST.allowMonthly) && h(JField, { label: "Pay" }, h("div", { className: "jx-seg", role: "group", "aria-label": "Payment frequency" },
+            ["weekly", "monthly"].map((fq) => h("button", { type: "button", key: fq, className: pay.frequency === fq ? "is-on" : "", "aria-pressed": pay.frequency === fq, onClick: () => setPlan({ frequency: fq }) }, fq === "weekly" ? "Weekly" : "Monthly")))),
+          h(JField, { label: "Number of payments" }, h("select", { value: Math.min(pay.count, jlmmMax(pay.frequency)), onChange: (ev) => setPlan({ count: Number(ev.target.value) }) },
+            Array.from({ length: jlmmMax(pay.frequency) }, (_x, i) => i + 1).map((n) => h("option", { key: n, value: n }, n + " " + (pay.frequency === "weekly" ? "week" : "month") + (n > 1 ? "s" : "")))))),
+        h(JSchedule, { rows: preview, compact: true }),
+        h("p", { className: "jx-note" }, h(Se, { "aria-hidden": true }), JINST.terms)),
+      h(JField, { label: "Notes (optional)", full: true, hint: "e.g. preferred delivery day, landmark, questions" }, h("textarea", { value: f.notes, onChange: set("notes"), rows: 2 })));
+    foot = h(F, null,
+      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: close }, "Cancel"),
+      h("button", { type: "submit", form: "jx-co-form", className: "jx-btn jx-btn-p jx-btn-lg" }, "Review order", h(ue, { "aria-hidden": true })));
+  } else if (step === 2 && !offline) {
+    body = h("div", { className: "jx-review" },
+      review,
+      problem && h("p", { className: "jx-co-err", role: "alert" }, problem),
+      h("div", { className: "jx-info" }, h(Se, { "aria-hidden": true }), h("p", null, "Your order goes straight to our team", JHASWA ? " (choose WhatsApp to also chat with us about it)" : "", ". We'll call you on ", h("b", null, f.phone.trim()), " to confirm availability, delivery cost and payment. You pay only after we confirm.")));
+    foot = h(F, null,
+      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => setStep(1) }, h(he, { "aria-hidden": true }), "Edit details"),
+      h("span", { className: "jx-co-acts" },
+        JHASWA && h("button", { type: "button", className: "jx-btn jx-btn-wa jx-btn-lg", disabled: busy, onClick: () => place("whatsapp") }, h(Ie, { "aria-hidden": true }), "Order via WhatsApp"),
+        h("button", { type: "button", className: "jx-btn jx-btn-a jx-btn-lg", disabled: busy, onClick: () => place("app") }, busy ? "Placing order…" : "Place order")));
+  } else if (step === 2) {
+    body = h("div", { className: "jx-review" },
+      review,
+      h("p", { className: "jx-co-err", role: "alert" }, "We couldn't reach our ordering system. You can still order by ", JHASWA ? "WhatsApp or " : "", "phone:"),
+      h("div", { className: "jx-info" }, h(Se, { "aria-hidden": true }), (JHASWA ? h("p", null, "Tapping ", h("b", null, "Send order on WhatsApp"), " opens WhatsApp with your order filled in. Press send there. We'll confirm availability, delivery cost and payment details before you pay anything.") : h("p", null, "Call us on ", h("b", null, JPHONE), " to place this order and quote reference ", h("b", null, ref), ". We'll confirm availability, delivery cost and payment details before you pay anything."))));
+    foot = h(F, null,
+      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => setStep(1) }, h(he, { "aria-hidden": true }), "Edit details"),
+      JHASWA
+        ? h("a", { className: "jx-btn jx-btn-wa jx-btn-lg", href: jwa(msg()), target: "_blank", rel: "noopener noreferrer", onClick: () => setTimeout(() => setStep(3), 300) }, h(Ie, { "aria-hidden": true }), "Send order on WhatsApp")
+        : h("span", { className: "jx-co-acts" },
+            h("button", { type: "button", className: "jx-btn jx-btn-ol jx-btn-lg", onClick: copy }, "Copy order details"),
+            h("a", { className: "jx-btn jx-btn-p jx-btn-lg", href: JTEL, onClick: () => setTimeout(() => setStep(3), 300) }, h(z, { "aria-hidden": true }), "Call to place order")));
+  } else {
+    body = h("div", { className: "jx-done" },
+      h("span", { className: "jx-done-i" }, h(P, { "aria-hidden": true })),
+      h("h3", null, JHASWA ? "Almost done: send the message in WhatsApp" : "Almost done: call us to place your order"),
+      JHASWA ? h("p", null, "Your order ", h("b", null, ref), " is ready in WhatsApp. Once you press send, we'll reply to confirm availability, delivery and payment.") : h("p", null, "Call ", h("a", { href: JTEL }, JPHONE), " and quote order reference ", h("b", null, ref), ". We'll confirm availability, delivery and payment with you."),
+      JHASWA ? h("p", { className: "jx-note" }, "WhatsApp didn't open? ", h("a", { href: jwa(msg()), target: "_blank", rel: "noopener noreferrer" }, "Open it again"), " or call ", h("a", { href: JTEL }, JPHONE), ".") : h("p", { className: "jx-note" }, "Need your order details during the call? ", h("button", { type: "button", className: "jx-linkbtn", onClick: copy }, "Copy them"), "."));
+    foot = h(F, null,
+      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: close }, "Keep my cart"),
+      h("button", { type: "button", className: "jx-btn jx-btn-a jx-btn-lg", onClick: () => { clear(); close(); } }, "I've sent it, clear cart"));
+  }
+  return h("div", { className: "jx-overlay is-center", onClick: close },
+    h("div", { className: "jx-modal jx-co", role: "dialog", "aria-modal": "true", "aria-label": "Checkout", onClick: (ev) => ev.stopPropagation() },
+      h("div", { className: "jx-co-h" },
+        h("h2", null, "Checkout"),
+        h("button", { type: "button", className: "jx-x", "aria-label": "Close checkout", onClick: close }, h(S, null))),
+      h("ol", { className: "jx-co-steps" }, steps.map((t, i) => h("li", { key: t, className: step === i + 1 ? "is-on" : step > i + 1 ? "is-done" : "" }, h("span", null, step > i + 1 ? "✓" : i + 1), t))),
+      h("div", { className: "jx-co-b" }, body),
+      h("div", { className: "jx-co-f" }, foot)));
+}
+
+/* ---------- Lipa Mdogo Mdogo schedule ---------- */
+function JSchedule({ rows, note, compact }) {
+  if (!rows || !rows.length) return null;
+  return h("div", { className: "jx-sched" + (compact ? " is-compact" : "") },
+    h("ol", null, rows.map((r) => h("li", { key: r.seq }, h("span", null, r.seq === 0 ? "Deposit" : "Payment " + r.seq), h("span", { className: "jx-sched-d" }, r.seq === 0 ? "now" : jday(r.dueDate)), h("b", null, g(r.amountKes))))),
+    note && h("p", { className: "jx-note" }, note));
+}
+
+/* ---------- Call-back request (quick view) ---------- */
+function JCallback({ p }) {
+  const u = jui();
+  const [open, setOpen] = l.useState(false);
+  const [name, setName] = l.useState("");
+  const [phone, setPhone] = l.useState("");
+  const [busy, setBusy] = l.useState(false);
+  const [done, setDone] = l.useState(false);
+  const [error, setError] = l.useState("");
+  l.useEffect(() => { setOpen(false); setDone(false); setError(""); }, [p.id]);
+  if (!JAPI) return null;
+  if (done) return h("p", { className: "jx-cb-ok" }, h(P, { "aria-hidden": true }), "Thanks! We'll call you soon about this product.");
+  if (!open)
+    return h("button", { type: "button", className: "jx-linkbtn jx-cb-open", onClick: () => { setOpen(true); if (u.me && u.me.phoneNumber && !phone) setPhone("0" + u.me.phoneNumber.replace(/^\+254/, "")); } }, h(z, { "aria-hidden": true }), "Request a call back about this product");
+  const send = async (ev) => {
+    ev.preventDefault();
+    if (!jtoE164(phone)) return setError("Enter a valid Kenyan phone number, e.g. 0712 345 678.");
+    setBusy(true);
+    setError("");
+    try {
+      const r = await jpost("/api/inquiries", { productId: p.id, name: name.trim() || undefined, phone });
+      if (r.ok) setDone(true);
+      else setError((r.data && r.data.error) || "Something went wrong. Please call us on " + JPHONE + ".");
+    } catch (_e) {
+      setError("Something went wrong. Please call us on " + JPHONE + ".");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return h("form", { className: "jx-cb", onSubmit: send, noValidate: true },
+    h("p", { className: "jx-cb-t" }, "Leave your number and we'll call you back."),
+    h("div", { className: "jx-cb-f" },
+      h("input", { value: name, onChange: (ev) => setName(ev.target.value), placeholder: "Your name (optional)", autoComplete: "name", "aria-label": "Your name" }),
+      h("input", { type: "tel", inputMode: "tel", value: phone, onChange: (ev) => setPhone(ev.target.value), placeholder: "Phone, e.g. 0712 345 678", autoComplete: "tel", "aria-label": "Phone number", required: true }),
+      h("button", { className: "jx-btn jx-btn-p", disabled: busy }, busy ? "Sending…" : "Call me back")),
+    error && h("p", { className: "jx-field-e", role: "alert" }, error));
+}
+
+/* ---------- Account: SMS-code sign in, my orders, track an order ---------- */
+function JOrderCard({ o, phone }) {
+  const [busy, setBusy] = l.useState(false);
+  const [msg, setMsg] = l.useState("");
+  const canPay = JMPESA && ["confirmed", "awaiting_payment"].includes(o.status) && (o.fulfilment === "pickup" || o.deliveryFeeKes !== null);
+  const pay = async () => {
+    setBusy(true);
+    try {
+      const r = await jpost("/api/orders/" + encodeURIComponent(o.ref) + "/pay", { phone });
+      setMsg((r.data && (r.data.message || r.data.error)) || "Please try again.");
+    } catch (_e) {
+      setMsg("Please try again or call us.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return h("li", { className: "jx-ocard" },
+    h("div", { className: "jx-ocard-h" }, h("b", null, o.ref), h("span", { className: "jx-ost is-" + o.status }, o.statusLabel)),
+    h("p", { className: "jx-ocard-d" }, new Date(o.createdAt).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }), " · ", o.items.map((i) => i.qty + "× " + i.name).join(", ")),
+    h("div", { className: "jx-rev-row" }, h("span", null, "Total"), h("b", null, g(o.totalKes), o.fulfilment === "delivery" && o.deliveryFeeKes === null ? " + delivery" : "")),
+    o.plan && h("div", { className: "jx-plan-prog" },
+      h("div", { className: "jx-rev-row" }, h("span", null, "Lipa Mdogo Mdogo"), h("b", null, g(o.plan.paidKes), " paid of ", g(o.totalKes))),
+      h("div", { className: "jx-prog", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": o.totalKes, "aria-valuenow": o.plan.paidKes }, h("span", { style: { width: Math.min(100, (o.plan.paidKes / Math.max(1, o.totalKes)) * 100) + "%" } })),
+      o.plan.next && h("p", { className: "jx-note" }, "Next payment: ", h("b", null, g(o.plan.next.amountKes)), " by ", jday(o.plan.next.dueDate), ". Call ", h("a", { href: JTEL }, JPHONE), " for payment details.")),
+    canPay && h("button", { type: "button", className: "jx-btn jx-btn-wa", disabled: busy, onClick: pay }, busy ? "Sending prompt…" : "Pay " + g(o.totalKes) + " with M-Pesa"),
+    msg && h("p", { className: "jx-note" }, msg));
+}
+
+function JAccount() {
+  const u = jui();
+  const view = u.account;
+  const [tab, setTab] = l.useState("signin");
+  const [phone, setPhone] = l.useState("");
+  const [code, setCode] = l.useState("");
+  const [sent, setSent] = l.useState(false);
+  const [busy, setBusy] = l.useState(false);
+  const [error, setError] = l.useState("");
+  const [orders, setOrders] = l.useState(null);
+  const [tref, setTref] = l.useState("");
+  const [tphone, setTphone] = l.useState("");
+  const [found, setFound] = l.useState(null);
+  l.useEffect(() => {
+    if (!view) return;
+    setError("");
+    setFound(null);
+    if (view === "track") {
+      setTab("track");
+      if (u.accountArgs) { setTref(u.accountArgs.ref || ""); setTphone(u.accountArgs.phone || ""); }
+    } else setTab("signin");
+  }, [view]);
+  l.useEffect(() => {
+    if (!view || !u.me) return;
+    setOrders(null);
+    fetch("/api/me/orders", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : [])).then(setOrders, () => setOrders([]));
+  }, [view, u.me && u.me.id]);
+  if (!view) return null;
+  const close = () => u.setAccount(null);
+  const run = async (fn) => {
+    setBusy(true);
+    setError("");
+    try { await fn(); } catch (_e) { setError("Something went wrong. Please try again or call " + JPHONE + "."); } finally { setBusy(false); }
+  };
+  const sendCode = (ev) => {
+    ev.preventDefault();
+    const e164 = jtoE164(phone);
+    if (!e164) return setError("Enter a valid Kenyan phone number, e.g. 0712 345 678.");
+    run(async () => {
+      const r = await jpost("/api/auth/phone-number/send-otp", { phoneNumber: e164 });
+      if (r.ok) { setSent(true); setCode(""); }
+      else setError((r.data && r.data.message) || "We couldn't send a code. Please try again.");
+    });
+  };
+  const verify = (ev) => {
+    ev.preventDefault();
+    run(async () => {
+      const r = await jpost("/api/auth/phone-number/verify", { phoneNumber: jtoE164(phone), code: code.trim() });
+      if (r.ok) { setSent(false); await u.refreshMe(); }
+      else setError("That code is not correct or has expired. Request a new one.");
+    });
+  };
+  const track = (ev) => {
+    ev.preventDefault();
+    run(async () => {
+      const r = await fetch("/api/orders/lookup?ref=" + encodeURIComponent(tref.trim()) + "&phone=" + encodeURIComponent(tphone.trim()), { credentials: "same-origin" });
+      const d = await r.json().catch(() => null);
+      if (r.ok && d) setFound(d);
+      else { setFound(null); setError((d && d.error) || "No order found."); }
+    });
+  };
+  let body;
+  if (!JAPI) {
+    body = h("div", { className: "jx-empty is-sm" }, h(xs, { "aria-hidden": true }), h("h3", null, "Accounts are not available right now"), h("p", null, "To check an order, call us on ", h("a", { href: JTEL }, JPHONE), "."));
+  } else if (u.me) {
+    const me = u.me;
+    body = h(F, null,
+      h("div", { className: "jx-acc-me" }, h("span", null, "Signed in as ", h("b", null, me.phoneNumber || me.email)),
+        h("button", { type: "button", className: "jx-linkbtn", onClick: () => run(async () => { await jpost("/api/auth/sign-out", {}); u.setMe(null); }) }, "Sign out")),
+      h("h3", { className: "jx-acc-h" }, "My orders"),
+      orders === null ? h("p", { className: "jx-note" }, "Loading your orders…") :
+      orders.length === 0 ? h("p", { className: "jx-note" }, "No orders yet. Orders you place with ", me.phoneNumber || "this phone", " appear here.") :
+      h("ul", { className: "jx-olist" }, orders.map((o) => h(JOrderCard, { key: o.ref, o, phone: me.phoneNumber }))));
+  } else {
+    body = h(F, null,
+      h("div", { className: "jx-tabs", role: "tablist" },
+        h("button", { type: "button", role: "tab", "aria-selected": tab === "signin", className: tab === "signin" ? "is-on" : "", onClick: () => { setTab("signin"); setError(""); } }, "Sign in"),
+        h("button", { type: "button", role: "tab", "aria-selected": tab === "track", className: tab === "track" ? "is-on" : "", onClick: () => { setTab("track"); setError(""); } }, "Track an order")),
+      tab === "signin"
+        ? (!sent
+            ? h("form", { className: "jx-form jx-acc-f", onSubmit: sendCode, noValidate: true },
+                h("p", { className: "jx-note is-full" }, "Sign in with your phone number to see your orders and keep your saved items. We'll send you a 6-digit code by SMS."),
+                h(JField, { label: "Phone number", full: true }, h("input", { type: "tel", inputMode: "tel", autoComplete: "tel", value: phone, onChange: (ev) => setPhone(ev.target.value), placeholder: "0712 345 678" })),
+                h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy }, busy ? "Sending code…" : "Send me a code"))
+            : h("form", { className: "jx-form jx-acc-f", onSubmit: verify, noValidate: true },
+                h("p", { className: "jx-note is-full" }, "Enter the 6-digit code we sent to ", h("b", null, phone), "."),
+                h(JField, { label: "Code", full: true }, h("input", { inputMode: "numeric", autoComplete: "one-time-code", maxLength: 6, value: code, onChange: (ev) => setCode(ev.target.value.replace(/\D/g, "")), placeholder: "123456", autoFocus: true })),
+                h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy || code.length !== 6 }, busy ? "Checking…" : "Sign in"),
+                h("button", { type: "button", className: "jx-linkbtn is-full", onClick: () => setSent(false) }, "Use a different number or resend the code")))
+        : h(F, null,
+            h("form", { className: "jx-form jx-acc-f", onSubmit: track, noValidate: true },
+              h(JField, { label: "Order number" }, h("input", { value: tref, onChange: (ev) => setTref(ev.target.value.toUpperCase()), placeholder: "JUH-261202-AB12" })),
+              h(JField, { label: "Phone used for the order" }, h("input", { type: "tel", inputMode: "tel", value: tphone, onChange: (ev) => setTphone(ev.target.value), placeholder: "0712 345 678" })),
+              h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy }, busy ? "Looking up…" : "Track order")),
+            found && h("ul", { className: "jx-olist" }, h(JOrderCard, { o: found, phone: tphone }))));
+  }
+  return h("div", { className: "jx-overlay is-center", onClick: close },
+    h("div", { className: "jx-modal jx-acc", role: "dialog", "aria-modal": "true", "aria-label": "Account", onClick: (ev) => ev.stopPropagation() },
+      h("div", { className: "jx-co-h" }, h("h2", null, u.me ? "My account" : "Account"), h("button", { type: "button", className: "jx-x", "aria-label": "Close", onClick: close }, h(S, null))),
+      h("div", { className: "jx-co-b" }, error && h("p", { className: "jx-co-err", role: "alert" }, error), body)));
+}
+
+/* ---------- Toasts ---------- */
+function JToasts() {
+  const { toasts } = y();
+  return h("div", { className: "jx-toasts", role: "status", "aria-live": "polite" },
+    toasts.map((t) => h("div", { key: t.id, className: "jx-toast is-" + (t.tone || "success") },
+      h("span", { className: "jx-toast-i" }, t.tone === "info" ? h(Se, null) : h(P, null)),
+      h("p", null, t.message))));
+}
+
+/* ---------- Mobile cart bar ---------- */
+function JBar() {
+  const { cartCount, subtotal, setCartOpen } = y();
+  l.useEffect(() => { document.body.classList.toggle("jx-has-bar", cartCount > 0); }, [cartCount]);
+  if (!cartCount) return null;
+  return h("div", { className: "jx-mbar" },
+    h("button", { type: "button", className: "jx-btn jx-btn-a jx-btn-full", onClick: () => setCartOpen(true) },
+      h("span", null, h(V, { "aria-hidden": true }), "View cart (", cartCount, ")"), h("b", null, g(subtotal))));
+}
+
+/* ---------- UI state provider + root ---------- */
+function JProvider({ children }) {
+  const store = y();
+  const [cat, setCatS] = l.useState("All");
+  const [q, setQ] = l.useState("");
+  const [sort, setSort] = l.useState("rec");
+  const [wishOpen, setWishOpen] = l.useState(false);
+  const [quick, setQuickS] = l.useState(null);
+  const [ver, setVer] = l.useState(0);
+  const [me, setMe] = l.useState(null);
+  const [account, setAccountS] = l.useState(null);
+  const [accountArgs, setAccountArgs] = l.useState(null);
+  const synced = l.useRef(false);
+  const setCat = (c, keepQuery) => { setCatS(c); if (!keepQuery) setQ(""); };
+  const search = (s) => { setQ(s); setCatS("All"); if (s) setTimeout(() => jgo("shop"), 0); };
+  const setAccount = (v, args) => { setAccountArgs(args || null); setAccountS(v); };
+  /** Opening a product puts its shareable address (/p/slug) in the address bar. */
+  const setQuick = (p) => {
+    setQuickS(p);
+    try {
+      // Keep the router on "/" (it only knows that route); the product goes in ?p= so the link is shareable.
+      if (p && p.slug) history.replaceState(history.state, "", "/?p=" + encodeURIComponent(p.slug));
+      else if (!p && /[?&]p=/.test(location.search)) history.replaceState(history.state, "", "/");
+      // Tab title follows the open product (and goes back to the shop title when closed).
+      if (p) {
+        if (!window.__JUHUDI_TITLE) window.__JUHUDI_TITLE = document.title;
+        document.title = p.name + " | " + JBIZ;
+      } else if (window.__JUHUDI_TITLE) document.title = window.__JUHUDI_TITLE;
+    } catch (_e) { /* ignore */ }
+  };
+  const refreshMe = async () => {
+    try {
+      const r = await fetch("/api/me", { credentials: "same-origin" });
+      if (r.ok) setMe((await r.json()).user || null);
+    } catch (_e) { /* offline */ }
+  };
+  // Live catalogue + settings from the server; the embedded copy stays if the server is unreachable.
+  l.useEffect(() => {
+    let live = true;
+    fetch("/api/catalog", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!live || !d || !Array.isArray(d.products)) return;
+        japply(d);
+        setVer((v) => v + 1);
+        // Product links (/p/<slug>): the server hands over the slug (it reset the address to "/" for the router).
+        const slug = window.__JUHUDI_SLUG || new URLSearchParams(location.search).get("p");
+        if (slug) {
+          const p = jprod().find((x) => x.slug === slug);
+          if (p) setQuick(p);
+        }
+      })
+      .catch(() => {});
+    refreshMe();
+    return () => { live = false; };
+  }, []);
+  // Saved items follow a signed-in customer across devices.
+  l.useEffect(() => {
+    if (!me) { synced.current = false; return; }
+    (async () => {
+      try {
+        const r = await fetch("/api/me/wishlist", { credentials: "same-origin" });
+        if (!r.ok) return;
+        const remote = await r.json();
+        const merged = [...new Set([...store.state.wishlist, ...remote])];
+        if (store.setWish && merged.length !== store.state.wishlist.length) store.setWish(merged);
+        synced.current = true;
+        await jpost("/api/me/wishlist", merged, "PUT");
+      } catch (_e) { /* ignore */ }
+    })();
+  }, [me && me.id]);
+  l.useEffect(() => {
+    if (!me || !synced.current) return;
+    const t = setTimeout(() => { jpost("/api/me/wishlist", store.state.wishlist, "PUT").catch(() => {}); }, 600);
+    return () => clearTimeout(t);
+  }, [store.state.wishlist, me && me.id]);
+  const anyOpen = !!(quick || wishOpen || account || store.cartOpen || store.checkoutOpen);
+  l.useEffect(() => {
+    const k = (ev) => {
+      if (ev.key !== "Escape") return;
+      if (quick) setQuick(null);
+      else if (account) setAccount(null);
+      else if (store.checkoutOpen) store.setCheckoutOpen(false);
+      else if (store.cartOpen) store.setCartOpen(false);
+      else if (wishOpen) setWishOpen(false);
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [quick, wishOpen, account, store.cartOpen, store.checkoutOpen]);
+  l.useEffect(() => {
+    document.body.classList.toggle("jx-lock", anyOpen);
+  }, [anyOpen]);
+  const v = { cat, setCat, q, search, sort, setSort, wishOpen, setWishOpen, quick, setQuick, ver, me, setMe, refreshMe, account, accountArgs, setAccount };
+  return h(JUI.Provider, { value: v }, children);
+}
+function Xs() {
+  return h(Z, null,
+    h(JProvider, null,
+      h("div", { className: "jx-app" },
+        h("a", { href: "#main", className: "jx-skip" }, "Skip to content"),
+        h(JTop, null),
+        h(JHeader, null),
+        h("main", { id: "main" },
+          h(JHero, null), h(JValues, null), h(JCats, null), h(JShop, null), h(JNew, null), h(JFeatured, null), h(JHow, null), h(JWhy, null), h(JContact, null)),
+        h(JFooter, null),
+        h(JCart, null), h(JWish, null), h(JQuick, null), h(JCheckout, null), h(JAccount, null), h(JToasts, null), h(JBar, null))));
+}
+export { Xs as component };

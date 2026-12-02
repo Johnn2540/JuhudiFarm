@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type-check (server + admin)
+        run: npm run typecheck
+      - name: Migrations match the schema
+        run: npm run db:check
+      - name: Tests (database, API, message templates)
+        run: npm test
+      - name: Build admin panel
+        run: npm run admin:build
+
+  # Applies migrations to Neon production after a merge to main.
+  # Enable by adding the DATABASE_URL_UNPOOLED secret in GitHub → Settings → Secrets → Actions.
+  migrate-production:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations to Neon
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: |
+          if [ -z "$DATABASE_URL_UNPOOLED" ]; then echo "No DATABASE_URL_UNPOOLED secret yet, skipping."; exit 0; fi
+          npm run db:migrate

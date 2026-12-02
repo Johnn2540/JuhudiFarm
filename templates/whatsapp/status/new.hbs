@@ -1,0 +1,8 @@
+Hello {{order.customerName}}, thank you for your order {{order.ref}} with {{business}}.
+
+{{#each items}}
+{{inc @index}}. {{name}} × {{qty}} = {{kes lineTotalKes}}
+{{/each}}
+Subtotal: {{kes order.subtotalKes}}
+
+We are checking availability{{#if (eq order.fulfilment "delivery")}} and the delivery cost to {{order.town}}{{/if}} and will confirm shortly. Questions? Call {{callPhone}}.
