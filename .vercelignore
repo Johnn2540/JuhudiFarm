@@ -1,0 +1,17 @@
+# Never upload local credentials or local development state.
+.env
+.env.*
+!.env.example
+.local-db/
+.local-db*/
+.local-db*/**
+uploads/
+uploads/**
+
+# Tooling and repository metadata are not deployment inputs.
+node_modules/
+node_modules/**
+.git/
+.git/**
+.vercel/
+.vercel/**
