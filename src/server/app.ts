@@ -32,9 +32,8 @@ export type Env = { Variables: { user: AppUser | null } };
 const kes = (n: number) => `KSh ${n.toLocaleString("en-KE")}`;
 const BOOT = Date.now().toString(36);
 
-export function createApp(deps: Deps) {
+export function createApp(deps: Deps, app = new Hono<Env>()) {
   const { db, auth, cfg } = deps;
-  const app = new Hono<Env>();
 
   /* ------------------------------------------------------------ middleware */
   app.use("*", secureHeaders({ contentSecurityPolicy: undefined, crossOriginEmbedderPolicy: false, xFrameOptions: "SAMEORIGIN" }));
