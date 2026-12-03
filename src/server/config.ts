@@ -13,6 +13,12 @@ const Env = z.object({
   /** Neon direct (unpooled) connection string, used by migrations and seeding. Falls back to DATABASE_URL. */
   DATABASE_URL_UNPOOLED: z.string().min(1).optional(),
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
+  /**
+   * "Continue with Google" (optional). Google Cloud console → APIs & Services → Credentials → OAuth client ID
+   * (Web application). Authorised redirect URI: <BASE_URL>/api/auth/callback/google. Both set = Google shown.
+   */
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
 
   SITE_DIR: z.string().default("./public"),
   ADMIN_DIR: z.string().default("./admin/dist"),
@@ -33,6 +39,8 @@ export type Config = Omit<z.infer<typeof Env>, "STORAGE"> & {
   adminDir: string;
   uploadDir: string;
   trustedOrigins: string[];
+  /** True when "Continue with Google" is configured. */
+  googleEnabled: boolean;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -50,7 +58,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     const missing = (["DATABASE_URL", "BETTER_AUTH_SECRET"] as const).filter((k) => !c[k]);
     if (missing.length) throw new Error(`Missing required production settings: ${missing.join(", ")}`);
   }
-  const cloudinaryReady = Boolean(c.CLOUDINARY_CLOUD_NAME && c.CLOUDINARY_API_KEY && c.CLOUDINARY_API_SECRET);
+  if (Boolean(c.GOOGLE_CLIENT_ID) !== Boolean(c.GOOGLE_CLIENT_SECRET))
+    throw new Error("Google sign-in needs both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (or neither, to turn it off)");
+  const cloudinaryReady =Boolean(c.CLOUDINARY_CLOUD_NAME && c.CLOUDINARY_API_KEY && c.CLOUDINARY_API_SECRET);
   const storage = c.STORAGE ?? (cloudinaryReady ? "cloudinary" : "local");
   if (storage === "cloudinary" && !cloudinaryReady) throw new Error("STORAGE=cloudinary needs CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET");
   if (c.NODE_ENV === "production" && env.VERCEL === "1" && storage !== "cloudinary")
@@ -73,5 +83,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminDir: path.resolve(c.ADMIN_DIR),
     uploadDir: path.resolve(c.UPLOAD_DIR),
     trustedOrigins: [...new Set(origins)],
+    googleEnabled: Boolean(c.GOOGLE_CLIENT_ID && c.GOOGLE_CLIENT_SECRET),
   };
 }

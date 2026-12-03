@@ -139,6 +139,9 @@ section[id],main{scroll-margin-top:calc(var(--jx-head) + 12px)}
 .jx-mcats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .jx-mcats button{display:flex;align-items:center;gap:8px;padding:10px;border-radius:8px;background:var(--jx-bg);font-size:13px;text-align:left;line-height:1.2}
 .jx-mcats button:hover{background:var(--secondary)}
+.jx-mcats button{padding:6px 10px 6px 6px}
+.jx-mcat-i{width:32px;height:32px;flex:none;border-radius:6px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+.jx-mcat-i img{width:100%;height:100%;object-fit:cover}
 .jx-mcontact{display:flex;flex-direction:column;gap:8px;margin-top:20px}
 .jx-mapl{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--jx-ink2);padding:6px 2px}
 
@@ -245,7 +248,8 @@ section[id],main{scroll-margin-top:calc(var(--jx-head) + 12px)}
 .jc-body{display:flex;flex-direction:column;flex:1;padding:8px 10px 10px;gap:4px}
 .jc-cat{align-self:flex-start;font-size:10px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--jx-p);background:var(--secondary);padding:2px 6px;border-radius:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jc-name{font-size:14px;font-weight:400;line-height:1.3;min-height:2.6em}
-.jc-name button{text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#313133}
+.jc-name button{text-align:left;display:flex;align-items:flex-start;color:#313133}
+.jc-name button>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .jc-name button:hover{color:var(--jx-p);text-decoration:underline}
 .jc-price{font-size:17px;font-weight:700;color:#282828;line-height:1.3}
 .jc-price.is-ask{font-size:14px;color:var(--jx-ink2);font-weight:500}
@@ -430,7 +434,7 @@ section[id],main{scroll-margin-top:calc(var(--jx-head) + 12px)}
 .jx-rev-l b{white-space:nowrap}
 .jx-rev-row{display:flex;justify-content:space-between;gap:12px;font-size:14px}
 .jx-rev-row span:first-child{color:var(--jx-ink2)}
-.jx-rev-row span:last-child{text-align:right}
+.jx-rev-row span:last-child{text-align:right;text-wrap:balance}
 .jx-info{display:flex;gap:10px;background:var(--secondary);color:var(--jx-p);border-radius:8px;padding:12px;font-size:13px;line-height:1.5}
 .jx-info svg{margin-top:2px}
 .jx-done{text-align:center;padding:12px 4px}
@@ -607,3 +611,60 @@ body.jx-has-bar .jx-wa{bottom:calc(84px + env(safe-area-inset-bottom))}
 .jx-wa-tease-x:hover{background:#f0f2f5}
 .jx-wa-tease-x svg{width:14px;height:14px}
 @media print{.jx-wa{display:none}}
+
+/* ---------- Continue with Google, staff shortcut, customer requests ---------- */
+.jx-btn-g{background:#fff;border-color:#747775;color:#1f1f1f!important;font-weight:500;gap:12px}
+.jx-btn-g:hover{background:#f6f8fc}
+.jx-btn-g:disabled{opacity:.6;cursor:wait}
+.jx-app .jx-btn-g svg{width:20px;height:20px}
+.jx-or{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:13px;color:var(--jx-ink2)}
+.jx-or::before,.jx-or::after{content:"";flex:1;height:1px;background:var(--jx-line)}
+.jx-staff{flex-direction:column;align-items:flex-start;margin-top:12px}
+.jx-staff .jx-btn{align-self:stretch}
+@media(min-width:520px){.jx-staff{flex-direction:row;align-items:center;justify-content:space-between}.jx-staff .jx-btn{align-self:auto}}
+.jx-req-m{font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.jx-acc-f textarea{resize:vertical;min-height:76px}
+
+/* ---------- UI polish: legible small text, comfortable tap targets, contrast ---------- */
+/* Price-plan line in cards: amount on one line, plan name under it; empty rows keep cards aligned. */
+.jc-from{min-height:2.6em}
+.jc-from-l{display:block;font-size:12px;color:#3f6b52}
+/* Nothing on the shop is smaller than 12px. */
+.jc-cat{font-size:12px;padding:2px 7px;text-transform:none;letter-spacing:0;font-weight:500}
+.jc-tag{font-size:12px;padding:2px 8px}
+.jx-cat small{font-size:12px}
+.jx-co-steps li span{font-size:12px}
+.jx-way-tag{font-size:12px;letter-spacing:.04em}
+.jx-ib-t{font-size:12px}
+.jx-rev-l small{font-size:13px}
+/* Contrast: white tick on a darker green (5.4:1) and a darker WhatsApp tag text. */
+.jx-co-steps li.is-done span{background:#0f7b3f}
+.jx-way.is-wa .jx-way-tag{color:#0a5c2e}
+/* Top bar: whole bar height is clickable. */
+.jx-top-r a{min-height:34px}
+/* Touch screens: every control at least 44px tall (WCAG 2.5.5 / Apple & Google guidance). */
+@media (pointer:coarse){
+  .jx-foot li a,.jx-foot-c a,.jx-contact-l a{padding:11px 0}
+  .jx-foot ul{gap:0}
+  .jx-contact-l{gap:0}
+  .jx-foot-c svg{margin-top:8px}
+  .jx-contact-l svg{margin-top:9px}
+  .jx-foot-bot a{padding:12px 0}
+  .jx-mcats button{min-height:44px}
+  .jx-chip-b{height:44px;border-radius:22px}
+  .jx-qv-wa{min-height:44px;padding:10px 0}
+  .jx-qv-txt .jx-link,.jx-link{min-height:44px}
+  .jx-line-x{width:44px;height:44px}
+  .jx-tabs button{min-height:44px}
+  .jx-pw-t{min-height:44px}
+  .jc-body .jx-btn,.jx-step{min-height:44px}
+  .jx-step>button{flex-basis:44px;height:44px}
+  .jc-wish::before{content:"";position:absolute;inset:-5px;border-radius:50%}
+  .jx-wa-tease-x::before{content:"";position:absolute;inset:-9px;border-radius:50%}
+  .jx-arrow{width:44px;height:44px}
+  .jx-brand{min-height:44px}
+  .jx-mapl{min-height:44px;align-items:center}
+  .jx-linkbtn{min-height:44px}
+  .jx-top-in{min-height:44px}
+  .jx-top-r a{min-height:44px}
+}

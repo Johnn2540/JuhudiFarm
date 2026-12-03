@@ -19,7 +19,15 @@ const toE164 = (s: string) => {
 
 export function Settings({ canEdit }: { canEdit: boolean }) {
   const { data, error, reload } = useLoad(() => api.get<Settings>("/api/admin/settings"), []);
-  const featured = useLoad(() => api.get<Paged<Product>>("/api/admin/products?active=true&pageSize=100&q="), []);
+  // Every product in the shop (the API returns at most 100 per page).
+  const featured = useLoad(async () => {
+    const rows: Product[] = [];
+    for (let page = 1; ; page++) {
+      const r = await api.get<Paged<Product>>(`/api/admin/products?active=true&pageSize=100&page=${page}`);
+      rows.push(...r.rows);
+      if (rows.length >= r.total || r.rows.length === 0) return { rows };
+    }
+  }, []);
   const [s, setS] = useState<Settings | null>(null);
   const { busy, run } = useAction();
   useEffect(() => { if (data) setS(data); }, [data]);

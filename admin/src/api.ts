@@ -5,6 +5,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Window event fired when an admin API call says the user is no longer signed in. */
+export const SIGNED_OUT = "juhudi-admin:signed-out";
+
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, credentials: "same-origin", headers: {} };
   if (body instanceof FormData) init.body = body;
@@ -19,6 +22,8 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   const text = await res.text();
   const data = text ? (() => { try { return JSON.parse(text); } catch { return text; } })() : null;
   if (!res.ok) {
+    // The session ended (expired, signed out elsewhere, password reset or blocked): back to the login screen.
+    if (res.status === 401 && url.startsWith("/api/admin/")) dispatchEvent(new Event(SIGNED_OUT));
     const msg = (data && typeof data === "object" && (data.error || data.message)) || `Request failed (${res.status})`;
     throw new ApiError(res.status, String(msg), data?.issues);
   }

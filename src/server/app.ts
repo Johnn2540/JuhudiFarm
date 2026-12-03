@@ -9,7 +9,7 @@ import { HTTPException } from "hono/http-exception";
 import { compress } from "hono/compress";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import * as schema from "../db/schema.ts";
 import type { AnyDb } from "../db/types.ts";
@@ -126,9 +126,24 @@ export function createApp(deps: Deps) {
   });
 
   /* --------------------------------------------------------- my account */
+  /** The signed-in user (or null) and which sign-in methods the shop offers. */
   app.get("/api/me", (c) => {
     const u = c.get("user");
-    return c.json({ user: u ? { id: u.id, name: u.name, email: u.email, role: u.role } : null });
+    return c.json({ user: u ? { id: u.id, name: u.name, email: u.email, role: u.role } : null, auth: { google: cfg.googleEnabled } });
+  });
+
+  /** The signed-in customer's own requests (call-backs, quotes, questions), newest first. */
+  app.get("/api/me/requests", async (c) => {
+    const u = c.get("user");
+    if (!u) throw new HttpError(401, "Please sign in");
+    const rows = await db
+      .select({ id: schema.inquiries.id, message: schema.inquiries.message, phone: schema.inquiries.phone, handled: schema.inquiries.handled, createdAt: schema.inquiries.createdAt, productName: schema.products.name })
+      .from(schema.inquiries)
+      .leftJoin(schema.products, eq(schema.products.id, schema.inquiries.productId))
+      .where(eq(schema.inquiries.userId, u.id))
+      .orderBy(desc(schema.inquiries.createdAt))
+      .limit(50);
+    return c.json(rows);
   });
 
   /** The signed-in customer's own orders, newest first. */
@@ -154,13 +169,18 @@ export function createApp(deps: Deps) {
     return c.json(publicOrder(o));
   });
 
+  /**
+   * Call-back requests and customer requests (quotes, questions). Anyone can ask for a call back about a
+   * product; a signed-in customer's request is linked to their account so they can follow it in My account.
+   */
   app.post("/api/inquiries", rateLimit({ windowMs: 10 * 60_000, max: 6, key: "inquiries" }), async (c) => {
+    const user = c.get("user");
     const body = z
       .object({
         productId: z.string().max(64).optional(),
         name: z.string().trim().max(80).optional(),
         phone: z.string().trim().min(9).max(20),
-        message: z.string().trim().max(500).optional(),
+        message: z.string().trim().max(1000).optional(),
         website: z.string().max(0).optional(),
       })
       .parse(await c.req.json());
@@ -171,8 +191,11 @@ export function createApp(deps: Deps) {
       const p = (await getCatalog(db)).products.find((x) => x.id === body.productId || x.uuid === body.productId);
       if (p) productId = p.uuid;
     }
-    await db.insert(schema.inquiries).values({ productId, name: body.name || null, phone, message: body.message || null });
-    return c.json({ ok: true }, 201);
+    const [row] = await db
+      .insert(schema.inquiries)
+      .values({ productId, name: body.name || user?.name || null, phone, message: body.message || null, userId: user?.id ?? null })
+      .returning({ id: schema.inquiries.id });
+    return c.json({ ok: true, id: row!.id }, 201);
   });
 
   /* ----------------------------------------------------------------- admin */

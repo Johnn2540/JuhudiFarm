@@ -23,23 +23,23 @@ function JCard({ p }) {
   return h("article", { className: "jc" },
     h("div", { className: "jc-media" },
       h("button", { type: "button", className: "jc-imgb", onClick: () => u.setQuick(p), "aria-label": "Quick view: " + p.name },
-        h("img", { src: p.image, srcSet: jsrc(p.image, p.thumb), sizes: "(max-width: 599px) 50vw, (max-width: 839px) 33vw, (max-width: 1023px) 25vw, (max-width: 1199px) 20vw, 200px", alt: p.name, loading: "lazy", decoding: "async", width: 400, height: 400, className: p.image.includes("/logike/") ? "is-contain" : "", onError: (ev) => { ev.currentTarget.style.visibility = "hidden"; } })),
+        h("img", { src: p.image, srcSet: jsrc(p.image, p.thumb), sizes: "(max-width: 599px) 50vw, (max-width: 839px) 33vw, (max-width: 1023px) 25vw, (max-width: 1199px) 20vw, 200px", alt: p.name, loading: "lazy", decoding: "async", width: 400, height: 400, className: p.image.includes("/logike/") ? "is-contain" : "" })),
       p.isNew && h("span", { className: "jc-tag" }, "New"),
       h("button", { type: "button", className: "jc-wish" + (w ? " is-on" : ""), "aria-label": w ? "Remove " + p.name + " from saved items" : "Save " + p.name, "aria-pressed": w, onClick: () => toggleWish(p) }, h(O, null))),
     h("div", { className: "jc-body" },
       h("span", { className: "jc-cat" }, p.category),
-      h("h3", { className: "jc-name" }, h("button", { type: "button", onClick: () => u.setQuick(p), title: p.name }, p.name)),
+      h("h3", { className: "jc-name" }, h("button", { type: "button", onClick: () => u.setQuick(p), title: p.name }, h("span", null, p.name))),
       h("p", { className: "jc-price" + (p.price == null ? " is-ask" : "") }, g(p.price)),
       h(JFrom, { p }),
       h(JBuy, { p })));
 }
 
-/** "or KSh 7,000/month · Lipa Mdogo Mdogo" under a price, when the product qualifies. */
+/** "or KSh 7,000/month" over "with Lipa Mdogo Mdogo" (two tidy lines, no ragged wrap), when the product qualifies. */
 function JFrom({ p, big }) {
   jui();
   const f = jlmmFrom(p.price);
   if (!f) return h("p", { className: "jc-from is-empty", "aria-hidden": true }, " ");
-  return h("p", { className: "jc-from" + (big ? " is-big" : "") }, "or ", h("b", null, g(f.amount), "/", f.per), " · Lipa Mdogo Mdogo");
+  return h("p", { className: "jc-from" + (big ? " is-big" : "") }, "or ", h("b", null, g(f.amount), "/", f.per), " ", h("span", { className: "jc-from-l" }, "with Lipa Mdogo Mdogo"));
 }
 
 /* ---------- Shop: filters, sort, search, grid ---------- */
@@ -210,7 +210,9 @@ function JFooter() {
         h("li", null, h("a", { href: "#about", onClick: goId("about") }, "Why Juhudi")),
         h("li", null, h("a", { href: "#contact", onClick: goId("contact") }, "Contact us")),
         h("li", null, h("a", { href: "#track", onClick: (ev) => { ev.preventDefault(); u.setAccount("track"); } }, "Track your order")),
-        h("li", null, h("a", { href: "#new", onClick: (ev) => { ev.preventDefault(); u.setCat("New"); setTimeout(() => jgo("shop"), 0); } }, "New arrivals")))),
+        h("li", null, h("a", { href: "#new", onClick: (ev) => { ev.preventDefault(); u.setCat("New"); setTimeout(() => jgo("shop"), 0); } }, "New arrivals")),
+        h("li", null, h("a", { href: "#account", onClick: (ev) => { ev.preventDefault(); u.setAccount("home"); } }, u.me ? "My account & requests" : "Sign in / create account")),
+        h("li", null, h("a", { href: "/admin/", className: "jx-staff-l" }, "Staff & admin login")))),
       h("div", null, h("h3", null, "Contact"), h("ul", { className: "jx-foot-c" },
         h("li", null, h(Fe, { "aria-hidden": true }), h("a", { href: JMAP, target: "_blank", rel: "noopener noreferrer" }, JADDR1, ", ", JADDR2)),
         h("li", null, h(z, { "aria-hidden": true }), h("a", { href: JTEL }, JPHONE)),
@@ -333,7 +335,33 @@ function jauthMsg(r, mode) {
   return (mode === "up" ? "We couldn't create your account." : "We couldn't sign you in.") + " Please try again or call " + JPHONE + ".";
 }
 const jhadAccount = () => { try { return localStorage.getItem("jx-has-account") === "1"; } catch (_e) { return false; } };
-function JAuth({ name, onDone, labels, intro }) {
+
+/* ---------- Continue with Google (shown when the shop has Google sign-in set up) ---------- */
+function JGoogleG(props) {
+  return h("svg", { viewBox: "0 0 48 48", width: 20, height: 20, focusable: "false", "aria-hidden": true, ...props },
+    h("path", { fill: "#EA4335", d: "M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" }),
+    h("path", { fill: "#4285F4", d: "M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" }),
+    h("path", { fill: "#FBBC05", d: "M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" }),
+    h("path", { fill: "#34A853", d: "M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" }));
+}
+/** Plain message for the error code Better Auth puts in the address after a failed Google sign-in. */
+function jgoogleMsg(code) {
+  if (!code) return "";
+  if (code === "account_not_linked") return "This email already has a shop account with a password. Sign in with your email and password below. Forgot it? Call " + JPHONE + " and we'll reset it.";
+  if (code === "unable_to_create_session") return "This account can't sign in. Please call us on " + JPHONE + ".";
+  if (code === "unable_to_create_user") return "Google didn't confirm this email address. Use another Google account, or create an account with your email and password.";
+  if (code === "access_denied") return "Google sign-in was cancelled. You can try again, or use your email and password.";
+  return "We couldn't sign you in with Google. Please try again, or use your email and password.";
+}
+/** Starts "Continue with Google"; Google sends the customer back to "/?jx=<returnTo>". Returns an error message, or "" while leaving. */
+async function jgoogleStart(returnTo) {
+  const back = "/?jx=" + returnTo;
+  const r = await jpost("/api/auth/sign-in/social", { provider: "google", callbackURL: back, errorCallbackURL: back });
+  if (r.ok && r.data && r.data.url) { window.location.assign(r.data.url); return ""; }
+  return r.status === 429 ? "Too many attempts. Please wait a minute and try again." : "We couldn't start Google sign-in. Please try again, or use your email and password.";
+}
+
+function JAuth({ name, onDone, labels, intro, returnTo, beforeGoogle }) {
   const u = jui();
   const [mode, setMode] = l.useState(jhadAccount() ? "in" : "up");
   const [f, setF] = l.useState({ name: name || "", email: "", password: "" });
@@ -374,8 +402,24 @@ function JAuth({ name, onDone, labels, intro }) {
     }
   };
   const lb = labels || {};
+  const google = async () => {
+    if (busy) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      if (beforeGoogle) beforeGoogle();
+      const m = await jgoogleStart(returnTo || "account");
+      if (m) { setMsg(m); setBusy(false); } // otherwise the page is going to Google: stay busy
+    } catch (_e) {
+      setMsg("We couldn't reach the shop. Check your internet connection and try again.");
+      setBusy(false);
+    }
+  };
   return h("div", { className: "jx-auth" },
     intro && h("p", { className: "jx-note jx-auth-i" }, intro),
+    u.google && h(F, null,
+      h("button", { type: "button", className: "jx-btn jx-btn-g jx-btn-lg jx-btn-full", disabled: busy, onClick: google }, h(JGoogleG, null), "Continue with Google"),
+      h("p", { className: "jx-or" }, h("span", null, "or use your email"))),
     h("div", { className: "jx-tabs", role: "tablist", "aria-label": "Sign in or create an account" },
       h("button", { type: "button", role: "tab", "aria-selected": mode === "in", className: mode === "in" ? "is-on" : "", onClick: () => swap("in") }, "Sign in"),
       h("button", { type: "button", role: "tab", "aria-selected": mode === "up", className: mode === "up" ? "is-on" : "", onClick: () => swap("up") }, "Create account")),
@@ -408,6 +452,35 @@ function jloadDetails() {
   if (d.method !== "deliver" && d.method !== "pickup") d.method = "deliver";
   return d;
 }
+/**
+ * Checkout in progress while the customer is away signing in with Google (this tab only, 30 minutes).
+ * On return the checkout reopens at "Send order" with the same details and payment choice.
+ */
+const JRESUME = "jx-co-resume";
+function jsaveResume(f, pay) {
+  try { sessionStorage.setItem(JRESUME, JSON.stringify({ f, pay, at: Date.now() })); } catch (_e) { /* private mode */ }
+}
+function jtakeResume() {
+  let s = null;
+  try { s = JSON.parse(sessionStorage.getItem(JRESUME) || "null"); sessionStorage.removeItem(JRESUME); } catch (_e) { return null; }
+  if (!s || typeof s !== "object" || !s.f || !s.pay || !(Date.now() - s.at < 30 * 60_000)) return null;
+  const f = jloadDetails();
+  for (const k of ["name", "phone", "county", "town", "method", "notes"]) if (typeof s.f[k] === "string") f[k] = s.f[k].slice(0, 500);
+  if (!JCOUNTIES.includes(f.county)) f.county = "Nairobi";
+  if (f.method !== "deliver" && f.method !== "pickup") f.method = "deliver";
+  const p = s.pay;
+  const pay = {
+    type: p.type === "installments" ? "installments" : "full",
+    depositPercent: Number.isFinite(p.depositPercent) ? p.depositPercent : JINST.minDepositPercent,
+    frequency: p.frequency === "weekly" || p.frequency === "monthly" ? p.frequency : JINST.allowMonthly ? "monthly" : "weekly",
+    count: Number.isInteger(p.count) && p.count > 0 ? p.count : 1,
+  };
+  return { f, pay };
+}
+const jnewRef = () => {
+  const d = new Date();
+  return "JUH-" + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+};
 function JCheckout() {
   const { checkoutOpen, setCheckoutOpen, state, subtotal, clear, toast } = y();
   const u = jui();
@@ -424,6 +497,18 @@ function JCheckout() {
   const [pay, setPay] = l.useState({ type: "full", depositPercent: JINST.minDepositPercent, frequency: defFreq, count: Math.min(3, jlmmMax(defFreq)) });
   l.useEffect(() => {
     if (!checkoutOpen) { setStep(1); setErr({}); setProblem(""); setOffline(false); setNeedAuth(false); setPlaced(null); setBusy(""); return; }
+    // Back from Google sign-in: continue where the customer left off (they still press "Place order" themselves).
+    const back = u.authReturn && u.authReturn.to === "checkout" ? u.authReturn : null;
+    const rs = back ? jtakeResume() : null;
+    if (back) u.clearAuthReturn();
+    if (rs) {
+      setF(rs.f);
+      setPay(rs.pay);
+      setRef(jnewRef());
+      setStep(2);
+      if (back.error || !u.me) { setNeedAuth(true); setProblem(jgoogleMsg(back.error) || "Please sign in to place your order on the website."); }
+      return;
+    }
     if (u.me && u.me.name) setF((o) => (o.name ? o : { ...o, name: u.me.name }));
   }, [checkoutOpen]);
   if (!checkoutOpen) return null;
@@ -451,8 +536,7 @@ function JCheckout() {
     if (!validate()) return;
     // Remember the details on this device so the next order is quicker.
     try { localStorage.setItem(JDETAILS, JSON.stringify({ name: f.name.trim(), phone: f.phone.trim(), county: f.county, town: f.town.trim(), method: f.method })); } catch (_e) { /* private mode */ }
-    const d = new Date();
-    setRef("JUH-" + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase());
+    setRef(jnewRef());
     setProblem("");
     setNeedAuth(false);
     setStep(2);
@@ -611,7 +695,7 @@ function JCheckout() {
     body = h("div", { className: "jx-review" },
       h("div", { className: "jx-info" }, h(Se, { "aria-hidden": true }), h("p", null, "To order on the website, sign in or create a free account with your email. You can then follow this order in ", h("b", null, "My account"), ". Your cart and details are kept.")),
       problem && h("p", { className: "jx-co-err", role: "alert" }, problem),
-      h(JAuth, { name: f.name.trim(), labels: { in: "Sign in and place order", up: "Create account and place order" }, onDone: () => place("app", true) }));
+      h(JAuth, { name: f.name.trim(), labels: { in: "Sign in and place order", up: "Create account and place order" }, onDone: () => place("app", true), returnTo: "checkout", beforeGoogle: () => jsaveResume(f, pay) }));
     foot = h(F, null,
       h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => { setNeedAuth(false); setProblem(""); } }, h(he, { "aria-hidden": true }), "Back"),
       JHASWA && h("button", { type: "button", className: "jx-btn jx-btn-link jx-wa-alt", disabled: !!busy, onClick: () => place("whatsapp") }, h(Ie, { "aria-hidden": true }), busy === "whatsapp" ? "Opening WhatsApp…" : "Use WhatsApp instead (no account)"));
@@ -728,6 +812,55 @@ function JOrderCard({ o }) {
     o.status === "new" && h("p", { className: "jx-note" }, "We'll call you to confirm availability, delivery cost and payment."));
 }
 
+/** Signed-in customers: send a request (quote, question, call back) and see the ones already sent. */
+function JRequests() {
+  const u = jui();
+  const [list, setList] = l.useState(null);
+  const [text, setText] = l.useState("");
+  const [phone, setPhone] = l.useState(() => jloadDetails().phone);
+  const [busy, setBusy] = l.useState(false);
+  const [error, setError] = l.useState("");
+  const [sent, setSent] = l.useState(false);
+  const load = () => fetch("/api/me/requests", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : [])).then(setList, () => setList([]));
+  l.useEffect(() => { load(); }, [u.me && u.me.id]);
+  const send = async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    if (text.trim().length < 5) return setError("Tell us what you need in a few words.");
+    if (!jtoE164(phone)) return setError("Enter a valid Kenyan phone number we can call, e.g. 0712 345 678.");
+    setBusy(true);
+    setError("");
+    try {
+      const r = await jpost("/api/inquiries", { message: text.trim(), phone: phone.trim() });
+      if (r.ok) { setText(""); setSent(true); load(); }
+      else setError(r.status === 429 ? "You've sent several requests just now. Please wait a few minutes, or call " + JPHONE + "." : (r.data && r.data.error) || "We couldn't send your request. Please try again or call " + JPHONE + ".");
+    } catch (_e) {
+      setError("We couldn't reach the shop. Check your internet connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return h(F, null,
+    h("h3", { className: "jx-acc-h" }, "Send us a request"),
+    h("p", { className: "jx-note" }, "Ask for a price quote, a machine you can't find, delivery to your area or anything else. We'll call you back."),
+    sent && h("p", { className: "jx-cb-ok", role: "status" }, h(P, { "aria-hidden": true }), "Request sent. We'll call you soon."),
+    error && h("p", { className: "jx-co-err", role: "alert" }, error),
+    h("form", { className: "jx-form jx-acc-f", onSubmit: send, noValidate: true },
+      h(JField, { label: "Your request", full: true },
+        h("textarea", { value: text, onChange: (ev) => { setText(ev.target.value); setSent(false); }, rows: 3, maxLength: 1000, placeholder: "e.g. Price of a 10HP posho mill delivered to Machakos" })),
+      h(JField, { label: "Phone number we can call", full: true },
+        h("input", { type: "tel", inputMode: "tel", value: phone, onChange: (ev) => setPhone(ev.target.value), autoComplete: "tel", placeholder: "0712 345 678" })),
+      h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy }, busy ? "Sending…" : "Send request")),
+    list && list.length > 0 && h(F, null,
+      h("h3", { className: "jx-acc-h" }, "My requests"),
+      h("ul", { className: "jx-olist" }, list.map((r) => h("li", { key: r.id, className: "jx-ocard" },
+        h("div", { className: "jx-ocard-h" },
+          h("span", { className: "jx-ocard-d" }, new Date(r.createdAt).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" })),
+          h("span", { className: "jx-ost " + (r.handled ? "is-paid" : "is-new") }, r.handled ? "Handled" : "We'll call you")),
+        r.productName && h("p", { className: "jx-ocard-d" }, "About: ", r.productName),
+        r.message && h("p", { className: "jx-req-m" }, r.message))))));
+}
+
 function JAccount() {
   const u = jui();
   const view = u.account;
@@ -746,6 +879,7 @@ function JAccount() {
       setTab("track");
       if (u.accountArgs) { setTref(u.accountArgs.ref || ""); setTphone(u.accountArgs.phone || ""); }
     } else setTab("account");
+    if (u.accountArgs && u.accountArgs.authError) setError(jgoogleMsg(u.accountArgs.authError));
   }, [view]);
   l.useEffect(() => {
     if (!view || !u.me) return;
@@ -784,10 +918,14 @@ function JAccount() {
     body = h(F, null,
       h("div", { className: "jx-acc-me" }, h("span", null, "Signed in as ", h("b", null, me.name), h("br", null), h("small", null, me.email)),
         h("button", { type: "button", className: "jx-linkbtn", disabled: busy, onClick: () => run(async () => { await jpost("/api/auth/sign-out", {}); u.setMe(null); setOrders(null); }) }, "Sign out")),
+      (me.role === "admin" || me.role === "staff") && h("div", { className: "jx-info jx-staff" },
+        h("p", null, "You are signed in as ", h("b", null, me.role === "admin" ? "an admin" : "staff"), ". Manage orders, products and requests in the admin panel."),
+        h("a", { href: "/admin/", className: "jx-btn jx-btn-p" }, "Open admin panel")),
       h("h3", { className: "jx-acc-h" }, "My orders"),
       orders === null ? h("p", { className: "jx-note" }, "Loading your orders…") :
       orders.length === 0 ? h("p", { className: "jx-note" }, "No orders yet. Orders you place while signed in appear here.") :
       h("ul", { className: "jx-olist" }, orders.map((o) => h(JOrderCard, { key: o.ref, o }))),
+      h(JRequests, null),
       h("details", { className: "jx-acc-more" }, h("summary", null, "Track an order placed without signing in"), trackForm));
   } else {
     body = h(F, null,
@@ -795,7 +933,7 @@ function JAccount() {
         h("button", { type: "button", role: "tab", "aria-selected": tab === "account", className: tab === "account" ? "is-on" : "", onClick: () => { setTab("account"); setError(""); } }, "My account"),
         h("button", { type: "button", role: "tab", "aria-selected": tab === "track", className: tab === "track" ? "is-on" : "", onClick: () => { setTab("track"); setError(""); } }, "Track an order")),
       tab === "account"
-        ? h(JAuth, { intro: "Sign in to see your orders, or create a free account with your email to order on the website." })
+        ? h(JAuth, { intro: "Sign in to see your orders and send us requests, or create a free account to order on the website." })
         : trackForm);
   }
   return h("div", { className: "jx-overlay is-center", onClick: close },
@@ -894,6 +1032,10 @@ function JProvider({ children }) {
   const [me, setMe] = l.useState(null);
   const [account, setAccountS] = l.useState(null);
   const [accountArgs, setAccountArgs] = l.useState(null);
+  /** Whether "Continue with Google" is offered (the server says so in /api/me). */
+  const [google, setGoogle] = l.useState(false);
+  /** Set once after coming back from Google: { to: "account" | "checkout", error: code | null }. */
+  const [authReturn, setAuthReturn] = l.useState(null);
   const setCat = (c, keepQuery) => { setCatS(c); if (!keepQuery) setQ(""); };
   const search = (s) => { setQ(s); setCatS("All"); if (s) setTimeout(() => jgo("shop"), 0); };
   const setAccount = (v, args) => { setAccountArgs(args || null); setAccountS(v); };
@@ -916,7 +1058,9 @@ function JProvider({ children }) {
     try {
       const r = await fetch("/api/me", { credentials: "same-origin" });
       if (!r.ok) return null;
-      const user = (await r.json()).user || null;
+      const d = await r.json();
+      const user = d.user || null;
+      setGoogle(!!(d.auth && d.auth.google));
       setMe(user);
       return user;
     } catch (_e) { return null; /* offline */ }
@@ -938,7 +1082,22 @@ function JProvider({ children }) {
         }
       })
       .catch(() => {});
-    refreshMe();
+    // Back from "Continue with Google": Google returns to "/?jx=account|checkout" (plus "&error=<code>" on failure).
+    // Tidy the address, then reopen the account panel or the checkout once we know who is signed in.
+    const sp = new URLSearchParams(location.search);
+    const jx = sp.get("jx");
+    if (jx === "account" || jx === "checkout") {
+      const error = sp.get("error");
+      for (const k of ["jx", "error", "error_description"]) sp.delete(k);
+      try { history.replaceState(history.state, "", "/" + (sp.toString() ? "?" + sp : "")); } catch (_e) { /* ignore */ }
+      refreshMe().then((user) => {
+        if (!live) return;
+        if (user) { try { localStorage.setItem("jx-has-account", "1"); } catch (_e) { /* private mode */ } }
+        setAuthReturn({ to: jx, error: user ? null : error || "unknown" });
+        if (jx === "checkout") store.setCheckoutOpen(true);
+        else setAccount("home", { authError: user ? null : error || "unknown" });
+      });
+    } else refreshMe();
     return () => { live = false; };
   }, []);
   const anyOpen = !!(quick || wishOpen || account || store.cartOpen || store.checkoutOpen);
@@ -957,7 +1116,7 @@ function JProvider({ children }) {
   l.useEffect(() => {
     document.body.classList.toggle("jx-lock", anyOpen);
   }, [anyOpen]);
-  const v = { cat, setCat, q, search, sort, setSort, wishOpen, setWishOpen, quick, setQuick, ver, me, setMe, refreshMe, account, accountArgs, setAccount };
+  const v = { cat, setCat, q, search, sort, setSort, wishOpen, setWishOpen, quick, setQuick, ver, me, setMe, refreshMe, account, accountArgs, setAccount, google, authReturn, clearAuthReturn: () => setAuthReturn(null) };
   return h(JUI.Provider, { value: v }, children);
 }
 function Xs() {

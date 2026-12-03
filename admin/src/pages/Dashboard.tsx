@@ -24,7 +24,7 @@ export function Dashboard() {
     { label: "Orders today", value: data.ordersToday, to: "/orders" },
     { label: "Awaiting payment", value: (s.confirmed ?? 0) + (s.awaiting_payment ?? 0), to: "/orders?status=awaiting_payment" },
     { label: "To deliver / collect", value: (s.paid ?? 0) + (s.dispatched ?? 0) + (s.ready_for_pickup ?? 0), to: "/orders?status=paid" },
-    { label: "Call-back requests", value: data.openInquiries, to: "/inquiries", hot: data.openInquiries > 0 },
+    { label: "Requests to call back", value: data.openInquiries, to: "/inquiries", hot: data.openInquiries > 0 },
     { label: "Products in shop", value: data.activeProducts, to: "/products" },
     { label: "Lipa Mdogo Mdogo due (7 days)", value: kes(data.installments.dueThisWeekKes), to: "/orders?status=confirmed" },
     { label: "Lipa Mdogo Mdogo overdue", value: kes(data.installments.overdueKes), to: "/orders?status=confirmed", hot: data.installments.overdueKes > 0 },

@@ -45,8 +45,8 @@ h3 { font-size: 14px; margin: 16px 0 8px; }
 .scrim { display: none; }
 
 @media (max-width: 860px) {
-  .side { position: fixed; left: 0; z-index: 50; transform: translateX(-100%); transition: transform .2s; }
-  .side.open { transform: none; }
+  .side { position: fixed; left: 0; z-index: 50; transform: translateX(-100%); visibility: hidden; transition: transform .2s, visibility 0s .2s; }
+  .side.open { transform: none; visibility: visible; transition: transform .2s; }
   .topbar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
   .scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 40; }
   .content { padding: 14px; }
@@ -174,6 +174,38 @@ input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; accent-color:
 .err-text { color: var(--err); }
 .integ .neutral { background: #eef0f6; color: #3d4250; }
 .tag.web { background: #e8eefc; color: #2a4fa8; }
-.btn.wa { background: #1fa855; border-color: #1fa855; color: #fff; }
+.btn.wa { background: #0f7b3f; border-color: #0f7b3f; color: #fff; }
 .btn.wa:hover { filter: brightness(1.1); color: #fff; }
 .contact-acts { margin-top: 14px; }
+
+/* Login: Google button, divider, notices */
+.center { text-align: center; }
+.btn.google { gap: 10px; border-color: #747775; color: #1f1f1f; min-height: 42px; }
+.btn.google:hover:not(:disabled) { background: #f6f8fc; border-color: #747775; color: #1f1f1f; }
+.or { display: flex; align-items: center; gap: 10px; margin: 2px 0; color: var(--ink2); font-size: 12px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.notice { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; background: #fff7e6; border: 1px solid #f5d79e; border-radius: var(--r); padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+.methods { display: flex; gap: 4px; flex-wrap: wrap; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 520px; margin-top: 4px; }
+.methods .tag { margin-left: 0; }
+
+/* Polish: readable small text, comfortable touch targets */
+.brand small, .me small, .tag, .pill { font-size: 12px; }
+.thumb.empty { font-size: 11px; line-height: 1.2; padding: 2px; }
+.side-foot a { display: inline-block; padding: 6px 0; }
+.topbar b { font-size: 15px; }
+@media (pointer: coarse) {
+  .btn, .btn.small, .btn.icon { min-height: 44px; }
+  .btn.icon { min-width: 44px; }
+  .chip { min-height: 40px; padding: 8px 14px; }
+  .side nav a { padding: 12px; }
+  .side-foot a { padding: 12px 0; }
+  .table input { min-height: 40px; }
+  input, select { min-height: 44px; }
+  .table td a:not(.btn) { display: inline-block; padding: 12px 0; margin: -12px 0; }
+}
+@media (max-width: 520px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat { padding: 14px; }
+  .stat b { font-size: 21px; overflow-wrap: anywhere; }
+}

@@ -61,7 +61,7 @@ if not r:
 
 head = r["head"].replace('<meta charset="utf-8">', "", 1)
 head = re.sub(r"<link[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>", "", head)
-pre = ('<link rel="preload" as="image" href="/products/chaff-cutter.webp" imagesrcset="/products/chaff-cutter-320.webp 320w, /products/chaff-cutter.webp 640w" imagesizes="(max-width: 899px) 55vw, 330px" fetchpriority="high"/>'
+pre = ('<link rel="preload" as="image" href="/products/chaff-cutter-10hp-diesel-conveyor.webp" imagesrcset="/products/chaff-cutter-10hp-diesel-conveyor-320.webp 320w, /products/chaff-cutter-10hp-diesel-conveyor.webp 640w" imagesizes="(max-width: 899px) 55vw, 330px" fetchpriority="high"/>'
        '<link rel="modulepreload" href="/assets/index-CxagyLRP.js"/><link rel="modulepreload" href="/assets/index-CpYymylC.js"/>')
 html = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>' + head + pre + "</head><body><!--$-->"
         + r["app"] + "<!--/$-->" + scripts + "</body></html>")

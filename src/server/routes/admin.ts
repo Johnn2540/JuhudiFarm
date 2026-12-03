@@ -1,6 +1,6 @@
 /**
  * Admin API (/api/admin/*). Staff: orders, products, categories, inquiries, dashboard.
- * Admin only: users, settings, audit log, notification log.
+ * Admin only: users, settings, audit log.
  * Every write is validated with zod and recorded in the audit log.
  */
 import { Hono, type Context } from "hono";
@@ -482,15 +482,16 @@ export function adminRoutes(deps: Deps) {
     const handled = c.req.query("handled");
     const where = handled === "true" || handled === "false" ? eq(schema.inquiries.handled, handled === "true") : undefined;
     const rows = await db
-      .select({ i: schema.inquiries, productName: schema.products.name })
+      .select({ i: schema.inquiries, productName: schema.products.name, customerEmail: schema.user.email })
       .from(schema.inquiries)
       .leftJoin(schema.products, eq(schema.products.id, schema.inquiries.productId))
+      .leftJoin(schema.user, eq(schema.user.id, schema.inquiries.userId))
       .where(where)
       .orderBy(desc(schema.inquiries.createdAt))
       .limit(limit)
       .offset(offset);
     const [total] = await db.select({ n: count() }).from(schema.inquiries).where(where);
-    return c.json({ rows: rows.map((x) => ({ ...x.i, productName: x.productName })), total: total!.n, page: p, pageSize });
+    return c.json({ rows: rows.map((x) => ({ ...x.i, productName: x.productName, customerEmail: x.customerEmail })), total: total!.n, page: p, pageSize });
   });
 
   r.patch("/inquiries/:id", async (c) => {
@@ -525,6 +526,8 @@ export function adminRoutes(deps: Deps) {
         banned: schema.user.banned,
         createdAt: schema.user.createdAt,
         orders: sql<number>`(select count(*)::int from orders o where o.user_id = "user".id)`,
+        /** How they sign in: "credential" (email + password) and/or "google". */
+        methods: sql<string[]>`coalesce((select array_agg(distinct a.provider_id order by a.provider_id) from account a where a.user_id = "user".id), '{}')`,
       })
       .from(schema.user)
       .where(where)
@@ -566,7 +569,9 @@ export function adminRoutes(deps: Deps) {
   r.post("/users/:id/password", async (c) => {
     const u = need(c, ADMIN);
     const { password } = z.object({ password: z.string().min(10).max(200) }).parse(await c.req.json());
-    await setPassword(auth, c.req.param("id"), password);
+    await setPassword(auth, c.req.param("id"), password).catch((e: Error) => {
+      throw new HttpError(e.message === "User not found" ? 404 : 400, e.message);
+    });
     await db.delete(schema.session).where(eq(schema.session.userId, c.req.param("id")));
     await audit(db, u.id, "user.password_reset", "user", c.req.param("id"));
     return c.json({ ok: true });
@@ -601,11 +606,6 @@ export function adminRoutes(deps: Deps) {
       .offset(offset);
     const [total] = await db.select({ n: count() }).from(schema.auditLog);
     return c.json({ rows: rows.map((x) => ({ ...x.a, actor: x.actor })), total: total!.n, page: p, pageSize });
-  });
-
-  r.get("/notifications", (c) => {
-    need(c, ADMIN);
-    return c.json([]);
   });
 
   return r;

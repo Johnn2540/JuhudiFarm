@@ -13,6 +13,11 @@
       "sortOrder": 20
     },
     {
+      "name": "Posho Mills",
+      "icon": "⚙️",
+      "sortOrder": 25
+    },
+    {
       "name": "Feed Choppers",
       "icon": "🐄",
       "sortOrder": 30
@@ -117,7 +122,7 @@
       "isNew": false,
       "description": null,
       "image": {
-        "url": "/products/chaff-cutter.webp",
+        "url": "/products/chaff-cutter-10hp-diesel-conveyor.webp",
         "width": 640,
         "height": 640
       }
@@ -247,8 +252,8 @@
       "isNew": true,
       "description": null,
       "image": {
-        "url": "/products/image-1.webp",
-        "width": 480,
+        "url": "/products/chaff-cutter-5hp-petrol-2-blade.webp",
+        "width": 640,
         "height": 640
       }
     },
@@ -260,8 +265,8 @@
       "isNew": true,
       "description": null,
       "image": {
-        "url": "/products/image-4.webp",
-        "width": 409,
+        "url": "/products/chaff-cutter-manual-3-blade.webp",
+        "width": 640,
         "height": 640
       }
     },
@@ -416,9 +421,9 @@
       "isNew": true,
       "description": null,
       "image": {
-        "url": "/products/image-13.webp",
-        "width": 484,
-        "height": 413
+        "url": "/products/chaff-cutter-7-5hp-petrol-highspeed.webp",
+        "width": 640,
+        "height": 640
       }
     },
     {
@@ -4358,6 +4363,422 @@
         "url": "https://shopcdnalpha.grainajz.com/category/512042/5307/05da34e6b8ac474ad9e2a6a5d3b0bf53/1.jpg",
         "width": null,
         "height": null
+      }
+    },
+    {
+      "legacyId": "j-posho-multi-stage",
+      "name": "Multi-Stage Posho Mill with Grain Huller",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "A combined milling and hulling setup with electric or diesel configurations. Ask us to confirm included attachments, power source, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-multi-stage.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-dual-grain",
+      "name": "Dual-Grain Posho Mill for Maize and Muthokoi",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Combined mill configuration for maize and muthokoi. Ask us to confirm the setup, power source, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-dual-grain.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-1-2-electric",
+      "name": "Grade 1 and Grade 2 Electric Posho Mill",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Electric-driven mill option for Grade 1 and Grade 2 flour. Ask us to confirm motor specification, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-1-2-electric.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-1-diesel-10hp",
+      "name": "Grade 1 Posho Mill with 10 HP Diesel Engine",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Single-stand Grade 1 mill paired with a 10 HP diesel engine. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-1-diesel-10hp.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-1-electric-10hp",
+      "name": "Grade 1 Posho Mill with 10 HP Electric Motor",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Single-stand Grade 1 mill paired with a 10 HP electric motor. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-1-electric-10hp.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-1-electric-7-5hp",
+      "name": "Grade 1 Posho Mill with 7.5 HP Electric Motor",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Single-stand Grade 1 mill paired with a 7.5 HP electric motor. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-1-electric-7-5hp.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-1-twin-10-5hp",
+      "name": "Twin-Stand Grade 1 Mill Set with 10 HP and 5 HP Motors",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Two-stand Grade 1 milling set with 10 HP and 5 HP motor options. Ask us to confirm configuration, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-1-twin-10-5hp.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-1-twin-7-5-5hp",
+      "name": "Twin-Stand Grade 1 Mill Set with 7.5 HP and 5 HP Motors",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Two-stand Grade 1 milling set with 7.5 HP and 5 HP motor options. Ask us to confirm configuration, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-1-twin-7-5-5hp.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-2-diesel-7-5hp",
+      "name": "Grade 2 Posho Mill with 7.5 HP Diesel Engine",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Grade 2 mill option powered by a 7.5 HP diesel engine. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-2-diesel-7-5hp.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-2-electric-7-5hp-imported",
+      "name": "Imported Grade 2 Posho Mill with 7.5 HP Motor",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Imported Grade 2 mill option with a 7.5 HP electric motor. Ask us to confirm origin, configuration, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-2-electric-7-5hp-imported.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-2-electric-10hp",
+      "name": "Grade 2 Posho Mill with 10 HP Single-Phase Motor",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Grade 2 mill option with a single-phase 10 HP electric motor. Ask us to confirm electrical requirements, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-2-electric-10hp.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-2-diesel-10hp",
+      "name": "Grade 2 Posho Mill with 10 HP Diesel Engine",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Grade 2 mill option paired with a 10 HP diesel engine. Ask us to confirm engine specification, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-2-diesel-10hp.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-2-electric-5-5hp",
+      "name": "Grade 2 Posho Mill with 5.5 HP Single-Phase Motor",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Grade 2 mill option with a single-phase 5.5 HP electric motor. Ask us to confirm electrical requirements, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-2-electric-5-5hp.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-2-electric-7-5hp",
+      "name": "Grade 2 Posho Mill with 7.5 HP Single-Phase Motor",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Grade 2 mill option with a single-phase 7.5 HP electric motor. Ask us to confirm electrical requirements, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-2-electric-7-5hp.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-grade-2-dual-power",
+      "name": "Grade 2 Dual-Power Mill Set with 7.5 HP Motor and 10 HP Diesel",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Dual-power Grade 2 setup combining a 7.5 HP electric motor and a 10 HP diesel engine. Ask us to confirm configuration, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-grade-2-dual-power.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-posho-electric-10hp-imported",
+      "name": "Imported 10 HP Single-Phase Electric Posho Mill",
+      "category": "Posho Mills",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Imported electric mill option with a 10 HP single-phase motor. Ask us to confirm origin, configuration, price and availability.",
+      "image": {
+        "url": "/products/posho-mill-electric-10hp-imported.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-2hp-electric-2-blade",
+      "name": "2 HP Electric Chaff Cutter - 2 Blade",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Two-blade electric chaff cutter with a 2 HP motor. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-2hp-electric-2-blade.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-3blade-7-5hp-petrol",
+      "name": "7.5 HP Petrol Chaff Cutter - 3 Blade",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Three-blade chaff cutter powered by a 7.5 HP petrol engine. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-3-blade-7-5hp-petrol.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-3blade-2hp-electric-2roller",
+      "name": "2 HP Electric Chaff Cutter - 3 Blade, 2 Roller",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Three-blade, two-roller electric chaff cutter with a 2 HP motor. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-3-blade-2hp-electric-2-roller.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-3blade-3hp-electric-3roller",
+      "name": "3 HP Electric Chaff Cutter - 3 Blade, 3 Roller",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Three-blade, three-roller electric chaff cutter with a 3 HP motor. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-3-blade-3hp-electric-3-roller.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-5hp-electric-heavy-duty",
+      "name": "5 HP Electric Chaff Cutter - Heavy Duty, 4 Blade",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Heavy-duty electric chaff cutter with four blades and a 5 HP motor. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-5hp-electric-heavy-duty-4-blade.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-8hp-petrol-4blade",
+      "name": "8 HP Petrol Chaff Cutter - 4 Blade",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Four-blade chaff cutter powered by an 8 HP petrol engine. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-8hp-petrol-4-blade.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-duo-2blade",
+      "name": "Duo Chaff Cutter - 2 Blade",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Two-blade Duo chaff cutter. Ask us to confirm the configuration, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-duo-2-blade.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-duo-3blade",
+      "name": "Duo Chaff Cutter - 3 Blade",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Three-blade Duo chaff cutter. Ask us to confirm the configuration, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-duo-3-blade.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-duo-highspeed-conveyor",
+      "name": "Duo High-Speed Chaff Cutter with Conveyor Belt",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "High-speed Duo chaff cutter with conveyor belt. Ask us to confirm the configuration, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-duo-highspeed-conveyor.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-duo-highspeed",
+      "name": "Duo High-Speed Chaff Cutter",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "High-speed Duo chaff cutter. Ask us to confirm the configuration, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-duo-highspeed.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-7-5hp-petrol-conveyor",
+      "name": "7.5 HP Petrol Chaff Cutter with Conveyor Belt",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "High-speed chaff cutter with a 7.5 HP petrol engine and conveyor belt. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-7-5hp-petrol-conveyor.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-5hp-electric-highspeed",
+      "name": "5 HP Electric High-Speed Chaff Cutter",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "High-speed electric chaff cutter with a 5 HP motor. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-5hp-electric-highspeed.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-7-5hp-diesel-conveyor",
+      "name": "7.5 HP Diesel Chaff Cutter with Conveyor Belt",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "High-speed chaff cutter with a 7.5 HP diesel engine and conveyor belt. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-7-5hp-diesel-conveyor.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-diesel-conveyor",
+      "name": "Diesel High-Speed Chaff Cutter with Conveyor Belt",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "High-speed diesel chaff cutter with conveyor belt. Ask us to confirm the engine specification, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-diesel-conveyor.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-7-5hp-electric-conveyor",
+      "name": "7.5 HP Electric Chaff Cutter with Conveyor Belt",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "High-speed electric chaff cutter with a 7.5 HP motor and conveyor belt. Ask us to confirm the package, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-7-5hp-electric-conveyor.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-chaff-manual-2blade",
+      "name": "Manual Chaff Cutter - 2 Blade",
+      "category": "Chaff Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Manual two-blade chaff cutter. Ask us to confirm the configuration, price and availability.",
+      "image": {
+        "url": "/products/chaff-cutter-manual-2-blade.webp",
+        "width": 640,
+        "height": 640
       }
     }
   ]

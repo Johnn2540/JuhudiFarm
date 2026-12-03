@@ -1,9 +1,9 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
-import { api, type Me } from "./api";
+import { SIGNED_OUT, api, type ApiError, type Me, type Role } from "./api";
 import { Link, Router, match, useRouter } from "./router";
-import { ToastProvider, useAction } from "./ui";
+import { ToastProvider } from "./ui";
 import { Dashboard } from "./pages/Dashboard";
 import { OrderPage, Orders } from "./pages/Orders";
 import { ProductEdit, Products } from "./pages/Products";
@@ -14,31 +14,105 @@ import { Settings } from "./pages/Settings";
 import { Activity } from "./pages/Activity";
 import juhudiFarmLogo from "../../public/juhudi-agro-logo.webp";
 
-function Login({ onDone }: { onDone: (u: Me) => void }) {
+/** Plain message for the error code Better Auth adds to the address after a failed Google sign-in. */
+function googleError(code: string | null): string {
+  if (!code) return "";
+  if (code === "account_not_linked") return "This email has a password login that was never confirmed, so Google can't be linked to it. Sign in with the email and password instead.";
+  if (code === "unable_to_create_session") return "This account is blocked. Ask an admin to unblock it.";
+  if (code === "unable_to_create_user") return "Google didn't confirm this email address. Use another Google account.";
+  if (code === "access_denied") return "Google sign-in was cancelled.";
+  return "Google sign-in didn't work. Please try again or use your email and password.";
+}
+
+/** Reads "?error=<code>" (set by a failed Google sign-in) once and removes it from the address bar. */
+function takeAuthError(): string {
+  const sp = new URLSearchParams(location.search);
+  const code = sp.get("error");
+  if (!code) return "";
+  sp.delete("error");
+  sp.delete("error_description");
+  history.replaceState(null, "", location.pathname + (sp.toString() ? `?${sp}` : ""));
+  return googleError(code);
+}
+
+type SignedInElsewhere = { name: string; email: string; role: Role };
+
+function Login({ onDone, google, wrongAccount, notice, onSignOut }: { onDone: (u: Me) => void; google: boolean; wrongAccount: SignedInElsewhere | null; notice?: string; onSignOut: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { busy, run } = useAction();
-  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(() => takeAuthError() || notice || "");
+  const finish = async () => {
+    try {
+      onDone((await api.get<{ user: Me }>("/api/admin/me")).user);
+    } catch (e) {
+      const status = (e as ApiError).status;
+      setErr(status === 403 ? "This account is not a staff or admin account, so it cannot use the admin panel." : (e as Error).message);
+      if (status === 403) await api.post("/api/auth/sign-out", {}).catch(() => {});
+    }
+  };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setErr("");
-    const ok = await run(() => api.post("/api/auth/sign-in/email", { email, password }));
-    if (!ok) return setErr("Wrong email or password.");
-    const me = await run(() => api.get<{ user: Me }>("/api/admin/me"));
-    if (me) onDone(me.user);
-    else setErr("This account cannot use the admin panel.");
+    setBusy(true);
+    try {
+      await api.post("/api/auth/sign-in/email", { email: email.trim().toLowerCase(), password });
+      await finish();
+    } catch (e) {
+      const status = (e as ApiError).status;
+      setErr(status === 401 ? "Wrong email or password." : status === 403 ? "This account is blocked. Ask an admin to unblock it." : status === 429 ? "Too many attempts. Wait a minute and try again." : "Could not sign in. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const withGoogle = async () => {
+    setErr("");
+    setBusy(true);
+    try {
+      const r = await api.post<{ url: string }>("/api/auth/sign-in/social", { provider: "google", callbackURL: "/admin/", errorCallbackURL: "/admin/" });
+      location.assign(r.url); // stays "busy" while the browser goes to Google
+    } catch (e) {
+      setErr((e as ApiError).status === 429 ? "Too many attempts. Wait a minute and try again." : "Could not start Google sign-in. Please try again.");
+      setBusy(false);
+    }
   };
   return (
     <div className="login">
       <form className="card login-card" onSubmit={submit}>
-        <img src={juhudiFarmLogo} alt="Juhudi Agro Farm" className="login-logo" />
+        <img src={juhudiFarmLogo} alt="Juhudi Farm" className="login-logo" />
         <h1>Juhudi Farm Admin</h1>
+        <p className="muted small center">For Juhudi Farm staff and admins.</p>
+        {wrongAccount && (
+          <div className="notice">
+            <span>You are signed in as <b>{wrongAccount.email}</b>, a customer account. It cannot open the admin panel.</span>
+            <button type="button" className="btn small" onClick={onSignOut}>Sign out and use a staff account</button>
+          </div>
+        )}
+        {google && (
+          <>
+            <button type="button" className="btn block google" disabled={busy} onClick={withGoogle}><GoogleG /> Continue with Google</button>
+            <p className="or"><span>or sign in with email</span></p>
+          </>
+        )}
         <label className="field"><span className="field-l">Email</span><input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="field"><span className="field-l">Password</span><input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-        {err && <p className="error">{err}</p>}
+        {err && <p className="error" role="alert">{err}</p>}
         <button className="btn primary block" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <p className="muted small center">Forgot your password? Ask an admin to reset it in Users. <a href="/">Back to the shop</a></p>
       </form>
     </div>
+  );
+}
+
+function GoogleG() {
+  return (
+    <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
   );
 }
 
@@ -47,7 +121,7 @@ const NAV: { to: string; label: string; icon: string; admin?: boolean }[] = [
   { to: "/orders", label: "Orders", icon: "🧾" },
   { to: "/products", label: "Products", icon: "🚜" },
   { to: "/categories", label: "Categories", icon: "🗂" },
-  { to: "/inquiries", label: "Call-backs", icon: "📞" },
+  { to: "/inquiries", label: "Requests", icon: "📞" },
   { to: "/users", label: "Users", icon: "👥", admin: true },
   { to: "/settings", label: "Site settings", icon: "⚙" },
   { to: "/activity", label: "Activity", icon: "🕘", admin: true },
@@ -57,6 +131,12 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const { path } = useRouter();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   const isAdmin = me.role === "admin";
   const routes: [string, (p: Record<string, string>) => React.ReactNode][] = [
     ["/", () => <Dashboard />],
@@ -82,8 +162,8 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const active = (to: string) => (to === "/" ? path === "/" : path === to || path.startsWith(to + "/"));
   return (
     <div className="shell">
-      <aside className={`side${open ? " open" : ""}`}>
-        <div className="brand"><img src={juhudiFarmLogo} alt="Juhudi Agro Farm" /><span><b>JUHUDI</b><small>Admin</small></span></div>
+      <aside id="admin-nav" className={`side${open ? " open" : ""}`}>
+        <div className="brand"><img src={juhudiFarmLogo} alt="Juhudi Farm" /><span><b>JUHUDI</b><small>Admin</small></span></div>
         <nav>
           {NAV.filter((n) => !n.admin || isAdmin).map((n) => (
             <Link key={n.to} to={n.to} className={active(n.to) ? "on" : ""}><span aria-hidden>{n.icon}</span>{n.label}</Link>
@@ -97,7 +177,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
       </aside>
       <div className="main">
         <header className="topbar">
-          <button className="btn icon" aria-label="Menu" onClick={() => setOpen((o) => !o)}>☰</button>
+          <button className="btn icon" aria-label="Menu" aria-controls="admin-nav" aria-expanded={open} onClick={() => setOpen((o) => !o)}>☰</button>
           <b>Juhudi Farm Admin</b>
         </header>
         {open && <div className="scrim" onClick={() => setOpen(false)} />}
@@ -111,22 +191,44 @@ function NoAccess() {
   return <div className="state">Only admins can open this page.</div>;
 }
 
+type Session = { me: Me | null; google: boolean; other: SignedInElsewhere | null; error?: string };
+
+async function loadSession(): Promise<Session> {
+  const pub = await api.get<{ user: SignedInElsewhere | null; auth?: { google?: boolean } }>("/api/me");
+  const google = Boolean(pub.auth?.google);
+  if (!pub.user) return { me: null, google, other: null };
+  try {
+    return { me: (await api.get<{ user: Me }>("/api/admin/me")).user, google, other: null };
+  } catch (e) {
+    if ((e as ApiError).status === 403) return { me: null, google, other: pub.user };
+    throw e;
+  }
+}
+
 function App() {
-  const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [s, setS] = useState<Session | undefined>(undefined);
+  const [failed, setFailed] = useState("");
+  const load = () => {
+    setFailed("");
+    loadSession().then(setS, (e: Error) => setFailed(e.message || "The server did not answer."));
+  };
+  useEffect(load, []);
   useEffect(() => {
-    api.get<{ user: Me }>("/api/admin/me").then((r) => setMe(r.user), () => setMe(null));
+    const ended = () => setS((x) => (x?.me ? { me: null, google: x.google, other: null, error: "Your session ended. Please sign in again." } : x));
+    addEventListener(SIGNED_OUT, ended);
+    return () => removeEventListener(SIGNED_OUT, ended);
   }, []);
-  if (me === undefined) return <div className="state">Loading…</div>;
-  if (!me) return <Login onDone={setMe} />;
+  const signOut = async () => {
+    await api.post("/api/auth/sign-out", {}).catch(() => {});
+    setS((x) => ({ me: null, google: x?.google ?? false, other: null }));
+  };
+  if (failed) return <div className="state err">Could not reach the server: {failed} <button className="btn small" onClick={load}>Try again</button></div>;
+  if (s === undefined) return <div className="state">Loading…</div>;
+  const me = s.me;
+  if (!me) return <Login google={s.google} wrongAccount={s.other} notice={s.error} onSignOut={signOut} onDone={(u) => setS({ me: u, google: s.google, other: null })} />;
   return (
     <Router>
-      <Shell
-        me={me}
-        onLogout={async () => {
-          await api.post("/api/auth/sign-out", {}).catch(() => {});
-          setMe(null);
-        }}
-      />
+      <Shell me={me} onLogout={signOut} />
     </Router>
   );
 }

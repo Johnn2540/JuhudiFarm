@@ -68,6 +68,14 @@ Customers choose one of two ways at checkout. Both save the order in **Admin →
   admin with the account email, and listed under **My account → My orders** in the shop.
   Forgotten password: the customer calls or WhatsApps the shop; an admin sets a new one in **Admin → Users →
   Customers → Reset password** (no email service is connected, so there are no reset emails).
+- **Continue with Google** — when `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are set, customers can sign up or sign in
+  with Google instead of a password (in My account and at checkout). New accounts are always *customers*. A Google
+  sign-in is only joined to an existing account whose email is confirmed (staff/admins made in the admin, or earlier
+  Google sign-ins); a self-made password account keeps using its password. Google addresses Google hasn't verified
+  can't create accounts.
+- **Customer requests** — signed-in customers send requests (price quotes, a machine they can't find, delivery
+  questions) from **My account** and see whether each is handled. Staff see them with the account email in
+  **Admin → Requests**, next to anonymous product call-back requests, and mark them done after calling.
 - **Tracking without an account** — order number + the phone number used to order (Account → Track an order).
 - **Talking to the customer** — each order in the admin has **Call customer** and **Message on WhatsApp**; the
   WhatsApp button opens a ready-made message for the order's current status (`templates/whatsapp/status/`).
@@ -75,6 +83,18 @@ Customers choose one of two ways at checkout. Both save the order in **Admin →
 - **Lipa Mdogo Mdogo** — at checkout customers choose a deposit and weekly/monthly payments and see the schedule.
   Payments recorded by staff are applied oldest-instalment-first; the order becomes *Paid* when fully paid.
   Rules (minimum deposit, longest plan, minimum order, terms) are set in Admin → Site settings.
+
+## Admin panel
+
+Open **/admin** (or the **Staff & admin login** link in the shop footer). Staff and admins sign in with email and
+password, or with **Continue with Google** if their login email is that Google account. Signed-in staff also get an
+**Open admin panel** button in the shop's My account. Customers who reach /admin are told their account can't use it.
+
+- **Staff**: dashboard, orders (status, delivery fee, payments, invoice, WhatsApp/call the customer), products,
+  photos, categories, requests. **Admins** also: users (add staff, change roles, block, reset or set passwords —
+  setting a password for a Google-only customer adds a password login) and site settings, and see the activity log.
+- First admin: `npm run admin:create -- --email … --name … --password …` (against the database in `.env`).
+- If a session ends while the admin is open, it returns to the login screen.
 
 ## Everyday commands
 
@@ -89,6 +109,7 @@ Customers choose one of two ways at checkout. Both save the order in **Admin →
 | `npm test` | Database, API and template tests (no network needed) |
 | `npm run test:e2e -- http://127.0.0.1:8090 .` | Full browser test against a running test server |
 | `npm run test:layout` | Checks every screen width from 320px to 1920px |
+| `python tests/accounts_e2e.py http://127.0.0.1:8091 .` | Browser test for Google buttons, customer requests and admin sign-in (see the file's header) |
 
 ## Changing things
 
@@ -119,6 +140,7 @@ Add these environment variables in Vercel (Production and Preview as appropriate
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional: "Continue with Google". Redirect URI in Google Cloud: `https://<your-domain>/api/auth/callback/google` |
 
 `CLOUDINARY_FOLDER` is optional. Vercel deployment URLs are added as trusted authentication and CSRF origins automatically, so Preview deployments can use their Vercel URL while Production uses `BASE_URL`. If `BASE_URL` is omitted, the app uses Vercel's deployment URL.
 

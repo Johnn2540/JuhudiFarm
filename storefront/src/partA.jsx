@@ -96,6 +96,15 @@ const jgo = (id) => {
   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 };
 const jsrc = (src, thumb) => (thumb ? thumb + " 320w, " + src + " 800w" : src && src.endsWith(".webp") && !src.includes("/logike/") && !src.startsWith("/uploads/") ? src.replace(/\.webp$/, "-320.webp") + " 320w, " + src + " 640w" : undefined);
+/* A product photo that fails to load (e.g. a supplier removed it) becomes a neutral "Photo coming soon" tile instead
+   of an empty box. One capturing listener covers every image, including ones that failed before the app hydrated. */
+const JNOIMG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#f1f3f6"/><g fill="none" stroke="#9aa3b2" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"><rect x="130" y="120" width="140" height="110" rx="12"/><circle cx="170" cy="157" r="12"/><path d="M135 220l45-42 35 30 25-20 30 26"/></g><text x="200" y="285" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-size="26" fill="#4b5563">Photo coming soon</text></svg>');
+const jnoimg = (i) => { if (!i || i.tagName !== "IMG" || i.src === JNOIMG) return; i.removeAttribute("srcset"); i.classList.remove("is-contain"); i.src = JNOIMG; };
+if (typeof document !== "undefined") {
+  document.addEventListener("error", (ev) => jnoimg(ev.target), true);
+  const jscan = () => document.querySelectorAll("img").forEach((i) => { if (i.complete && i.naturalWidth === 0 && (i.currentSrc || i.src)) jnoimg(i); });
+  if (document.readyState === "complete") setTimeout(jscan, 0); else window.addEventListener("load", jscan);
+}
 /* Contact button: WhatsApp when a WhatsApp number is set, otherwise a phone call. */
 function JAsk({ msg, wa, call, className, onClick }) {
   if (JHASWA) return h("a", { href: jwa(msg), target: "_blank", rel: "noopener noreferrer", className, onClick }, h(Ie, { "aria-hidden": true }), wa);
@@ -234,7 +243,8 @@ function JHeader() {
         h("div", { className: "jx-sheet-b" },
           h("nav", { className: "jx-mnav", "aria-label": "Mobile" }, JNAV.map(([t, id]) => h("a", { key: id, href: "#" + id, onClick: (ev) => navTo(ev, id) }, t, h(ue, { "aria-hidden": true })))),
           h("p", { className: "jx-mlabel" }, "Categories"),
-          h("div", { className: "jx-mcats" }, jcats().map((c) => h("button", { type: "button", key: c.name, onClick: () => { setMenu(false); u.setCat(c.name); setTimeout(() => jgo("shop"), 0); } }, h("span", { "aria-hidden": true }, c.icon), c.name))),
+          h("div", { className: "jx-mcats" }, jcats().map((c) => ({ ...c, ...jcatPic(c.name) })).filter((c) => c.n > 0).map((c) => h("button", { type: "button", key: c.name, onClick: () => { setMenu(false); u.setCat(c.name); setTimeout(() => jgo("shop"), 0); } },
+            h("span", { className: "jx-mcat-i", "aria-hidden": true }, c.img ? h("img", { src: c.img, srcSet: jsrc(c.img, c.thumb), sizes: "32px", alt: "", width: 32, height: 32, loading: "lazy", decoding: "async" }) : c.icon), c.name))),
           h("div", { className: "jx-mcontact" },
             h("button", { type: "button", className: "jx-btn jx-btn-ol", onClick: () => { setMenu(false); u.setAccount("home"); } }, h(xs, { "aria-hidden": true }), u.me ? "My account & orders" : "Sign in / track an order"),
             h("a", { href: JTEL, className: "jx-btn jx-btn-p" }, h(z, { "aria-hidden": true }), "Call ", JPHONE),
@@ -250,7 +260,7 @@ function JHero() {
     ["j-chaff", "/products/chaff-cutter.webp", "jx-hero-main", 640, 640],
     ["j-new-05", "/products/image-8.webp", "jx-hero-s1", 574, 534],
     ["j-engines", "/products/diesel-engine.webp", "jx-hero-s2", 551, 603],
-  ].map(([id, src, cls, w, hh]) => ({ p: pick(id), src, cls, w, hh })).filter((a) => a.p);
+  ].map(([id, src, cls, w, hh]) => { const p = pick(id); return { p, src: (p && p.image) || src, cls, w, hh }; }).filter((a) => a.p);
   return h("section", { className: "jx-hero", id: "top" },
     h("div", { className: "jx-wrap jx-hero-in" },
       h("div", { className: "jx-hero-txt" },
@@ -266,7 +276,7 @@ function JHero() {
           h("li", null, h(P, { "aria-hidden": true }), "Showroom in ", JADDR1))),
       h("div", { className: "jx-hero-art" },
         art.map((a, i) => h("button", { type: "button", key: a.p.id, className: "jx-hero-card " + a.cls, onClick: () => u.setQuick(a.p) },
-          h("img", { src: a.src, srcSet: jsrc(a.src), sizes: i === 0 ? "(max-width: 899px) 55vw, 330px" : "(max-width: 899px) 40vw, 240px", alt: "", width: a.w, height: a.hh, fetchPriority: i === 0 ? "high" : "auto", loading: i === 0 ? "eager" : "lazy", decoding: "async" }),
+          h("img", { src: a.src, srcSet: a.p.thumb ? jsrc(a.src, a.p.thumb) : a.src.startsWith("/products/") ? jsrc(a.src) : undefined, sizes: i === 0 ? "(max-width: 899px) 55vw, 330px" : "(max-width: 899px) 40vw, 240px", alt: "", width: a.w, height: a.hh, fetchPriority: i === 0 ? "high" : "auto", loading: i === 0 ? "eager" : "lazy", decoding: "async" }),
           h("span", { className: "jx-chip" }, h("span", null, a.p.name), h("b", null, g(a.p.price))))))));
 }
 
@@ -287,13 +297,16 @@ function JValues() {
 }
 
 /* ---------- Categories ---------- */
+/* Product count and first real photo (not a supplier logo tile) of a category: used by the category tiles and the menu. */
+function jcatPic(name) {
+  const items = jprod().filter((p) => p.category === name);
+  const withImg = items.filter((p) => p.image);
+  const pick = withImg.find((p) => !p.image.includes("/logike/")) || withImg[0] || {};
+  return { n: items.length, img: pick.image, thumb: pick.thumb };
+}
 function JCats() {
   const u = jui();
-  const cats = l.useMemo(() => jcats().map((c) => {
-    const items = jprod().filter((p) => p.category === c.name && p.image);
-    const pick = items.find((p) => !p.image.includes("/logike/")) || items[0] || {};
-    return { ...c, n: jprod().filter((p) => p.category === c.name).length, img: pick.image, thumb: pick.thumb };
-  }).filter((c) => c.n > 0), [u.ver]);
+  const cats = l.useMemo(() => jcats().map((c) => ({ ...c, ...jcatPic(c.name) })).filter((c) => c.n > 0), [u.ver]);
   return h("section", { className: "jx-sec jx-cats", id: "categories" },
     h("div", { className: "jx-wrap" },
       h("div", { className: "jx-sec-h" }, h("h2", null, "Shop by category"), h("p", null, "Find the right equipment for every job on the farm")),

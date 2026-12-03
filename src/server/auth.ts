@@ -1,8 +1,13 @@
 /**
  * Authentication (Better Auth).
- *  - Only staff and admins sign in (email + password). Public sign-up is disabled; admins create accounts.
- *  - Customers do not need an account: they order with their name and phone number and track an order
- *    with its order number + that phone number.
+ *  - Customers create their own account with email + password, or "Continue with Google" when
+ *    GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are set. New accounts are always role "customer".
+ *  - Staff and admins are created by an admin (or `npm run admin:create`). They sign in at /admin with their
+ *    password, or with Google if their Google address is the same email.
+ *  - A Google sign-in is only attached to an existing account whose email is verified (Better Auth's
+ *    requireLocalEmailVerified default). Self-made password accounts are not verified (no email service), so
+ *    nobody can pre-register someone's Gmail address with a password and later share their Google account.
+ *  - Customers can still order on WhatsApp without an account and track orders with order number + phone.
  *  - Banned users cannot start a session.
  */
 import { betterAuth } from "better-auth";
@@ -31,6 +36,16 @@ export function createAuth(db: AnyDb, cfg: Config) {
     // Customers create their own account (always role "customer": role is not an input field).
     // Staff and admins are created by an admin with a longer password (see createStaffUser).
     emailAndPassword: { enabled: true, disableSignUp: false, minPasswordLength: 8, maxPasswordLength: 128, autoSignIn: true },
+    socialProviders: cfg.googleEnabled
+      ? {
+          google: {
+            clientId: cfg.GOOGLE_CLIENT_ID!,
+            clientSecret: cfg.GOOGLE_CLIENT_SECRET!,
+            // Let people pick which Google account to use (shared family phones are common).
+            prompt: "select_account",
+          },
+        }
+      : {},
     user: {
       additionalFields: {
         role: { type: "string", input: false, defaultValue: "customer" },
@@ -45,7 +60,7 @@ export function createAuth(db: AnyDb, cfg: Config) {
       window: 60,
       max: 30,
       // Slow down password guessing and mass account creation (per visitor IP).
-      customRules: { "/sign-in/email": { window: 60, max: 8 }, "/sign-up/email": { window: 600, max: 5 } },
+      customRules: { "/sign-in/email": { window: 60, max: 8 }, "/sign-up/email": { window: 600, max: 5 }, "/sign-in/social": { window: 60, max: 10 } },
     },
     advanced: {
       useSecureCookies: cfg.BASE_URL.startsWith("https://"),
@@ -54,6 +69,15 @@ export function createAuth(db: AnyDb, cfg: Config) {
       ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"] },
     },
     databaseHooks: {
+      user: {
+        create: {
+          // Google can return email_verified=false for a non-Gmail address nobody proved they own. Don't let
+          // that create an account (it would hold someone else's email in the shop).
+          before: async (u, ctx) => {
+            if (ctx?.path?.startsWith("/callback/") && !u.emailVerified) return false;
+          },
+        },
+      },
       session: {
         create: {
           before: async (s) => {
@@ -79,9 +103,16 @@ export async function createStaffUser(auth: Auth, input: { name: string; email: 
   return user as unknown as AppUser;
 }
 
-/** Sets a new password for an existing email/password user. */
+/**
+ * Sets a new password for a user. Accounts that only used Google so far get an email + password login
+ * added (Better Auth's updatePassword silently does nothing when there is no password login).
+ */
 export async function setPassword(auth: Auth, userId: string, password: string) {
   if (password.length < 10) throw new Error("Password must be at least 10 characters");
   const ctx = await auth.$context;
-  await ctx.internalAdapter.updatePassword(userId, await ctx.password.hash(password));
+  if (!(await ctx.internalAdapter.findUserById(userId))) throw new Error("User not found");
+  const hash = await ctx.password.hash(password);
+  const credential = (await ctx.internalAdapter.findAccounts(userId)).find((a) => a.providerId === "credential");
+  if (credential) await ctx.internalAdapter.updateAccount(credential.id, { password: hash });
+  else await ctx.internalAdapter.linkAccount({ userId, providerId: "credential", accountId: userId, password: hash });
 }

@@ -354,11 +354,13 @@ export const inquiries = pgTable(
     name: text("name"),
     phone: text("phone").notNull(),
     message: text("message"),
+    /** The customer account that sent it (signed-in requests), or null for anonymous call-back requests. */
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     handled: boolean("handled").notNull().default(false),
     handledBy: text("handled_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
-  (t) => [index("inquiries_handled_created_idx").on(t.handled, t.createdAt.desc())],
+  (t) => [index("inquiries_handled_created_idx").on(t.handled, t.createdAt.desc()), index("inquiries_user_idx").on(t.userId, t.createdAt.desc())],
 );
 
 /* ------------------------------------------------------- site management */

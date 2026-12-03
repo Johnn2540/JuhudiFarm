@@ -235,8 +235,9 @@ with sync_playwright() as p:
     a.wait_for_timeout(800)
     s2 = sctx.new_page()
     watch(s2, "shop2")
-    s2.goto(BASE + "/", wait_until="load")
-    check("WhatsApp shown from the first paint (built-in shop number)", s2.locator('a[href^="https://wa.me/254787769729"]').count() > 0)
+    first = s2.goto(BASE + "/", wait_until="load")
+    # the HTML the server sends (what the first paint shows), not the DOM after the app may already have updated it
+    check("WhatsApp shown from the first paint (built-in shop number)", 'href="https://wa.me/254787769729' in first.text())
     s2.wait_for_selector('a[href^="https://wa.me/254711000222"]', timeout=10000)
     check("WhatsApp number follows the admin setting", s2.locator('a[href^="https://wa.me/254711000222"]').count() > 0)
     # order via WhatsApp: saved for the admin first, then WhatsApp opens with the reference
@@ -274,7 +275,7 @@ with sync_playwright() as p:
     a.wait_for_timeout(500)
 
     # admin sees the call-back request
-    a.get_by_role("link", name="Call-backs").click()
+    a.get_by_role("link", name="Requests", exact=True).click()
     a.wait_for_selector("tr:has-text('Peter Callback')", timeout=10000)
     check("call-back request reaches admin", a.locator("tr", has_text="Peter Callback").count() >= 1)
 
