@@ -152,17 +152,45 @@ describe("Continue with Google", () => {
     assert.equal(rows.length, 1);
   });
 
-  test("a Google sign-in is NOT attached to a password account someone made with that email", async () => {
+  test("Google opens an existing password account with the same email (no more 'account not linked')", async () => {
+    resetRateLimits();
+    const owner = agent();
+    assert.equal((await owner("/api/auth/sign-up/email", { method: "POST", json: { email: "wanjiru@gmail.com", password: "wanjiru-pass-1", name: "Wanjiru" } })).status, 200);
+    const g = agent();
+    const to = await google(g, { sub: "g-2001", email: "wanjiru@gmail.com", email_verified: true, name: "Wanjiru K" });
+    assert.equal(to.searchParams.get("error"), null);
+    assert.equal(to.pathname + to.search, "/?jx=account");
+    assert.equal((await me(g)).user?.email, "wanjiru@gmail.com");
+    const rows = await db.select().from(schema.user).where(eq(schema.user.email, "wanjiru@gmail.com"));
+    assert.equal(rows.length, 1, "same account, not a second one");
+    assert.equal(rows[0]!.emailVerified, true, "Google proved the email");
+  });
+
+  test("…and because nobody had proved that email, the old password and its sessions are removed", async () => {
     resetRateLimits();
     const squatter = agent();
     assert.equal((await squatter("/api/auth/sign-up/email", { method: "POST", json: { email: "victim@gmail.com", password: "squatter-pass-1", name: "Squatter" } })).status, 200);
+    assert.equal((await me(squatter)).user?.email, "victim@gmail.com");
     const victim = agent();
-    const to = await google(victim, { sub: "g-2002", email: "victim@gmail.com", email_verified: true, name: "Real Owner" });
-    assert.equal(to.searchParams.get("error"), "account_not_linked");
-    assert.equal((await me(victim)).user, null);
+    await google(victim, { sub: "g-2002", email: "victim@gmail.com", email_verified: true, name: "Real Owner" });
+    assert.equal((await me(victim)).user?.email, "victim@gmail.com");
+    assert.equal((await me(squatter)).user, null, "the squatter's session is gone");
+    const login = await agent()("/api/auth/sign-in/email", { method: "POST", json: { email: "victim@gmail.com", password: "squatter-pass-1" } });
+    assert.equal(login.status, 401, "the squatter's password no longer works");
     const [u] = await db.select().from(schema.user).where(eq(schema.user.email, "victim@gmail.com"));
     const accounts = await db.select().from(schema.account).where(eq(schema.account.userId, u!.id));
-    assert.deepEqual(accounts.map((x) => x.providerId), ["credential"]);
+    assert.deepEqual(accounts.map((x) => x.providerId), ["google"]);
+  });
+
+  test("an unverified Google email is not attached to an existing account", async () => {
+    resetRateLimits();
+    const a = agent();
+    await a("/api/auth/sign-up/email", { method: "POST", json: { email: "kamau@company.example", password: "kamau-pass-12", name: "Kamau" } });
+    const g = agent();
+    const to = await google(g, { sub: "g-2003", email: "kamau@company.example", email_verified: false, name: "Not Kamau" });
+    assert.equal(to.searchParams.get("error"), "account_not_linked");
+    assert.equal((await me(g)).user, null);
+    await signIn("kamau@company.example", "kamau-pass-12");
   });
 
   test("Google accounts with an unverified email cannot create a shop account", async () => {
@@ -246,6 +274,9 @@ describe("customer requests", () => {
     resetRateLimits();
     assert.equal((await mary("/api/inquiries", { method: "POST", json: { phone: "0712345678", message: "x".repeat(1001) } })).status, 400);
     assert.equal((await mary("/api/inquiries", { method: "POST", json: { phone: "12345", message: "hi" } })).status, 400);
+    const long = await mary("/api/inquiries", { method: "POST", json: { phone: "999 999 999 999", message: "hi" } });
+    assert.equal(long.status, 400);
+    assert.match(((await long.json()) as { error: string }).error, /valid Kenyan phone/);
   });
 });
 
@@ -288,5 +319,159 @@ describe("admin: users and sign-in methods", () => {
     assert.equal((await cust("/api/admin/users")).status, 403);
     assert.equal((await cust("/api/admin/inquiries")).status, 403);
     assert.equal((await agent()("/api/admin/me")).status, 401);
+  });
+});
+
+describe("phone number on the account", () => {
+  test("a new Google customer has no phone yet and can save one (any common Kenyan format)", async () => {
+    resetRateLimits();
+    const a = agent();
+    await google(a, { sub: "g-5005", email: "achieng@gmail.com", email_verified: true, name: "Achieng Otieno" });
+    const m1 = (await me(a)) as unknown as { user: { phone: string | null } };
+    assert.equal(m1.user.phone, null);
+    const bad = await a("/api/me", { method: "PATCH", json: { phone: "12345" } });
+    assert.equal(bad.status, 400);
+    const ok = await a("/api/me", { method: "PATCH", json: { phone: "0712 345 678" } });
+    assert.equal(ok.status, 200, await ok.clone().text());
+    const m2 = (await me(a)) as unknown as { user: { phone: string | null } };
+    assert.equal(m2.user.phone, "+254712345678");
+    assert.equal((await a("/api/me", { method: "PATCH", json: { phone: "+254 110 000 111" } })).status, 200);
+    assert.equal(((await me(a)) as unknown as { user: { phone: string } }).user.phone, "+254110000111");
+  });
+
+  test("signed-out visitors cannot change anything; role cannot be changed this way", async () => {
+    assert.equal((await agent()("/api/me", { method: "PATCH", json: { phone: "0712345678" } })).status, 401);
+    const a = await signIn("wanjiru@gmail.com", "wanjiru-pass-1").catch(() => null);
+    const g = agent();
+    await google(g, { sub: "g-2001", email: "wanjiru@gmail.com", email_verified: true, name: "Wanjiru K" });
+    const r = await g("/api/me", { method: "PATCH", json: { phone: "0712345678", role: "admin" } });
+    assert.equal(r.status, 200);
+    assert.equal((await me(g)).user?.role, "customer");
+    void a;
+  });
+
+  test("the first phone used in a request is remembered on the account, and admins see it", async () => {
+    resetRateLimits();
+    const a = agent();
+    await google(a, { sub: "g-6006", email: "mutua@gmail.com", email_verified: true, name: "Mutua" });
+    assert.equal((await a("/api/inquiries", { method: "POST", json: { phone: "0733 111 222", message: "Price of a chaff cutter?" } })).status, 201);
+    const [u] = await db.select().from(schema.user).where(eq(schema.user.email, "mutua@gmail.com"));
+    assert.equal(u!.phone, "+254733111222");
+    // A later, different number does not overwrite the one on the account.
+    assert.equal((await a("/api/inquiries", { method: "POST", json: { phone: "0744 999 888", message: "And delivery?" } })).status, 201);
+    const [u2] = await db.select().from(schema.user).where(eq(schema.user.email, "mutua@gmail.com"));
+    assert.equal(u2!.phone, "+254733111222");
+    const admin = await signIn("boss@gmail.com", "admin-password-123");
+    const list = (await (await admin("/api/admin/users?q=0733111222")).json()) as { rows: { email: string; phone: string }[] };
+    assert.deepEqual(list.rows.map((x) => [x.email, x.phone]), [["mutua@gmail.com", "+254733111222"]]);
+  });
+});
+
+describe("forgot password → admin sends a reset link", () => {
+  let admin: Agent;
+  let userId: string;
+  before(async () => {
+    resetRateLimits();
+    admin = await signIn("boss@gmail.com", "admin-password-123");
+    const a = agent();
+    assert.equal((await a("/api/auth/sign-up/email", { method: "POST", json: { email: "njoroge@example.test", password: "njoroge-pass-1", name: "Njoroge Kariuki" } })).status, 200);
+    await a("/api/me", { method: "PATCH", json: { phone: "0700 123 456" } });
+    userId = (await db.select().from(schema.user).where(eq(schema.user.email, "njoroge@example.test")))[0]!.id;
+  });
+
+  test("the request looks the same whether or not the email has an account", async () => {
+    const known = await agent()("/api/password-help", { method: "POST", json: { email: "Njoroge@Example.test", phone: "0700 123 456" } });
+    const unknown = await agent()("/api/password-help", { method: "POST", json: { email: "nobody@example.test", phone: "0700 999 999" } });
+    assert.equal(known.status, 201);
+    assert.equal(unknown.status, 201);
+    assert.deepEqual(await known.json(), await unknown.json());
+    assert.equal((await agent()("/api/password-help", { method: "POST", json: { email: "not-an-email", phone: "0700 123 456" } })).status, 400);
+    assert.equal((await agent()("/api/password-help", { method: "POST", json: { email: "a@b.co", phone: "123" } })).status, 400);
+  });
+
+  test("admins see it in Requests with the account and its phone; asking twice doesn't duplicate it", async () => {
+    await agent()("/api/password-help", { method: "POST", json: { email: "njoroge@example.test", phone: "0700 123 456" } });
+    const list = (await (await admin("/api/admin/inquiries?handled=false")).json()) as {
+      rows: { id: number; kind: string; email: string | null; userId: string | null; phone: string; accountPhone: string | null; customerEmail: string | null }[];
+    };
+    const mine = list.rows.filter((x) => x.kind === "password_reset" && x.email === "njoroge@example.test");
+    assert.equal(mine.length, 1);
+    assert.equal(mine[0]!.userId, userId);
+    assert.equal(mine[0]!.phone, "+254700123456");
+    assert.equal(mine[0]!.accountPhone, "+254700123456");
+    const nobody = list.rows.find((x) => x.email === "nobody@example.test")!;
+    assert.equal(nobody.userId, null);
+  });
+
+  test("it is not shown as a request in the customer's own list", async () => {
+    resetRateLimits();
+    const a = await signIn("njoroge@example.test", "njoroge-pass-1");
+    const mine = (await (await a("/api/me/requests")).json()) as unknown[];
+    assert.equal(mine.length, 0);
+  });
+
+  test("only admins can create reset links", async () => {
+    resetRateLimits();
+    const cust = await signIn("njoroge@example.test", "njoroge-pass-1");
+    assert.equal((await cust(`/api/admin/users/${userId}/reset-link`, { method: "POST", json: {} })).status, 403);
+    await createStaffUser(auth, { name: "Staff", email: "staff@example.test", password: "staff-password-1", role: "staff" });
+    const staff = await signIn("staff@example.test", "staff-password-1");
+    assert.equal((await staff(`/api/admin/users/${userId}/reset-link`, { method: "POST", json: {} })).status, 403);
+    assert.equal((await admin("/api/admin/users/nope/reset-link", { method: "POST", json: {} })).status, 404);
+  });
+
+  test("the link works once, sets the new password and signs the account out everywhere", async () => {
+    resetRateLimits();
+    const before = await signIn("njoroge@example.test", "njoroge-pass-1");
+    const req = (await (await admin("/api/admin/inquiries?handled=false")).json()) as { rows: { id: number; email: string | null }[] };
+    const inquiryId = req.rows.find((x) => x.email === "njoroge@example.test")!.id;
+    const first = (await (await admin(`/api/admin/users/${userId}/reset-link`, { method: "POST", json: {} })).json()) as { url: string };
+    const res = await admin(`/api/admin/users/${userId}/reset-link`, { method: "POST", json: { inquiryId } });
+    assert.equal(res.status, 200);
+    const link = (await res.json()) as { url: string; phone: string; whatsappText: string; expiresAt: string };
+    assert.match(link.url, /^http:\/\/127\.0\.0\.1:8080\/#reset=[A-Za-z0-9_-]{32}$/);
+    assert.equal(link.phone, "+254700123456");
+    assert.ok(link.whatsappText.includes(link.url) && link.whatsappText.startsWith("Hello Njoroge"));
+    const hours = (new Date(link.expiresAt).getTime() - Date.now()) / 3600_000;
+    assert.ok(hours > 23.9 && hours <= 24, String(hours));
+    // the request is marked handled
+    const [inq] = await db.select().from(schema.inquiries).where(eq(schema.inquiries.id, inquiryId));
+    assert.equal(inq!.handled, true);
+
+    const tokenOf = (u: string) => u.split("#reset=")[1]!;
+    const pub = agent();
+    // a newer link replaces the older one
+    const old = await pub("/api/auth/reset-password", { method: "POST", json: { token: tokenOf(first.url), newPassword: "brand-new-pass-1" } });
+    assert.equal(old.status, 400);
+    const short = await pub("/api/auth/reset-password", { method: "POST", json: { token: tokenOf(link.url), newPassword: "short" } });
+    assert.equal(short.status, 400);
+    const ok = await pub("/api/auth/reset-password", { method: "POST", json: { token: tokenOf(link.url), newPassword: "brand-new-pass-1" } });
+    assert.equal(ok.status, 200, await ok.clone().text());
+    assert.equal((await me(before)).user, null, "signed out on other devices");
+    await signIn("njoroge@example.test", "brand-new-pass-1");
+    const oldPw = await agent()("/api/auth/sign-in/email", { method: "POST", json: { email: "njoroge@example.test", password: "njoroge-pass-1" } });
+    assert.equal(oldPw.status, 401);
+    const again = await pub("/api/auth/reset-password", { method: "POST", json: { token: tokenOf(link.url), newPassword: "another-pass-12" } });
+    assert.equal(again.status, 400, "a link works only once");
+  });
+
+  test("expired links are refused", async () => {
+    resetRateLimits();
+    const link = (await (await admin(`/api/admin/users/${userId}/reset-link`, { method: "POST", json: {} })).json()) as { url: string };
+    const token = link.url.split("#reset=")[1]!;
+    await db.update(schema.verification).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(schema.verification.identifier, `reset-password:${token}`));
+    const r = await agent()("/api/auth/reset-password", { method: "POST", json: { token, newPassword: "expired-pass-12" } });
+    assert.equal(r.status, 400);
+  });
+
+  test("a Google-only customer can get a password through a reset link", async () => {
+    resetRateLimits();
+    const [u] = await db.select().from(schema.user).where(eq(schema.user.email, "achieng@gmail.com"));
+    const link = (await (await admin(`/api/admin/users/${u!.id}/reset-link`, { method: "POST", json: {} })).json()) as { url: string };
+    const r = await agent()("/api/auth/reset-password", { method: "POST", json: { token: link.url.split("#reset=")[1], newPassword: "achieng-pass-1" } });
+    assert.equal(r.status, 200);
+    await signIn("achieng@gmail.com", "achieng-pass-1");
+    const methods = (await db.select().from(schema.account).where(eq(schema.account.userId, u!.id))).map((x) => x.providerId).sort();
+    assert.deepEqual(methods, ["credential", "google"]);
   });
 });

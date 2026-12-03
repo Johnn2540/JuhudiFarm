@@ -231,3 +231,17 @@ input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; accent-color:
 .testi-row { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px 14px; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .testi-row legend { font-weight: 600; font-size: 13px; padding: 0 6px; color: var(--ink2); }
 .testi-row .row-actions { justify-content: flex-start; }
+
+/* Reset-link dialog (native <dialog>) */
+.dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; border: 0; border-radius: 12px; padding: 20px; box-shadow: 0 20px 60px rgba(20, 22, 50, 0.3); color: var(--ink); }
+.dialog::backdrop { background: rgba(20, 22, 50, 0.45); }
+.dialog h2 { margin: 0 0 4px; font-size: 18px; }
+.dialog > * + * { margin-top: 12px; }
+.warn { background: #fff6e0; border: 1px solid #f0cf7a; color: #5b4300; border-radius: var(--r); padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+.rl-row { display: flex; gap: 8px; }
+.rl-row input { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.rl-send { display: flex; flex-wrap: wrap; gap: 8px; }
+.rl-send .btn { flex: 1 1 220px; justify-content: center; text-align: center; }
+.tag.key { background: #fdeaea; color: #9b1c1c; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--p); font: inherit; text-decoration: underline; cursor: pointer; }
+@media (pointer: coarse) { .linkbtn { padding: 10px 4px; margin: -10px 0; } }

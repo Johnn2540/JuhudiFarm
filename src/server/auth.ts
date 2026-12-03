@@ -4,21 +4,30 @@
  *    GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are set. New accounts are always role "customer".
  *  - Staff and admins are created by an admin (or `npm run admin:create`). They sign in at /admin with their
  *    password, or with Google if their Google address is the same email.
- *  - A Google sign-in is only attached to an existing account whose email is verified (Better Auth's
- *    requireLocalEmailVerified default). Self-made password accounts are not verified (no email service), so
- *    nobody can pre-register someone's Gmail address with a password and later share their Google account.
+ *  - "Continue with Google" with an email that already has a shop account signs in to that account, as long
+ *    as Google has verified the email. Self-made password accounts are not verified (the shop sends no email),
+ *    so someone could have pre-registered another person's Gmail address with a password: when Google proves
+ *    the real owner, that old password and every open session are removed (see account.create.before). The
+ *    owner keeps Google and can set a new password with a reset link.
+ *  - Forgot password: the customer asks (POST /api/password-help); an admin creates a one-time reset link
+ *    (createResetLink, valid 24 hours) and sends it on WhatsApp. The shop page at /#reset=<token> sets the new
+ *    password through Better Auth's /reset-password, which also signs the account out everywhere.
  *  - Customers can still order on WhatsApp without an account and track orders with order number + phone.
  *  - Banned users cannot start a session.
  */
+import { randomBytes } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { eq } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 import * as schema from "../db/schema.ts";
 import type { AnyDb } from "../db/types.ts";
 import type { Config } from "./config.ts";
 
 export type Role = "customer" | "staff" | "admin";
-export type AppUser = { id: string; name: string; email: string; role: Role; banned?: boolean };
+export type AppUser = { id: string; name: string; email: string; role: Role; phone?: string | null; banned?: boolean };
+
+/** How long an admin-made password reset link works. */
+export const RESET_LINK_HOURS = 24;
 
 const DEV_SECRET = "dev-only-secret-do-not-use-in-production-0123456789";
 
@@ -35,7 +44,21 @@ export function createAuth(db: AnyDb, cfg: Config) {
     }),
     // Customers create their own account (always role "customer": role is not an input field).
     // Staff and admins are created by an admin with a longer password (see createStaffUser).
-    emailAndPassword: { enabled: true, disableSignUp: false, minPasswordLength: 8, maxPasswordLength: 128, autoSignIn: true },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: false,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
+      autoSignIn: true,
+      // A new password from a reset link signs the account out on every device.
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: RESET_LINK_HOURS * 3600,
+    },
+    account: {
+      // Google sign-in also opens an existing account with the same (Google-verified) email. Better Auth refuses
+      // that by default when the shop never verified the email itself; the account hook below makes it safe.
+      accountLinking: { enabled: true, requireLocalEmailVerified: false },
+    },
     socialProviders: cfg.googleEnabled
       ? {
           google: {
@@ -49,6 +72,7 @@ export function createAuth(db: AnyDb, cfg: Config) {
     user: {
       additionalFields: {
         role: { type: "string", input: false, defaultValue: "customer" },
+        phone: { type: "string", input: false, required: false },
         banned: { type: "boolean", input: false, defaultValue: false },
         banReason: { type: "string", input: false, required: false },
         banExpires: { type: "date", input: false, required: false },
@@ -75,6 +99,21 @@ export function createAuth(db: AnyDb, cfg: Config) {
           // that create an account (it would hold someone else's email in the shop).
           before: async (u, ctx) => {
             if (ctx?.path?.startsWith("/callback/") && !u.emailVerified) return false;
+          },
+        },
+      },
+      account: {
+        create: {
+          // Google is being attached to an account whose email the shop never verified (a self-made password
+          // account). Google has just proved who owns the email, so whoever set that password may not be the
+          // owner: remove the password login and sign out every session before the owner gets in.
+          before: async (a, ctx) => {
+            if (a.providerId !== "google" || !ctx) return;
+            const ia = ctx.context.internalAdapter;
+            const u = await ia.findUserById(a.userId);
+            if (!u || u.emailVerified) return;
+            for (const old of await ia.findAccounts(a.userId)) if (old.providerId === "credential") await ia.deleteAccount(old.id);
+            await ia.deleteUserSessions(a.userId);
           },
         },
       },
@@ -115,4 +154,20 @@ export async function setPassword(auth: Auth, userId: string, password: string) 
   const credential = (await ctx.internalAdapter.findAccounts(userId)).find((a) => a.providerId === "credential");
   if (credential) await ctx.internalAdapter.updateAccount(credential.id, { password: hash });
   else await ctx.internalAdapter.linkAccount({ userId, providerId: "credential", accountId: userId, password: hash });
+}
+
+/**
+ * Creates a one-time password reset link for a user (staff send it to the customer on WhatsApp). Any older
+ * link for the same user stops working. Opening it lets the customer choose a new password, which also adds a
+ * password login to Google-only accounts.
+ */
+export async function createResetLink(auth: Auth, db: AnyDb, baseUrl: string, userId: string) {
+  const ctx = await auth.$context;
+  if (!(await ctx.internalAdapter.findUserById(userId))) throw new Error("User not found");
+  await db.delete(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "reset-password:%")));
+  const token = randomBytes(24).toString("base64url");
+  const expiresAt = new Date(Date.now() + RESET_LINK_HOURS * 3600_000);
+  await ctx.internalAdapter.createVerificationValue({ identifier: `reset-password:${token}`, value: userId, expiresAt });
+  // The token sits after "#", so it never reaches server logs or link previews.
+  return { url: `${baseUrl.replace(/\/$/, "")}/#reset=${token}`, expiresAt };
 }

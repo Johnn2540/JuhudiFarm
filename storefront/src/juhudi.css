@@ -694,3 +694,16 @@ body.jx-has-bar .jx-wa{bottom:calc(84px + env(safe-area-inset-bottom))}
 .jx-testi-c figcaption b{display:block;font-size:15px;color:var(--jx-ink)}
 .jx-testi-c figcaption small{display:block;font-size:13px;color:var(--jx-ink2);margin-top:2px}
 .jx-sec-h p{text-wrap:balance}
+/* Forgot password, phone number on the account, reset link */
+.jx-note-b{display:block}
+.jx-hp{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+.jx-auth-back{align-self:flex-start}
+.jx-auth .jx-acc-h{margin:0}
+.jx-auth-sent{display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.5}
+.jx-auth-sent p{margin:0}
+.jx-phone-ask{margin-top:12px;border:1px solid #f0cf7a;background:#fff8e6;border-radius:10px;padding:14px}
+.jx-phone-ask h3{font-size:16px;font-weight:700;margin:0 0 4px}
+.jx-phone-ask p{font-size:13px;color:#4a4d5a;margin:0 0 4px;line-height:1.45}
+.jx-phone-row{margin-top:10px;font-size:14px}
+.jx-phone-row p{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
+.jx-acc-notice{margin:0 0 10px;background:#e8f5ee;padding:10px 12px;border-radius:8px}

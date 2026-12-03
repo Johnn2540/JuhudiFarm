@@ -22,7 +22,8 @@
     "storefront:js": "esbuild storefront/src/partA.jsx --minify-whitespace --minify-syntax --target=es2020 --outfile=storefront/build/partA.min.js --log-level=warning && esbuild storefront/src/partB.jsx --minify-whitespace --minify-syntax --target=es2020 --format=esm --outfile=storefront/build/partB.min.js --log-level=warning && node storefront/splice.cjs && node --check public/assets/index-CpYymylC.js",
     "storefront:html": "python storefront/prerender.py",
     "storefront:css": "node storefront/buildcss.mjs && node storefront/purge.mjs",
-    "storefront:build": "npm run storefront:js && npm run storefront:html && npm run storefront:css",
+    "storefront:version": "node storefront/version.mjs",
+    "storefront:build": "npm run storefront:js && npm run storefront:html && npm run storefront:css && npm run storefront:version",
     "test:e2e": "python tests/fullstack_e2e.py",
     "test:layout": "python storefront/tests/layout_sweep.py",
     "admin:password": "tsx scripts/set-password.ts"

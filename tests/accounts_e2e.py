@@ -91,7 +91,7 @@ with sync_playwright() as p:
     s.wait_for_selector(".jx-co .jx-auth", timeout=8000)
     co = s.locator(".jx-co")
     check("checkout reopens after Google", co.count() == 1)
-    check("checkout explains the password account", "already has a shop account with a password" in co.text_content(), co.locator(".jx-co-err").text_content() if co.locator(".jx-co-err").count() else "")
+    check("checkout explains the Google failure and points to the password", "couldn't confirm this email" in co.text_content() and "Forgot your password?" in co.text_content(), co.locator(".jx-co-err").text_content() if co.locator(".jx-co-err").count() else "")
     check("cart kept through the Google trip", pname in s.locator(".jx-app").text_content() or s.locator("button[aria-label=Cart] .jx-badge").count() == 1)
     s.screenshot(path=f"{SHOTS}/acc_checkout_back.png")
     # create the account with email instead, the order then goes through with the restored details
@@ -145,7 +145,7 @@ with sync_playwright() as p:
     # a failed Google return to the admin is explained, and the address tidied
     s.goto(BASE + "/admin/?error=account_not_linked", wait_until="networkidle")
     s.wait_for_selector(".error", timeout=8000)
-    check("admin explains a Google linking failure", "never confirmed" in s.locator(".error").text_content())
+    check("admin explains a Google linking failure", "couldn't confirm this email" in s.locator(".error").text_content())
     check("admin address tidied", "error=" not in s.url, s.url)
 
     # staff signs in on the shop and finds the admin shortcut
@@ -186,7 +186,7 @@ with sync_playwright() as p:
     # users: search + sign-in method
     a.get_by_role("link", name="Users").click()
     a.get_by_role("button", name="Customers").click()
-    a.fill("input[placeholder='Search name or email']", f"kamau{RUN}")
+    a.fill("input[placeholder='Search name, email or phone']", f"kamau{RUN}")
     a.locator("form.search").get_by_role("button", name="Search").click()
     a.wait_for_timeout(800)
     check("user search finds the customer", a.locator("tbody tr").count() == 1 and CUST[0] in a.locator("tbody").text_content())

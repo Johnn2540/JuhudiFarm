@@ -156,6 +156,8 @@ export const user = pgTable(
     email: text("email").notNull(),
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
+    /** Kenyan mobile in E.164 (+2547…), so the shop can call or WhatsApp the customer. Google only shares name + email. */
+    phone: text("phone"),
     role: userRole("role").notNull().default("customer"),
     banned: boolean("banned").notNull().default(false),
     banReason: text("ban_reason"),
@@ -354,13 +356,21 @@ export const inquiries = pgTable(
     name: text("name"),
     phone: text("phone").notNull(),
     message: text("message"),
+    /** "request" (call-back, quote, question) or "password_reset" (forgot password: staff send a reset link). */
+    kind: text("kind").notNull().default("request"),
+    /** Email the customer typed (password-reset requests). */
+    email: text("email"),
     /** The customer account that sent it (signed-in requests), or null for anonymous call-back requests. */
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     handled: boolean("handled").notNull().default(false),
     handledBy: text("handled_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
-  (t) => [index("inquiries_handled_created_idx").on(t.handled, t.createdAt.desc()), index("inquiries_user_idx").on(t.userId, t.createdAt.desc())],
+  (t) => [
+    index("inquiries_handled_created_idx").on(t.handled, t.createdAt.desc()),
+    index("inquiries_user_idx").on(t.userId, t.createdAt.desc()),
+    check("inquiries_kind", sql`${t.kind} IN ('request', 'password_reset')`),
+  ],
 );
 
 /* ------------------------------------------------------- site management */

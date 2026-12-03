@@ -17,7 +17,7 @@ import juhudiFarmLogo from "../../public/juhudi-agro-logo.webp";
 /** Plain message for the error code Better Auth adds to the address after a failed Google sign-in. */
 function googleError(code: string | null): string {
   if (!code) return "";
-  if (code === "account_not_linked") return "This email has a password login that was never confirmed, so Google can't be linked to it. Sign in with the email and password instead.";
+  if (code === "account_not_linked") return "Google couldn't confirm this email address, so it can't open this account. Sign in with your email and password instead.";
   if (code === "unable_to_create_session") return "This account is blocked. Ask an admin to unblock it.";
   if (code === "unable_to_create_user") return "Google didn't confirm this email address. Use another Google account.";
   if (code === "access_denied") return "Google sign-in was cancelled.";
@@ -156,7 +156,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
     ["/products/new", () => <ProductEdit />],
     ["/products/:id", (p) => <ProductEdit id={p.id!} />],
     ["/categories", () => <Categories />],
-    ["/inquiries", () => <Inquiries />],
+    ["/inquiries", () => <Inquiries me={me} />],
     ["/users", () => (isAdmin ? <Users me={me} /> : <NoAccess />)],
     ["/settings", () => <Settings canEdit={isAdmin} />],
     ["/activity", () => (isAdmin ? <Activity /> : <NoAccess />)],

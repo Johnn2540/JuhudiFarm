@@ -9,7 +9,7 @@ import { HTTPException } from "hono/http-exception";
 import { compress } from "hono/compress";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import * as schema from "../db/schema.ts";
 import type { AnyDb } from "../db/types.ts";
@@ -96,6 +96,7 @@ export function createApp(deps: Deps) {
     if (input.channel === "app" && !user) throw new HttpError(401, "Please sign in or create an account to place your order on the website.");
     if (input.channel === "whatsapp" && !s.contact.whatsappE164) throw new HttpError(409, "WhatsApp ordering is not available right now. Please place your order on the website.");
     const { order, lines } = await placeOrder(db, input, user?.id ?? null, s.installments);
+    if (user) await rememberPhone(user, order.customerPhone);
     const inst = order.paymentPlan === "installments" ? await db.select().from(schema.orderInstallments).where(eq(schema.orderInstallments.orderId, order.id)) : [];
     const plan = inst.length ? summarise(inst) : null;
     // The order is now in Admin → Orders (staff see a "new orders" badge). Wording lives in templates/.
@@ -129,7 +130,64 @@ export function createApp(deps: Deps) {
   /** The signed-in user (or null) and which sign-in methods the shop offers. */
   app.get("/api/me", (c) => {
     const u = c.get("user");
-    return c.json({ user: u ? { id: u.id, name: u.name, email: u.email, role: u.role } : null, auth: { google: cfg.googleEnabled } });
+    return c.json({ user: u ? { id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone ?? null } : null, auth: { google: cfg.googleEnabled } });
+  });
+
+  /** The signed-in customer saves their phone number (Google only shares name and email) and can fix their name. */
+  app.patch("/api/me", async (c) => {
+    const u = c.get("user");
+    if (!u) throw new HttpError(401, "Please sign in");
+    const body = z.object({ phone: z.string().trim().max(20).optional(), name: z.string().trim().min(2).max(80).optional() }).parse(await c.req.json());
+    const set: { phone?: string; name?: string } = {};
+    if (body.phone !== undefined) {
+      const phone = normalizeKenyanPhone(body.phone);
+      if (!phone) throw new HttpError(400, "Enter a valid Kenyan mobile number, e.g. 0712 345 678.");
+      set.phone = phone;
+    }
+    if (body.name !== undefined) set.name = body.name;
+    if (!Object.keys(set).length) throw new HttpError(400, "Nothing to save");
+    const [row] = await db
+      .update(schema.user)
+      .set(set)
+      .where(eq(schema.user.id, u.id))
+      .returning({ id: schema.user.id, name: schema.user.name, email: schema.user.email, role: schema.user.role, phone: schema.user.phone });
+    return c.json({ user: row });
+  });
+
+  /** First phone number a signed-in customer gives us (order or request) becomes their account phone. */
+  async function rememberPhone(u: AppUser, phone: string) {
+    if (u.phone) return;
+    await db.update(schema.user).set({ phone }).where(and(eq(schema.user.id, u.id), isNull(schema.user.phone)));
+  }
+
+  /**
+   * "Forgot password": the shop sends no email, so the request goes to Admin → Requests and an admin sends a
+   * reset link on WhatsApp. The answer is the same whether or not the email has an account.
+   */
+  app.post("/api/password-help", rateLimit({ windowMs: 10 * 60_000, max: 5, key: "password-help" }), async (c) => {
+    const body = z
+      .object({ email: z.string().trim().toLowerCase().email().max(200), phone: z.string().trim().min(9).max(20), website: z.string().max(0).optional() })
+      .parse(await c.req.json());
+    const phone = normalizeKenyanPhone(body.phone);
+    if (!phone) throw new HttpError(400, "Enter a valid Kenyan phone number, e.g. 0712 345 678.");
+    const [acct] = await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(eq(schema.user.email, body.email)).limit(1);
+    // One open request per email is enough: a repeat only refreshes the phone number.
+    const [open] = await db
+      .select({ id: schema.inquiries.id })
+      .from(schema.inquiries)
+      .where(and(eq(schema.inquiries.kind, "password_reset"), eq(schema.inquiries.email, body.email), eq(schema.inquiries.handled, false)))
+      .limit(1);
+    if (open) await db.update(schema.inquiries).set({ phone, createdAt: new Date() }).where(eq(schema.inquiries.id, open.id));
+    else
+      await db.insert(schema.inquiries).values({
+        kind: "password_reset",
+        email: body.email,
+        phone,
+        name: acct?.name ?? null,
+        userId: acct?.id ?? null,
+        message: "Forgot password: please send a reset link.",
+      });
+    return c.json({ ok: true }, 201);
   });
 
   /** The signed-in customer's own requests (call-backs, quotes, questions), newest first. */
@@ -140,7 +198,7 @@ export function createApp(deps: Deps) {
       .select({ id: schema.inquiries.id, message: schema.inquiries.message, phone: schema.inquiries.phone, handled: schema.inquiries.handled, createdAt: schema.inquiries.createdAt, productName: schema.products.name })
       .from(schema.inquiries)
       .leftJoin(schema.products, eq(schema.products.id, schema.inquiries.productId))
-      .where(eq(schema.inquiries.userId, u.id))
+      .where(and(eq(schema.inquiries.userId, u.id), eq(schema.inquiries.kind, "request")))
       .orderBy(desc(schema.inquiries.createdAt))
       .limit(50);
     return c.json(rows);
@@ -185,7 +243,7 @@ export function createApp(deps: Deps) {
       })
       .parse(await c.req.json());
     const phone = normalizeKenyanPhone(body.phone);
-    if (!phone) throw new z.ZodError([{ code: "custom", path: ["phone"], message: "Enter a valid Kenyan phone number", input: body.phone }]);
+    if (!phone) throw new HttpError(400, "Enter a valid Kenyan phone number, e.g. 0712 345 678.");
     let productId: string | null = null;
     if (body.productId) {
       const p = (await getCatalog(db)).products.find((x) => x.id === body.productId || x.uuid === body.productId);
@@ -195,6 +253,7 @@ export function createApp(deps: Deps) {
       .insert(schema.inquiries)
       .values({ productId, name: body.name || user?.name || null, phone, message: body.message || null, userId: user?.id ?? null })
       .returning({ id: schema.inquiries.id });
+    if (user) await rememberPhone(user, phone);
     return c.json({ ok: true, id: row!.id }, 201);
   });
 

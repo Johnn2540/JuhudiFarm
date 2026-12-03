@@ -12,7 +12,7 @@ import { normalizeKenyanPhone } from "../../lib/phone.ts";
 import { settingSchemas, type SettingKey } from "../../lib/settings.ts";
 import { uniqueSlug, slugify } from "../../lib/slug.ts";
 import type { AppUser, Role } from "../auth.ts";
-import { createStaffUser, setPassword } from "../auth.ts";
+import { createResetLink, createStaffUser, setPassword } from "../auth.ts";
 import type { Deps, Env } from "../app.ts";
 import { HttpError } from "../app.ts";
 import { audit } from "../services/audit.ts";
@@ -482,7 +482,7 @@ export function adminRoutes(deps: Deps) {
     const handled = c.req.query("handled");
     const where = handled === "true" || handled === "false" ? eq(schema.inquiries.handled, handled === "true") : undefined;
     const rows = await db
-      .select({ i: schema.inquiries, productName: schema.products.name, customerEmail: schema.user.email })
+      .select({ i: schema.inquiries, productName: schema.products.name, customerEmail: schema.user.email, accountPhone: schema.user.phone })
       .from(schema.inquiries)
       .leftJoin(schema.products, eq(schema.products.id, schema.inquiries.productId))
       .leftJoin(schema.user, eq(schema.user.id, schema.inquiries.userId))
@@ -491,7 +491,12 @@ export function adminRoutes(deps: Deps) {
       .limit(limit)
       .offset(offset);
     const [total] = await db.select({ n: count() }).from(schema.inquiries).where(where);
-    return c.json({ rows: rows.map((x) => ({ ...x.i, productName: x.productName, customerEmail: x.customerEmail })), total: total!.n, page: p, pageSize });
+    return c.json({
+      rows: rows.map((x) => ({ ...x.i, productName: x.productName, customerEmail: x.customerEmail, accountPhone: x.accountPhone })),
+      total: total!.n,
+      page: p,
+      pageSize,
+    });
   });
 
   r.patch("/inquiries/:id", async (c) => {
@@ -515,7 +520,10 @@ export function adminRoutes(deps: Deps) {
     const q = c.req.query("q")?.trim();
     const conds = [];
     if (role === "customer" || role === "staff" || role === "admin") conds.push(eq(schema.user.role, role));
-    if (q) conds.push(or(ilike(schema.user.name, `%${q}%`), ilike(schema.user.email, `%${q}%`)));
+    if (q) {
+      const ph = normalizeKenyanPhone(q);
+      conds.push(or(ilike(schema.user.name, `%${q}%`), ilike(schema.user.email, `%${q}%`), ph ? eq(schema.user.phone, ph) : undefined));
+    }
     const where = conds.length ? and(...conds) : undefined;
     const rows = await db
       .select({
@@ -523,6 +531,7 @@ export function adminRoutes(deps: Deps) {
         name: schema.user.name,
         email: schema.user.email,
         role: schema.user.role,
+        phone: schema.user.phone,
         banned: schema.user.banned,
         createdAt: schema.user.createdAt,
         orders: sql<number>`(select count(*)::int from orders o where o.user_id = "user".id)`,
@@ -556,8 +565,19 @@ export function adminRoutes(deps: Deps) {
     const u = need(c, ADMIN);
     const id = c.req.param("id");
     const body = z
-      .object({ name: z.string().trim().min(2).max(80).optional(), role: z.enum(["customer", "staff", "admin"]).optional(), banned: z.boolean().optional(), banReason: z.string().trim().max(200).nullable().optional() })
+      .object({
+        name: z.string().trim().min(2).max(80).optional(),
+        phone: z.string().trim().max(20).nullable().optional(),
+        role: z.enum(["customer", "staff", "admin"]).optional(),
+        banned: z.boolean().optional(),
+        banReason: z.string().trim().max(200).nullable().optional(),
+      })
       .parse(await c.req.json());
+    if (body.phone) {
+      const ph = normalizeKenyanPhone(body.phone);
+      if (!ph) throw new HttpError(400, "Enter a valid Kenyan mobile number, e.g. 0712 345 678");
+      body.phone = ph;
+    } else if (body.phone === "") body.phone = null;
     if (id === u.id && (body.role !== undefined || body.banned)) throw new HttpError(400, "You can't change your own role or block yourself");
     const [row] = await db.update(schema.user).set(body).where(eq(schema.user.id, id)).returning({ id: schema.user.id, role: schema.user.role, banned: schema.user.banned });
     if (!row) throw new HttpError(404, "User not found");
@@ -575,6 +595,32 @@ export function adminRoutes(deps: Deps) {
     await db.delete(schema.session).where(eq(schema.session.userId, c.req.param("id")));
     await audit(db, u.id, "user.password_reset", "user", c.req.param("id"));
     return c.json({ ok: true });
+  });
+
+  /**
+   * One-time password reset link (24 hours) for staff to send on WhatsApp. Pass the request id to mark that
+   * "forgot password" request as handled. Older links for the same user stop working.
+   */
+  r.post("/users/:id/reset-link", async (c) => {
+    const u = need(c, ADMIN);
+    const id = c.req.param("id");
+    const { inquiryId } = z.object({ inquiryId: z.number().int().positive().optional() }).parse(await c.req.json().catch(() => ({})));
+    const link = await createResetLink(auth, db, cfg.BASE_URL, id).catch((e: Error) => {
+      throw new HttpError(e.message === "User not found" ? 404 : 400, e.message);
+    });
+    const [who] = await db.select({ name: schema.user.name, phone: schema.user.phone }).from(schema.user).where(eq(schema.user.id, id));
+    if (inquiryId)
+      await db
+        .update(schema.inquiries)
+        .set({ handled: true, handledBy: u.id })
+        .where(and(eq(schema.inquiries.id, inquiryId), eq(schema.inquiries.userId, id), eq(schema.inquiries.kind, "password_reset")));
+    await audit(db, u.id, "user.reset_link", "user", id, { inquiryId: inquiryId ?? null });
+    const s = await getSettings(db);
+    const hours = Math.round((link.expiresAt.getTime() - Date.now()) / 3600_000);
+    const text = `Hello ${who!.name.split(" ")[0]}, this is ${s.business.name}. Use this link to choose a new password for your shop account (it works once, for ${hours} hours): ${link.url}
+
+If you didn't ask for this, ignore this message.`;
+    return c.json({ url: link.url, expiresAt: link.expiresAt, name: who!.name, phone: who!.phone, whatsappText: text });
   });
 
   /* ------------------------------------------------------------- settings */

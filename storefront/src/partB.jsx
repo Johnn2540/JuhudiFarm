@@ -367,7 +367,7 @@ function JGoogleG(props) {
 /** Plain message for the error code Better Auth puts in the address after a failed Google sign-in. */
 function jgoogleMsg(code) {
   if (!code) return "";
-  if (code === "account_not_linked") return "This email already has a shop account with a password. Sign in with your email and password below. Forgot it? Call " + JPHONE + " and we'll reset it.";
+  if (code === "account_not_linked") return "Google couldn't confirm this email address, so it can't open the shop account that uses it. Sign in with your email and password below, or tap “Forgot your password?”.";
   if (code === "unable_to_create_session") return "This account can't sign in. Please call us on " + JPHONE + ".";
   if (code === "unable_to_create_user") return "Google didn't confirm this email address. Use another Google account, or create an account with your email and password.";
   if (code === "access_denied") return "Google sign-in was cancelled. You can try again, or use your email and password.";
@@ -381,29 +381,41 @@ async function jgoogleStart(returnTo) {
   return r.status === 429 ? "Too many attempts. Please wait a minute and try again." : "We couldn't start Google sign-in. Please try again, or use your email and password.";
 }
 
+/** "0712345678"-style display of a +254 number. */
+const jdispPhone = (e) => (/^\+254\d{9}$/.test(e || "") ? "0" + e.slice(4, 7) + " " + e.slice(7, 10) + " " + e.slice(10) : e || "");
+
 function JAuth({ name, onDone, labels, intro, returnTo, beforeGoogle }) {
   const u = jui();
   const [mode, setMode] = l.useState(jhadAccount() ? "in" : "up");
-  const [f, setF] = l.useState({ name: name || "", email: "", password: "" });
+  const [f, setF] = l.useState(() => ({ name: name || "", email: "", password: "", phone: jloadDetails().phone, website: "" }));
   const [show, setShow] = l.useState(false);
   const [err, setErr] = l.useState({});
   const [msg, setMsg] = l.useState("");
+  const [sent, setSent] = l.useState("");
   const [busy, setBusy] = l.useState(false);
   const set = (k) => (ev) => { const v = ev.target.value; setF((o) => ({ ...o, [k]: v })); setErr((e) => (e[k] ? { ...e, [k]: undefined } : e)); };
-  const swap = (m) => { setMode(m); setMsg(""); setErr({}); };
+  const swap = (m) => { setMode(m); setMsg(""); setErr({}); setSent(""); };
   const submit = async (ev) => {
     ev.preventDefault();
     if (busy) return;
     const e2 = {};
     if (mode === "up" && f.name.trim().length < 2) e2.name = "Please enter your full name.";
     if (!jemailOk(f.email)) e2.email = "Enter a valid email address, e.g. jane@gmail.com.";
-    if (mode === "up" ? f.password.length < 8 : !f.password) e2.password = mode === "up" ? "Use at least 8 characters." : "Enter your password.";
+    if ((mode === "up" || mode === "forgot") && !jtoE164(f.phone)) e2.phone = "Enter a valid Kenyan mobile number, e.g. 0712 345 678.";
+    if (mode === "up" && f.password.length < 8) e2.password = "Use at least 8 characters.";
+    if (mode === "in" && !f.password) e2.password = "Enter your password.";
     setErr(e2);
     setMsg("");
     if (Object.keys(e2).length) return;
     setBusy(true);
     try {
       const email = f.email.trim().toLowerCase();
+      if (mode === "forgot") {
+        const r = await jpost("/api/password-help", { email, phone: f.phone.trim(), website: f.website });
+        if (r.ok) setSent(jdispPhone(jtoE164(f.phone)));
+        else setMsg(r.status === 429 ? "You've asked several times just now. Please wait a few minutes, or call " + JPHONE + "." : (r.data && r.data.error) || "We couldn't send your request. Please try again or call " + JPHONE + ".");
+        return;
+      }
       const r = mode === "up"
         ? await jpost("/api/auth/sign-up/email", { name: f.name.trim(), email, password: f.password })
         : await jpost("/api/auth/sign-in/email", { email, password: f.password });
@@ -413,6 +425,7 @@ function JAuth({ name, onDone, labels, intro, returnTo, beforeGoogle }) {
         return;
       }
       try { localStorage.setItem("jx-has-account", "1"); } catch (_e) { /* private mode */ }
+      if (mode === "up") await jpost("/api/me", { phone: f.phone.trim() }, "PATCH").catch(() => null);
       const me = await u.refreshMe();
       if (onDone) await onDone(me);
     } catch (_e) {
@@ -435,19 +448,47 @@ function JAuth({ name, onDone, labels, intro, returnTo, beforeGoogle }) {
       setBusy(false);
     }
   };
+  const gbtn = u.google && h(F, null,
+    h("button", { type: "button", className: "jx-btn jx-btn-g jx-btn-lg jx-btn-full", disabled: busy, onClick: google }, h(JGoogleG, null), "Continue with Google"),
+    h("p", { className: "jx-or" }, h("span", null, mode === "forgot" ? "or ask for a reset link" : "or use your email")));
+  const emailField = h(JField, { label: "Email address", full: true, error: err.email },
+    h("input", { type: "email", inputMode: "email", value: f.email, onChange: set("email"), autoComplete: "email", autoCapitalize: "none", spellCheck: false, placeholder: "you@example.com", "aria-invalid": !!err.email }));
+  const phoneField = (label, hint) => h(JField, { label, full: true, error: err.phone, hint },
+    h("input", { type: "tel", inputMode: "tel", value: f.phone, onChange: set("phone"), autoComplete: "tel", placeholder: "0712 345 678", "aria-invalid": !!err.phone }));
+
+  if (mode === "forgot") {
+    return h("div", { className: "jx-auth" },
+      h("button", { type: "button", className: "jx-linkbtn jx-auth-back", onClick: () => swap("in") }, "‹ Back to sign in"),
+      h("h3", { className: "jx-acc-h" }, "Forgot your password?"),
+      sent
+        ? h("div", { className: "jx-auth-sent", role: "status" },
+            h("p", { className: "jx-cb-ok" }, h(P, { "aria-hidden": true }), "Request received."),
+            h("p", null, "If ", h("b", null, f.email.trim()), " has a shop account, we'll send a reset link to WhatsApp ", h("b", null, sent), ". The link works once, for 24 hours."),
+            h("p", { className: "jx-note jx-note-b" }, "Need it sooner? Call ", h("a", { href: JTEL }, JPHONE),
+              JHASWA && h(F, null, " or ", h("a", { href: jwa("Hello " + JBIZ + ", I asked for a password reset link for " + f.email.trim() + "."), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp us")), "."),
+            h("button", { type: "button", className: "jx-btn jx-btn-ol jx-btn-lg jx-btn-full", onClick: () => swap("in") }, "Back to sign in"))
+        : h(F, null,
+            h("p", { className: "jx-note" }, "Tell us your account email and a phone number with WhatsApp. We'll check it's you and send a link to choose a new password."),
+            u.google && h("p", { className: "jx-note jx-note-b" }, "Signed up with a Gmail address? ", h("b", null, "Continue with Google"), " opens your account without a password."),
+            gbtn,
+            msg && h("p", { className: "jx-co-err", role: "alert" }, msg),
+            h("form", { className: "jx-form jx-acc-f", onSubmit: submit, noValidate: true },
+              emailField,
+              phoneField("WhatsApp number", "We send the reset link here."),
+              h("input", { type: "text", name: "website", value: f.website, onChange: set("website"), tabIndex: -1, autoComplete: "off", "aria-hidden": true, className: "jx-hp" }),
+              h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy }, busy ? "Sending…" : "Send me a reset link"))));
+  }
   return h("div", { className: "jx-auth" },
     intro && h("p", { className: "jx-note jx-auth-i" }, intro),
-    u.google && h(F, null,
-      h("button", { type: "button", className: "jx-btn jx-btn-g jx-btn-lg jx-btn-full", disabled: busy, onClick: google }, h(JGoogleG, null), "Continue with Google"),
-      h("p", { className: "jx-or" }, h("span", null, "or use your email"))),
+    gbtn,
     h("div", { className: "jx-tabs", role: "tablist", "aria-label": "Sign in or create an account" },
       h("button", { type: "button", role: "tab", "aria-selected": mode === "in", className: mode === "in" ? "is-on" : "", onClick: () => swap("in") }, "Sign in"),
       h("button", { type: "button", role: "tab", "aria-selected": mode === "up", className: mode === "up" ? "is-on" : "", onClick: () => swap("up") }, "Create account")),
     msg && h("p", { className: "jx-co-err", role: "alert" }, msg),
     h("form", { className: "jx-form jx-acc-f", onSubmit: submit, noValidate: true },
       mode === "up" && h(JField, { label: "Full name", full: true, error: err.name }, h("input", { value: f.name, onChange: set("name"), autoComplete: "name", placeholder: "e.g. Jane Wanjiku", "aria-invalid": !!err.name })),
-      h(JField, { label: "Email address", full: true, error: err.email },
-        h("input", { type: "email", inputMode: "email", value: f.email, onChange: set("email"), autoComplete: "email", autoCapitalize: "none", spellCheck: false, placeholder: "you@example.com", "aria-invalid": !!err.email })),
+      emailField,
+      mode === "up" && phoneField("Phone number (WhatsApp)", "So we can reach you about your orders."),
       h(JField, { label: "Password", full: true, error: err.password, hint: mode === "up" ? "At least 8 characters." : null },
         h("span", { className: "jx-pw" },
           h("input", { type: show ? "text" : "password", value: f.password, onChange: set("password"), autoComplete: mode === "up" ? "new-password" : "current-password", "aria-invalid": !!err.password }),
@@ -455,10 +496,116 @@ function JAuth({ name, onDone, labels, intro, returnTo, beforeGoogle }) {
       h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy },
         busy ? (mode === "up" ? "Creating your account…" : "Signing in…") : mode === "up" ? lb.up || "Create account" : lb.in || "Sign in"),
       mode === "in"
-        ? h("p", { className: "jx-note is-full" }, "Forgot your password? Call ", h("a", { href: JTEL }, JPHONE),
-            JHASWA && h(F, null, " or ", h("a", { href: jwa("Hello " + JBIZ + ", I forgot the password for my shop account" + (jemailOk(f.email) ? " (" + f.email.trim() + ")" : "") + "."), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp us")),
-            " and we'll reset it for you.")
-        : h("p", { className: "jx-note is-full" }, "We use your email only for your account and orders.")));
+        ? h("p", { className: "jx-note is-full" }, h("button", { type: "button", className: "jx-linkbtn", onClick: () => swap("forgot") }, "Forgot your password?"))
+        : h("p", { className: "jx-note is-full" }, "We use your email and phone only for your account and orders.")));
+}
+
+/** Phone number on the account: asked for when missing (Google shares only name and email), editable later. */
+function JPhone({ me }) {
+  const u = jui();
+  const [edit, setEdit] = l.useState(false);
+  const [v, setV] = l.useState(() => (me.phone ? jdispPhone(me.phone) : jloadDetails().phone));
+  const [err, setErr] = l.useState("");
+  const [busy, setBusy] = l.useState(false);
+  const [ok, setOk] = l.useState(false);
+  const save = async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    if (!jtoE164(v)) return setErr("Enter a valid Kenyan mobile number, e.g. 0712 345 678.");
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await jpost("/api/me", { phone: v.trim() }, "PATCH");
+      if (!r.ok) return setErr((r.data && r.data.error) || "We couldn't save your number. Please try again.");
+      await u.refreshMe();
+      setEdit(false);
+      setOk(true);
+    } catch (_e) {
+      setErr("We couldn't reach the shop. Check your internet connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const form = (label) => h("form", { className: "jx-form jx-acc-f jx-phone-f", onSubmit: save, noValidate: true },
+    h(JField, { label, full: true, error: err },
+      h("input", { type: "tel", inputMode: "tel", value: v, onChange: (ev) => { setV(ev.target.value); setErr(""); }, autoComplete: "tel", placeholder: "0712 345 678", "aria-invalid": !!err })),
+    h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy }, busy ? "Saving…" : "Save phone number"));
+  if (!me.phone) {
+    return h("section", { className: "jx-phone-ask", "aria-labelledby": "jx-phone-t" },
+      h("h3", { id: "jx-phone-t" }, "Add your phone number"),
+      h("p", null, "So we can call or WhatsApp you about your orders and requests. We only use it for that."),
+      form("Phone number (WhatsApp)"));
+  }
+  return h("div", { className: "jx-phone-row" },
+    edit
+      ? h(F, null, form("New phone number"), h("button", { type: "button", className: "jx-linkbtn", onClick: () => { setEdit(false); setErr(""); } }, "Cancel"))
+      : h("p", null, "Phone: ", h("b", null, jdispPhone(me.phone)), " ",
+          h("button", { type: "button", className: "jx-linkbtn", onClick: () => { setEdit(true); setOk(false); setV(jdispPhone(me.phone)); } }, "Change"),
+          ok && h("span", { className: "jx-cb-ok", role: "status" }, h(P, { "aria-hidden": true }), "Saved")));
+}
+
+/** Opened from a reset link (/#reset=<token>) that the shop sent on WhatsApp: choose a new password. */
+function JReset() {
+  const u = jui();
+  const token = u.resetToken;
+  const [pw, setPw] = l.useState("");
+  const [pw2, setPw2] = l.useState("");
+  const [show, setShow] = l.useState(false);
+  const [err, setErr] = l.useState({});
+  const [msg, setMsg] = l.useState("");
+  const [dead, setDead] = l.useState(false);
+  const [busy, setBusy] = l.useState(false);
+  if (!token) return null;
+  const close = () => u.setResetToken(null);
+  const submit = async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    const e2 = {};
+    if (pw.length < 8) e2.pw = "Use at least 8 characters.";
+    else if (pw.length > 128) e2.pw = "Use up to 128 characters.";
+    else if (pw !== pw2) e2.pw2 = "The two passwords don't match.";
+    setErr(e2);
+    setMsg("");
+    if (Object.keys(e2).length) return;
+    setBusy(true);
+    try {
+      const r = await jpost("/api/auth/reset-password", { token, newPassword: pw });
+      if (r.ok) {
+        try { localStorage.setItem("jx-has-account", "1"); } catch (_e) { /* private mode */ }
+        u.setResetToken(null);
+        u.setMe(null);
+        u.setAccount("home", { notice: "Password changed. Sign in with your email and your new password." });
+        return;
+      }
+      if (r.data && /INVALID_TOKEN|USER_NOT_FOUND/.test(r.data.code || "")) setDead(true);
+      else setMsg(r.status === 429 ? "Too many attempts. Please wait a minute and try again." : "We couldn't change your password. Please try again or call " + JPHONE + ".");
+    } catch (_e) {
+      setMsg("We couldn't reach the shop. Check your internet connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return h("div", { className: "jx-overlay is-center", onClick: close },
+    h("div", { className: "jx-modal jx-acc", role: "dialog", "aria-modal": "true", "aria-labelledby": "jx-reset-t", onClick: (ev) => ev.stopPropagation() },
+      h("div", { className: "jx-co-h" }, h("h2", { id: "jx-reset-t" }, dead ? "Link no longer works" : "Choose a new password"), h("button", { type: "button", className: "jx-x", "aria-label": "Close", onClick: close }, h(S, null))),
+      h("div", { className: "jx-co-b" },
+        dead
+          ? h(F, null,
+              h("p", null, "This reset link has expired or was already used. Links work once, for 24 hours."),
+              h("p", { className: "jx-note jx-note-b" }, "Ask us for a new one: call ", h("a", { href: JTEL }, JPHONE),
+                JHASWA && h(F, null, " or ", h("a", { href: jwa("Hello " + JBIZ + ", my password reset link has expired. Please send a new one."), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp us")), "."),
+              h("button", { type: "button", className: "jx-btn jx-btn-p jx-btn-lg jx-btn-full", onClick: () => { close(); u.setAccount("home"); } }, "Go to sign in"))
+          : h(F, null,
+              msg && h("p", { className: "jx-co-err", role: "alert" }, msg),
+              h("form", { className: "jx-form jx-acc-f", onSubmit: submit, noValidate: true },
+                h("p", { className: "jx-note is-full" }, "After this you'll be signed out on other phones and computers."),
+                h(JField, { label: "New password", full: true, error: err.pw, hint: "At least 8 characters." },
+                  h("span", { className: "jx-pw" },
+                    h("input", { type: show ? "text" : "password", value: pw, onChange: (ev) => { setPw(ev.target.value); setErr({}); }, autoComplete: "new-password", autoFocus: true, "aria-invalid": !!err.pw }),
+                    h("button", { type: "button", className: "jx-pw-t", onClick: () => setShow(!show), "aria-pressed": show, "aria-label": show ? "Hide password" : "Show password" }, show ? "Hide" : "Show"))),
+                h(JField, { label: "Type it again", full: true, error: err.pw2 },
+                  h("input", { type: show ? "text" : "password", value: pw2, onChange: (ev) => { setPw2(ev.target.value); setErr({}); }, autoComplete: "new-password", "aria-invalid": !!err.pw2 })),
+                h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy }, busy ? "Saving…" : "Save new password"))))));
 }
 
 const JDETAILS = "jx-details";
@@ -529,7 +676,7 @@ function JCheckout() {
       if (back.error || !u.me) { setNeedAuth(true); setProblem(jgoogleMsg(back.error) || "Please sign in to place your order on the website."); }
       return;
     }
-    if (u.me && u.me.name) setF((o) => (o.name ? o : { ...o, name: u.me.name }));
+    if (u.me) setF((o) => ({ ...o, name: o.name || u.me.name || "", phone: o.phone || (u.me.phone ? jdispPhone(u.me.phone) : "") }));
   }, [checkoutOpen]);
   if (!checkoutOpen) return null;
   const close = () => setCheckoutOpen(false);
@@ -837,12 +984,13 @@ function JRequests() {
   const u = jui();
   const [list, setList] = l.useState(null);
   const [text, setText] = l.useState("");
-  const [phone, setPhone] = l.useState(() => jloadDetails().phone);
+  const [phone, setPhone] = l.useState(() => (u.me && u.me.phone ? jdispPhone(u.me.phone) : jloadDetails().phone));
   const [busy, setBusy] = l.useState(false);
   const [error, setError] = l.useState("");
   const [sent, setSent] = l.useState(false);
   const load = () => fetch("/api/me/requests", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : [])).then(setList, () => setList([]));
   l.useEffect(() => { load(); }, [u.me && u.me.id]);
+  l.useEffect(() => { if (u.me && u.me.phone) setPhone((v) => v || jdispPhone(u.me.phone)); }, [u.me && u.me.phone]);
   const send = async (ev) => {
     ev.preventDefault();
     if (busy) return;
@@ -891,6 +1039,8 @@ function JAccount() {
   const [tref, setTref] = l.useState("");
   const [tphone, setTphone] = l.useState("");
   const [found, setFound] = l.useState(null);
+  const [notice, setNotice] = l.useState("");
+  l.useEffect(() => { if (u.me) setNotice(""); }, [u.me && u.me.id]);
   l.useEffect(() => {
     if (!view) return;
     setError("");
@@ -900,6 +1050,7 @@ function JAccount() {
       if (u.accountArgs) { setTref(u.accountArgs.ref || ""); setTphone(u.accountArgs.phone || ""); }
     } else setTab("account");
     if (u.accountArgs && u.accountArgs.authError) setError(jgoogleMsg(u.accountArgs.authError));
+    setNotice((u.accountArgs && u.accountArgs.notice) || "");
   }, [view]);
   l.useEffect(() => {
     if (!view || !u.me) return;
@@ -938,6 +1089,7 @@ function JAccount() {
     body = h(F, null,
       h("div", { className: "jx-acc-me" }, h("span", null, "Signed in as ", h("b", null, me.name), h("br", null), h("small", null, me.email)),
         h("button", { type: "button", className: "jx-linkbtn", disabled: busy, onClick: () => run(async () => { await jpost("/api/auth/sign-out", {}); u.setMe(null); setOrders(null); }) }, "Sign out")),
+      h(JPhone, { me, key: me.id }),
       (me.role === "admin" || me.role === "staff") && h("div", { className: "jx-info jx-staff" },
         h("p", null, "You are signed in as ", h("b", null, me.role === "admin" ? "an admin" : "staff"), ". Manage orders, products and requests in the admin panel."),
         h("a", { href: "/admin/", className: "jx-btn jx-btn-p" }, "Open admin panel")),
@@ -959,7 +1111,9 @@ function JAccount() {
   return h("div", { className: "jx-overlay is-center", onClick: close },
     h("div", { className: "jx-modal jx-acc", role: "dialog", "aria-modal": "true", "aria-label": "Account", onClick: (ev) => ev.stopPropagation() },
       h("div", { className: "jx-co-h" }, h("h2", null, u.me ? "My account" : "Account"), h("button", { type: "button", className: "jx-x", "aria-label": "Close", onClick: close }, h(S, null))),
-      h("div", { className: "jx-co-b" }, error && h("p", { className: "jx-co-err", role: "alert" }, error), body)));
+      h("div", { className: "jx-co-b" },
+        notice && h("p", { className: "jx-cb-ok jx-acc-notice", role: "status" }, h(P, { "aria-hidden": true }), notice),
+        error && h("p", { className: "jx-co-err", role: "alert" }, error), body)));
 }
 
 /* ---------- Floating WhatsApp chat ---------- */
@@ -989,7 +1143,7 @@ function JWaFab() {
     return () => window.removeEventListener("keydown", k);
   }, [open]);
   // Out of the way while the cart, checkout, a product or the account panel is open.
-  const busy = !!(u.quick || u.wishOpen || u.account || cartOpen || checkoutOpen);
+  const busy = !!(u.quick || u.wishOpen || u.account || u.resetToken || cartOpen || checkoutOpen);
   if (!JHASWA || busy) return null;
   const cart = state.cart;
   const hi = "Hello " + JBIZ + ", ";
@@ -1056,6 +1210,8 @@ function JProvider({ children }) {
   const [google, setGoogle] = l.useState(false);
   /** Set once after coming back from Google: { to: "account" | "checkout", error: code | null }. */
   const [authReturn, setAuthReturn] = l.useState(null);
+  /** Token from a password reset link (/#reset=<token>), taken out of the address bar straight away. */
+  const [resetToken, setResetToken] = l.useState(null);
   const setCat = (c, keepQuery) => { setCatS(c); if (!keepQuery) setQ(""); };
   const search = (s) => { setQ(s); setCatS("All"); if (s) setTimeout(() => jgo("shop"), 0); };
   const setAccount = (v, args) => { setAccountArgs(args || null); setAccountS(v); };
@@ -1102,6 +1258,12 @@ function JProvider({ children }) {
         }
       })
       .catch(() => {});
+    // Password reset link from the shop (/#reset=<token>): keep the token in memory only.
+    const rm = /^#reset=([A-Za-z0-9_-]{16,200})$/.exec(location.hash);
+    if (rm) {
+      setResetToken(rm[1]);
+      try { history.replaceState(history.state, "", location.pathname + location.search); } catch (_e) { /* ignore */ }
+    }
     // Back from "Continue with Google": Google returns to "/?jx=account|checkout" (plus "&error=<code>" on failure).
     // Tidy the address, then reopen the account panel or the checkout once we know who is signed in.
     const sp = new URLSearchParams(location.search);
@@ -1120,11 +1282,12 @@ function JProvider({ children }) {
     } else refreshMe();
     return () => { live = false; };
   }, []);
-  const anyOpen = !!(quick || wishOpen || account || store.cartOpen || store.checkoutOpen);
+  const anyOpen = !!(quick || wishOpen || account || resetToken || store.cartOpen || store.checkoutOpen);
   l.useEffect(() => {
     const k = (ev) => {
       if (ev.key !== "Escape") return;
-      if (quick) setQuick(null);
+      if (resetToken) setResetToken(null);
+      else if (quick) setQuick(null);
       else if (account) setAccount(null);
       else if (store.checkoutOpen) store.setCheckoutOpen(false);
       else if (store.cartOpen) store.setCartOpen(false);
@@ -1132,11 +1295,11 @@ function JProvider({ children }) {
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [quick, wishOpen, account, store.cartOpen, store.checkoutOpen]);
+  }, [quick, wishOpen, account, resetToken, store.cartOpen, store.checkoutOpen]);
   l.useEffect(() => {
     document.body.classList.toggle("jx-lock", anyOpen);
   }, [anyOpen]);
-  const v = { cat, setCat, q, search, sort, setSort, wishOpen, setWishOpen, quick, setQuick, ver, me, setMe, refreshMe, account, accountArgs, setAccount, google, authReturn, clearAuthReturn: () => setAuthReturn(null) };
+  const v = { cat, setCat, q, search, sort, setSort, wishOpen, setWishOpen, quick, setQuick, ver, me, setMe, refreshMe, account, accountArgs, setAccount, google, authReturn, clearAuthReturn: () => setAuthReturn(null), resetToken, setResetToken };
   return h(JUI.Provider, { value: v }, children);
 }
 function Xs() {
@@ -1149,6 +1312,6 @@ function Xs() {
         h("main", { id: "main" },
           h(JHero, null), h(JValues, null), h(JCats, null), h(JShop, null), h(JNew, null), h(JFeatured, null), h(JHow, null), h(JWhy, null), h(JTesti, null), h(JContact, null)),
         h(JFooter, null),
-        h(JCart, null), h(JWish, null), h(JQuick, null), h(JCheckout, null), h(JAccount, null), h(JToasts, null), h(JBar, null), h(JWaFab, null))));
+        h(JCart, null), h(JWish, null), h(JQuick, null), h(JCheckout, null), h(JAccount, null), h(JReset, null), h(JToasts, null), h(JBar, null), h(JWaFab, null))));
 }
 export { Xs as component };
