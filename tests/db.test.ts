@@ -79,6 +79,40 @@ describe("seed", () => {
     const [settings] = await db.select().from(schema.siteSettings).where(eq(schema.siteSettings.key, "featured"));
     assert.equal((settings!.value as { productSlug: string }).productSlug, featured[0]!.slug);
   });
+
+  test("default is add-only: keeps admin edits, re-adds only what is missing; --update overwrites", async () => {
+    const [edited, removed] = catalog.products.filter((p) => p.legacyId !== "j-new-07" && p.priceKes !== null);
+    const P = schema.products;
+    // an admin renames and re-prices one product, gives it a second photo; another product is missing
+    await db.update(P).set({ name: "Edited by admin", priceKes: 1 }).where(eq(P.legacyId, edited!.legacyId));
+    const [ed] = await db.select({ id: P.id }).from(P).where(eq(P.legacyId, edited!.legacyId));
+    await db.update(schema.productImages).set({ url: "/uploads/admin-photo.webp" }).where(eq(schema.productImages.productId, ed!.id));
+    await db.delete(P).where(eq(P.legacyId, removed!.legacyId));
+    await db.update(P).set({ isFeatured: false }).where(eq(P.legacyId, "j-new-07"));
+    await db.update(P).set({ isFeatured: true }).where(eq(P.legacyId, edited!.legacyId));
+
+    const r = await seed(anyDb, catalog);
+    assert.equal(r.productsAdded, 1);
+    assert.equal(r.categoriesAdded, 0);
+    assert.equal(r.imagesAdded, 1, "only the re-added product gets a photo");
+    assert.equal(r.products, N);
+    const [kept] = await db.select().from(P).where(eq(P.legacyId, edited!.legacyId));
+    assert.equal(kept!.name, "Edited by admin");
+    assert.equal(kept!.priceKes, 1);
+    const photos = await db.select({ url: schema.productImages.url }).from(schema.productImages).where(eq(schema.productImages.productId, ed!.id));
+    assert.deepEqual(photos.map((x) => x.url), ["/uploads/admin-photo.webp"], "no catalogue photo added next to the admin's");
+    assert.equal((await db.select().from(P).where(eq(P.isFeatured, true))).length, 1, "the admin's featured choice stays the only one");
+    const [back] = await db.select().from(P).where(eq(P.legacyId, removed!.legacyId));
+    assert.equal(back!.name, removed!.name);
+
+    const u = await seed(anyDb, catalog, { update: true });
+    assert.equal(u.productsAdded, 0);
+    const [over] = await db.select().from(P).where(eq(P.legacyId, edited!.legacyId));
+    assert.equal(over!.name, edited!.name);
+    assert.equal(over!.priceKes, edited!.priceKes);
+    const featured = await db.select({ legacyId: P.legacyId }).from(P).where(eq(P.isFeatured, true));
+    assert.deepEqual(featured.map((x) => x.legacyId), ["j-new-07"]);
+  });
 });
 
 describe("search", () => {

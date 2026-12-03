@@ -2,6 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "hono",
   "regions": ["iad1"],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "juhudi-farm.vercel.app" }],
+      "destination": "https://www.juhudifarm.co.ke/:path*",
+      "permanent": true
+    }
+  ],
   "functions": {
     "src/index.ts": {
       "maxDuration": 30,

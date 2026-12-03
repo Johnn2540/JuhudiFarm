@@ -42,6 +42,8 @@ automatically), saves images in `uploads/`, and prints SMS/emails in the termina
 
 1. **Neon** — create a project, copy the *pooled* connection string to `DATABASE_URL` and the *direct* one to
    `DATABASE_URL_UNPOOLED`, then run `npm run db:migrate` and `npm run db:seed`.
+   Later, `npm run db:seed` only adds categories and products that are new in `data/catalog.json`; it never changes
+   products already in the shop, so prices and edits made in the admin are safe.
 2. **Cloudinary** — fill `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, then run
    `npm run images:upload` once to copy the existing product photos (including those hosted on other websites).
 3. **Login security** — set `BETTER_AUTH_SECRET` (see `.env.example` for a command that generates one).
@@ -102,7 +104,8 @@ password, or with **Continue with Google** if their login email is that Google a
 |---|---|
 | `npm run dev` | Start the server with auto-reload |
 | `npm run admin:create -- --email … --name … --password …` | Add an admin (`--role staff` for staff) |
-| `npm run db:migrate` / `npm run db:seed` | Apply database changes / load the catalogue (safe to re-run) |
+| `npm run db:migrate` / `npm run db:seed` | Apply database changes / add missing categories and products from `data/catalog.json` (add-only: existing products and admin edits are kept; safe to re-run) |
+| `npm run db:seed -- --update` | Also **overwrite** existing products' name, category, price and flags from the file (admin edits to those are lost) |
 | `npm run db:generate` | Create a migration after editing `src/db/schema.ts` |
 | `npm run images:upload` | Copy product photos to Cloudinary (safe to re-run) |
 | `npm run storefront:build` | Rebuild `public/` after editing `storefront/src` (needs the server running and Python) |
@@ -147,6 +150,3 @@ Add these environment variables in Vercel (Production and Preview as appropriate
 Before the first deployment, run `npm run db:migrate` and `npm run db:seed` against the intended Neon database, then create the first admin with `npm run admin:create`. Do not run migrations from the Vercel build command. Product images uploaded from Admin are stored in Cloudinary because Vercel's function filesystem is ephemeral.
 
 Static storefront files are served from `public/`; the admin bundle and message templates are included with the Node function for its SPA fallback and server-side rendering routes. The function runs in `iad1`, near the configured Neon database region.
-#   J u h u d i F a r m 
- 
- 
