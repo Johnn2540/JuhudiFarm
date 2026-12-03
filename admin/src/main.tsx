@@ -80,8 +80,8 @@ function Login({ onDone, google, wrongAccount, notice, onSignOut }: { onDone: (u
   return (
     <div className="login">
       <form className="card login-card" onSubmit={submit}>
-        <img src={juhudiFarmLogo} alt="Juhudi Farm" className="login-logo" />
-        <h1>Juhudi Farm Admin</h1>
+        <div className="center"><Brand size="lg" /></div>
+        <h1>Admin sign in</h1>
         <p className="muted small center">For Juhudi Farm staff and admins.</p>
         {wrongAccount && (
           <div className="notice">
@@ -127,6 +127,16 @@ const NAV: { to: string; label: string; icon: string; admin?: boolean }[] = [
   { to: "/activity", label: "Activity", icon: "🕘", admin: true },
 ];
 
+/** The shop's logo: the emblem cropped from the logo file plus the "JUHUDI / FARM" wordmark (same as the shop header and footer). */
+function Brand({ dark, size }: { dark?: boolean; size?: "lg" }) {
+  return (
+    <span className={`jbrand${dark ? " dark" : ""}${size === "lg" ? " lg" : ""}`} role="img" aria-label="Juhudi Farm">
+      <span className="jbrand-logo" style={{ backgroundImage: `url(${juhudiFarmLogo})` }} />
+      <span className="jbrand-t"><b>JUHUDI</b><small>Farm</small></span>
+    </span>
+  );
+}
+
 function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const { path } = useRouter();
   const [open, setOpen] = useState(false);
@@ -163,7 +173,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
   return (
     <div className="shell">
       <aside id="admin-nav" className={`side${open ? " open" : ""}`}>
-        <div className="brand"><img src={juhudiFarmLogo} alt="Juhudi Farm" /><span><b>JUHUDI</b><small>Admin</small></span></div>
+        <div className="brand"><Brand dark /><span className="brand-tag">Admin</span></div>
         <nav>
           {NAV.filter((n) => !n.admin || isAdmin).map((n) => (
             <Link key={n.to} to={n.to} className={active(n.to) ? "on" : ""}><span aria-hidden>{n.icon}</span>{n.label}</Link>
@@ -178,7 +188,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
       <div className="main">
         <header className="topbar">
           <button className="btn icon" aria-label="Menu" aria-controls="admin-nav" aria-expanded={open} onClick={() => setOpen((o) => !o)}>☰</button>
-          <b>Juhudi Farm Admin</b>
+          <Brand /><span className="brand-tag">Admin</span>
         </header>
         {open && <div className="scrim" onClick={() => setOpen(false)} />}
         <main className="content">{page}</main>

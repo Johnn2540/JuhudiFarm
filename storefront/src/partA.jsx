@@ -136,7 +136,8 @@ function JTop() {
       h("span", { className: "jx-top-l" }, h(Fe, { "aria-hidden": true }), "Showroom: ", JADDR1, ", ", JCITY),
       h("span", { className: "jx-top-r" },
         h("a", { href: JTEL }, h(z, { "aria-hidden": true }), "Call ", JPHONE),
-        JHASWA && h("a", { href: jwa(), target: "_blank", rel: "noopener noreferrer" }, h(Ie, { "aria-hidden": true }), "WhatsApp ", JWAPHONE))));
+        JHASWA && h("a", { href: jwa(), target: "_blank", rel: "noopener noreferrer" }, h(Ie, { "aria-hidden": true }), "WhatsApp ", JWAPHONE),
+        h("a", { href: "/admin/", className: "jx-top-admin" }, h(xs, { "aria-hidden": true }), "Admin login"))));
 }
 
 /* ---------- Search (desktop bar + mobile row) ---------- */
@@ -241,12 +242,14 @@ function JHeader() {
           h("span", { className: "jx-brand" }, h(JLogo, { w: 70, hh: 37 }), h(JBrand, null)),
           h("button", { type: "button", className: "jx-x", "aria-label": "Close menu", onClick: () => setMenu(false), autoFocus: true }, h(S, null))),
         h("div", { className: "jx-sheet-b" },
+          h("div", { className: "jx-maccts" },
+            h("button", { type: "button", className: "jx-btn jx-btn-ol", onClick: () => { setMenu(false); u.setAccount("home"); } }, h(xs, { "aria-hidden": true }), u.me ? "My account" : "Sign in"),
+            h("a", { href: "/admin/", className: "jx-btn jx-btn-ol jx-madmin" }, h(xs, { "aria-hidden": true }), "Admin login")),
           h("nav", { className: "jx-mnav", "aria-label": "Mobile" }, JNAV.map(([t, id]) => h("a", { key: id, href: "#" + id, onClick: (ev) => navTo(ev, id) }, t, h(ue, { "aria-hidden": true })))),
           h("p", { className: "jx-mlabel" }, "Categories"),
           h("div", { className: "jx-mcats" }, jcats().map((c) => ({ ...c, ...jcatPic(c.name) })).filter((c) => c.n > 0).map((c) => h("button", { type: "button", key: c.name, onClick: () => { setMenu(false); u.setCat(c.name); setTimeout(() => jgo("shop"), 0); } },
             h("span", { className: "jx-mcat-i", "aria-hidden": true }, c.img ? h("img", { src: c.img, srcSet: jsrc(c.img, c.thumb), sizes: "32px", alt: "", width: 32, height: 32, loading: "lazy", decoding: "async" }) : c.icon), c.name))),
           h("div", { className: "jx-mcontact" },
-            h("button", { type: "button", className: "jx-btn jx-btn-ol", onClick: () => { setMenu(false); u.setAccount("home"); } }, h(xs, { "aria-hidden": true }), u.me ? "My account & orders" : "Sign in / track an order"),
             h("a", { href: JTEL, className: "jx-btn jx-btn-p" }, h(z, { "aria-hidden": true }), "Call ", JPHONE),
             JHASWA && h("a", { href: jwa(), target: "_blank", rel: "noopener noreferrer", className: "jx-btn jx-btn-wa" }, h(Ie, { "aria-hidden": true }), "WhatsApp us"),
             h("a", { href: JMAP, target: "_blank", rel: "noopener noreferrer", className: "jx-mapl" }, h(Fe, { "aria-hidden": true }), JADDR1, ", ", JCITY))))));

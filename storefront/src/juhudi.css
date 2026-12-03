@@ -668,3 +668,13 @@ body.jx-has-bar .jx-wa{bottom:calc(84px + env(safe-area-inset-bottom))}
   .jx-top-in{min-height:44px}
   .jx-top-r a{min-height:44px}
 }
+
+/* Admin login: always visible in the top bar (tablet/desktop) and the phone menu */
+.jx-top-r{align-items:center}
+.jx-top .jx-top-admin{opacity:1;min-height:26px;padding:2px 10px;border:1px solid rgba(255,255,255,.55);border-radius:6px;font-weight:500}
+.jx-top .jx-top-admin:hover{background:var(--jx-a);border-color:var(--jx-a);color:var(--jx-p)!important}
+.jx-top .jx-top-admin:hover svg{color:var(--jx-p)}
+@media (pointer:coarse){.jx-top .jx-top-admin{min-height:36px}}
+.jx-maccts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.jx-maccts .jx-btn{justify-content:center;min-height:44px;padding:8px 10px}
+.jx-maccts .jx-madmin{border-style:dashed}
