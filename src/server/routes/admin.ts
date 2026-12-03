@@ -17,7 +17,7 @@ import type { Deps, Env } from "../app.ts";
 import { HttpError } from "../app.ts";
 import { audit } from "../services/audit.ts";
 import { invalidateCatalog } from "../services/catalog.ts";
-import { STATUS_LABEL, TRANSITIONS, changeStatus, getOrderDetail, recordPayment, setDeliveryFee } from "../services/orders.ts";
+import { STATUS_LABEL, TRANSITIONS, changeStatus, customerUpdateText, getOrderDetail, recordPayment, setDeliveryFee } from "../services/orders.ts";
 import { getSettings, putSetting } from "../services/settings.ts";
 import { dueInstallments, eatDate, summarise } from "../services/installments.ts";
 import { removeProductImage, storeProductImage } from "../storage.ts";
@@ -136,17 +136,38 @@ export function adminRoutes(deps: Deps) {
       const phone = normalizeKenyanPhone(q);
       conds.push(or(ilike(schema.orders.ref, `%${q}%`), ilike(schema.orders.customerName, `%${q}%`), phone ? eq(schema.orders.customerPhone, phone) : ilike(schema.orders.customerPhone, `%${q}%`)));
     }
+    const source = c.req.query("source");
+    if (source === "whatsapp") conds.push(eq(schema.orders.source, "whatsapp"));
+    if (source === "web") conds.push(eq(schema.orders.source, "web"));
     const where = conds.length ? and(...conds) : undefined;
-    const rows = await db.select().from(schema.orders).where(where).orderBy(desc(schema.orders.createdAt)).limit(limit).offset(offset);
+    const rows = await db
+      .select({ o: schema.orders, customerEmail: schema.user.email })
+      .from(schema.orders)
+      .leftJoin(schema.user, eq(schema.user.id, schema.orders.userId))
+      .where(where)
+      .orderBy(desc(schema.orders.createdAt))
+      .limit(limit)
+      .offset(offset);
     const [total] = await db.select({ n: count() }).from(schema.orders).where(where);
-    return c.json({ rows, total: total!.n, page: p, pageSize });
+    return c.json({ rows: rows.map((r) => ({ ...r.o, customerEmail: r.customerEmail })), total: total!.n, page: p, pageSize });
   });
 
   r.get("/orders/:id", async (c) => {
     need(c, STAFF);
     const o = await getOrderDetail(db, c.req.param("id"));
     if (!o) throw new HttpError(404, "Order not found");
-    return c.json({ ...o, allowedTransitions: TRANSITIONS[o.status], statusLabels: STATUS_LABEL, plan: o.installments.length ? summarise(o.installments) : null, mpesaEnabled: false });
+    const s = await getSettings(db);
+    const account = o.userId ? await db.query.user.findFirst({ where: eq(schema.user.id, o.userId), columns: { email: true, name: true } }) : null;
+    return c.json({
+      ...o,
+      customerEmail: account?.email ?? null,
+      allowedTransitions: TRANSITIONS[o.status],
+      statusLabels: STATUS_LABEL,
+      plan: o.installments.length ? summarise(o.installments) : null,
+      mpesaEnabled: false,
+      /** Ready-made WhatsApp message to the customer about the order's current status (templates/whatsapp/status/). */
+      whatsappUpdate: customerUpdateText(o, { businessName: s.business.name, callPhone: s.contact.callPhoneDisplay, location: `${s.location.area}, ${s.location.city}` }),
+    });
   });
 
   /** Printable invoice / receipt (templates/print/invoice.html.hbs). */
@@ -173,7 +194,7 @@ export function adminRoutes(deps: Deps) {
 
   r.post("/orders/:id/status", async (c) => {
     const u = need(c, STAFF);
-    const body = z.object({ to: z.enum(schema.orderStatus.enumValues), note: z.string().trim().max(500).optional(), notifyCustomer: z.boolean().default(true) }).parse(await c.req.json());
+    const body = z.object({ to: z.enum(schema.orderStatus.enumValues), note: z.string().trim().max(500).optional() }).parse(await c.req.json());
     const { before, order } = await changeStatus(db, c.req.param("id"), body.to, u.id, body.note);
     await audit(db, u.id, "order.status", "order", order.id, { from: before.status, to: body.to, note: body.note });
     return c.json(order);

@@ -137,7 +137,7 @@ function JFeatured() {
 /* ---------- How to order ---------- */
 const jsteps = () => [
   [V, "Add to cart", "Browse the shop and add the machines you need, or ask us for a price."],
-  [V, "Place your order", "Order in the app" + (JHASWA ? " or on WhatsApp" : "") + ". You get an order number straight away. No account needed."],
+  [V, "Place your order", JHASWA ? "Send it on WhatsApp (no account needed) or order on the website with your email account. You get an order number straight away." : "Order on the website with your email account. You get an order number straight away."],
   [z, "We confirm", JINST.enabled ? "We confirm availability, delivery cost and your payment: in full or Lipa Mdogo Mdogo." : "We confirm availability, delivery cost and payment details with you."],
   [G, "Delivery or pickup", "We arrange delivery to you, or collect from our " + JADDR1 + " showroom."],
 ];
@@ -309,7 +309,7 @@ function JQuick() {
         h(JAsk, { className: "jx-qv-wa" + (JHASWA ? "" : " is-call"), msg: "Hello Juhudi Farm, I'm interested in: " + p.name + (p.price != null ? " (" + g(p.price) + ")" : "") + ". Is it available?", wa: "Ask about this product on WhatsApp", call: ["Questions? Call ", JPHONE] }))));
 }
 
-/* ---------- Checkout (order saved on the server; phone/WhatsApp fallback when offline) ---------- */
+/* ---------- Checkout: order on WhatsApp (no account) or on the website (email account) ---------- */
 const JCOUNTIES = ["Baringo", "Bomet", "Bungoma", "Busia", "Elgeyo-Marakwet", "Embu", "Garissa", "Homa Bay", "Isiolo", "Kajiado", "Kakamega", "Kericho", "Kiambu", "Kilifi", "Kirinyaga", "Kisii", "Kisumu", "Kitui", "Kwale", "Laikipia", "Lamu", "Machakos", "Makueni", "Mandera", "Marsabit", "Meru", "Migori", "Mombasa", "Murang'a", "Nairobi", "Nakuru", "Nandi", "Narok", "Nyamira", "Nyandarua", "Nyeri", "Samburu", "Siaya", "Taita-Taveta", "Tana River", "Tharaka-Nithi", "Trans Nzoia", "Turkana", "Uasin Gishu", "Vihiga", "Wajir", "West Pokot"];
 const jphoneOk = (v) => /^(?:\+?254|0)?[17]\d{8}$/.test(v.replace(/[\s-]/g, ""));
 function JField({ label, error, children, full, hint }) {
@@ -318,26 +318,117 @@ function JField({ label, error, children, full, hint }) {
     children,
     error ? h("span", { className: "jx-field-e", role: "alert" }, error) : hint ? h("span", { className: "jx-field-h" }, hint) : null);
 }
+/* ---------- Email sign-in / create account (website orders and My account) ---------- */
+const jemailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || "").trim());
+/** Turns a Better Auth error response into a plain message. */
+function jauthMsg(r, mode) {
+  const code = (r.data && r.data.code) || "";
+  if (r.status === 429) return "Too many attempts. Please wait a minute and try again.";
+  if (code === "INVALID_EMAIL_OR_PASSWORD") return "That email and password don't match. Check them and try again.";
+  if (/USER_ALREADY_EXISTS/.test(code)) return "An account with this email already exists. Sign in with your password instead.";
+  if (code === "PASSWORD_TOO_SHORT") return "Use a password of at least 8 characters.";
+  if (code === "PASSWORD_TOO_LONG") return "That password is too long. Use up to 128 characters.";
+  if (code === "INVALID_EMAIL") return "Enter a valid email address.";
+  if (r.status === 403 || code === "BANNED_USER") return "This account can't sign in. Please call us on " + JPHONE + ".";
+  return (mode === "up" ? "We couldn't create your account." : "We couldn't sign you in.") + " Please try again or call " + JPHONE + ".";
+}
+const jhadAccount = () => { try { return localStorage.getItem("jx-has-account") === "1"; } catch (_e) { return false; } };
+function JAuth({ name, onDone, labels, intro }) {
+  const u = jui();
+  const [mode, setMode] = l.useState(jhadAccount() ? "in" : "up");
+  const [f, setF] = l.useState({ name: name || "", email: "", password: "" });
+  const [show, setShow] = l.useState(false);
+  const [err, setErr] = l.useState({});
+  const [msg, setMsg] = l.useState("");
+  const [busy, setBusy] = l.useState(false);
+  const set = (k) => (ev) => { const v = ev.target.value; setF((o) => ({ ...o, [k]: v })); setErr((e) => (e[k] ? { ...e, [k]: undefined } : e)); };
+  const swap = (m) => { setMode(m); setMsg(""); setErr({}); };
+  const submit = async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    const e2 = {};
+    if (mode === "up" && f.name.trim().length < 2) e2.name = "Please enter your full name.";
+    if (!jemailOk(f.email)) e2.email = "Enter a valid email address, e.g. jane@gmail.com.";
+    if (mode === "up" ? f.password.length < 8 : !f.password) e2.password = mode === "up" ? "Use at least 8 characters." : "Enter your password.";
+    setErr(e2);
+    setMsg("");
+    if (Object.keys(e2).length) return;
+    setBusy(true);
+    try {
+      const email = f.email.trim().toLowerCase();
+      const r = mode === "up"
+        ? await jpost("/api/auth/sign-up/email", { name: f.name.trim(), email, password: f.password })
+        : await jpost("/api/auth/sign-in/email", { email, password: f.password });
+      if (!r.ok) {
+        setMsg(jauthMsg(r, mode));
+        if (r.data && /USER_ALREADY_EXISTS/.test(r.data.code || "")) setMode("in");
+        return;
+      }
+      try { localStorage.setItem("jx-has-account", "1"); } catch (_e) { /* private mode */ }
+      const me = await u.refreshMe();
+      if (onDone) await onDone(me);
+    } catch (_e) {
+      setMsg("We couldn't reach the shop. Check your internet connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const lb = labels || {};
+  return h("div", { className: "jx-auth" },
+    intro && h("p", { className: "jx-note jx-auth-i" }, intro),
+    h("div", { className: "jx-tabs", role: "tablist", "aria-label": "Sign in or create an account" },
+      h("button", { type: "button", role: "tab", "aria-selected": mode === "in", className: mode === "in" ? "is-on" : "", onClick: () => swap("in") }, "Sign in"),
+      h("button", { type: "button", role: "tab", "aria-selected": mode === "up", className: mode === "up" ? "is-on" : "", onClick: () => swap("up") }, "Create account")),
+    msg && h("p", { className: "jx-co-err", role: "alert" }, msg),
+    h("form", { className: "jx-form jx-acc-f", onSubmit: submit, noValidate: true },
+      mode === "up" && h(JField, { label: "Full name", full: true, error: err.name }, h("input", { value: f.name, onChange: set("name"), autoComplete: "name", placeholder: "e.g. Jane Wanjiku", "aria-invalid": !!err.name })),
+      h(JField, { label: "Email address", full: true, error: err.email },
+        h("input", { type: "email", inputMode: "email", value: f.email, onChange: set("email"), autoComplete: "email", autoCapitalize: "none", spellCheck: false, placeholder: "you@example.com", "aria-invalid": !!err.email })),
+      h(JField, { label: "Password", full: true, error: err.password, hint: mode === "up" ? "At least 8 characters." : null },
+        h("span", { className: "jx-pw" },
+          h("input", { type: show ? "text" : "password", value: f.password, onChange: set("password"), autoComplete: mode === "up" ? "new-password" : "current-password", "aria-invalid": !!err.password }),
+          h("button", { type: "button", className: "jx-pw-t", onClick: () => setShow(!show), "aria-pressed": show, "aria-label": show ? "Hide password" : "Show password" }, show ? "Hide" : "Show"))),
+      h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy },
+        busy ? (mode === "up" ? "Creating your account…" : "Signing in…") : mode === "up" ? lb.up || "Create account" : lb.in || "Sign in"),
+      mode === "in"
+        ? h("p", { className: "jx-note is-full" }, "Forgot your password? Call ", h("a", { href: JTEL }, JPHONE),
+            JHASWA && h(F, null, " or ", h("a", { href: jwa("Hello " + JBIZ + ", I forgot the password for my shop account" + (jemailOk(f.email) ? " (" + f.email.trim() + ")" : "") + "."), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp us")),
+            " and we'll reset it for you.")
+        : h("p", { className: "jx-note is-full" }, "We use your email only for your account and orders.")));
+}
+
+const JDETAILS = "jx-details";
+function jloadDetails() {
+  const d = { name: "", phone: "", county: "Nairobi", town: "", method: "deliver", notes: "" };
+  try {
+    const s = JSON.parse(localStorage.getItem(JDETAILS) || "null");
+    if (s && typeof s === "object") for (const k of ["name", "phone", "county", "town", "method"]) if (typeof s[k] === "string") d[k] = s[k];
+  } catch (_e) { /* ignore */ }
+  if (!JCOUNTIES.includes(d.county)) d.county = "Nairobi";
+  if (d.method !== "deliver" && d.method !== "pickup") d.method = "deliver";
+  return d;
+}
 function JCheckout() {
   const { checkoutOpen, setCheckoutOpen, state, subtotal, clear, toast } = y();
   const u = jui();
   const [step, setStep] = l.useState(1);
-  const [f, setF] = l.useState({ name: "", phone: "", county: "Nairobi", town: "", method: "deliver", notes: "" });
+  const [f, setF] = l.useState(jloadDetails);
   const [err, setErr] = l.useState({});
   const [ref, setRef] = l.useState("");
-  const [busy, setBusy] = l.useState(false);
+  const [busy, setBusy] = l.useState("");
   const [problem, setProblem] = l.useState("");
   const [offline, setOffline] = l.useState(false);
+  const [needAuth, setNeedAuth] = l.useState(false);
   const [placed, setPlaced] = l.useState(null);
   const defFreq = JINST.allowMonthly ? "monthly" : "weekly";
   const [pay, setPay] = l.useState({ type: "full", depositPercent: JINST.minDepositPercent, frequency: defFreq, count: Math.min(3, jlmmMax(defFreq)) });
   l.useEffect(() => {
-    if (!checkoutOpen) { setStep(1); setErr({}); setProblem(""); setOffline(false); setPlaced(null); return; }
-    if (u.me && u.me.phoneNumber) setF((o) => (o.phone ? o : { ...o, phone: "0" + u.me.phoneNumber.replace(/^\+254/, "") }));
+    if (!checkoutOpen) { setStep(1); setErr({}); setProblem(""); setOffline(false); setNeedAuth(false); setPlaced(null); setBusy(""); return; }
+    if (u.me && u.me.name) setF((o) => (o.name ? o : { ...o, name: u.me.name }));
   }, [checkoutOpen]);
   if (!checkoutOpen) return null;
   const close = () => setCheckoutOpen(false);
-  const set = (k) => (ev) => setF((o) => ({ ...o, [k]: ev.target.value }));
+  const set = (k) => (ev) => { const v = ev.target.value; setF((o) => ({ ...o, [k]: v })); setErr((e) => (e[k] ? { ...e, [k]: undefined } : e)); };
   const items = state.cart;
   const lmm = jlmmOk(subtotal);
   const plan = pay.type === "installments" && lmm ? { depositPercent: pay.depositPercent, frequency: pay.frequency, count: Math.min(pay.count, jlmmMax(pay.frequency)) } : null;
@@ -358,16 +449,27 @@ function JCheckout() {
   const next = (ev) => {
     ev.preventDefault();
     if (!validate()) return;
+    // Remember the details on this device so the next order is quicker.
+    try { localStorage.setItem(JDETAILS, JSON.stringify({ name: f.name.trim(), phone: f.phone.trim(), county: f.county, town: f.town.trim(), method: f.method })); } catch (_e) { /* private mode */ }
     const d = new Date();
     setRef("JUH-" + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase());
     setProblem("");
+    setNeedAuth(false);
     setStep(2);
   };
-  /** Sends the order to the server. Falls back to the phone/WhatsApp flow if the server can't be reached. */
-  const place = async (channel) => {
-    setBusy(true);
+  const unreachable = "We couldn't reach our ordering system. Check your internet connection and try again" + (JHASWA ? ", order on WhatsApp" : "") + ", or call " + JPHONE + ".";
+  /**
+   * Saves the order on the server.
+   *  - "whatsapp": then opens WhatsApp with the order text, addressed to the shop's number.
+   *  - "app": needs a signed-in account (asks the customer to sign in first). `signedIn` skips that check
+   *    right after signing in, before the new session has reached this component.
+   */
+  const place = async (channel, signedIn) => {
+    if (busy) return;
+    if (channel === "app" && !u.me && !signedIn) { setProblem(""); setNeedAuth(true); return; }
+    setBusy(channel);
     setProblem("");
-    // Open the WhatsApp window during the tap (pop-up blockers allow that), point it at the order once saved.
+    // Open the WhatsApp tab during the tap (pop-up blockers allow that), point it at the order once saved.
     const win = channel === "whatsapp" ? window.open("", "_blank") : null;
     try {
       const r = await jpost("/api/orders", {
@@ -377,51 +479,62 @@ function JCheckout() {
         county: f.method === "deliver" ? f.county : undefined,
         town: f.method === "deliver" ? f.town.trim() : undefined,
         notes: f.notes.trim() || undefined,
-        channel: channel || "app",
+        channel,
         paymentPlan: plan ? { type: "installments", ...plan } : { type: "full" },
       });
       if (r.ok && r.data && r.data.ref) {
-        const done = { ref: r.data.ref, subtotalKes: r.data.subtotalKes, phone: f.phone.trim(), plan: r.data.plan, channel: channel || "app" };
-        // Server renders the WhatsApp text from templates/whatsapp/order.hbs; local text is only a fallback.
-        done.waUrl = jwa(r.data.whatsappText || msg(r.data.ref, r.data.plan));
-        if (win) { try { win.location.href = done.waUrl; } catch (_e) { /* user can use the button */ } }
+        const done = { ref: r.data.ref, phone: f.phone.trim(), plan: r.data.plan, channel, email: u.me ? u.me.email : null };
+        if (channel === "whatsapp") {
+          done.waUrl = "https://wa.me/" + (r.data.whatsappTo || JWA) + "?text=" + encodeURIComponent(r.data.whatsappText || msg(r.data.ref, r.data.plan));
+          done.opened = false;
+          if (win && !win.closed) { try { win.location.href = done.waUrl; done.opened = true; } catch (_e) { /* the button below still works */ } }
+        }
         setPlaced(done);
         clear();
+        setNeedAuth(false);
         setStep(3);
         return;
       }
       if (win) win.close();
+      if (r.status === 401 && channel === "app") { await u.refreshMe(); setNeedAuth(true); return; }
       if (r.status === 400 && r.data && r.data.issues) {
         const e2 = {};
         for (const i of r.data.issues) e2[i.path === "customer.name" ? "name" : i.path === "customer.phone" ? "phone" : i.path] = i.message;
         setErr(e2);
+        setNeedAuth(false);
         setStep(1);
         return;
       }
-      if (!r.data) { setOffline(true); return; }
-      setProblem(r.data.error || "We couldn't place your order. Please try again or call us.");
+      if (!r.data) { if (channel === "whatsapp") setOffline(true); else setProblem(unreachable); return; }
+      setProblem(r.data.error || "We couldn't place your order. Please try again or call " + JPHONE + ".");
     } catch (_e) {
       if (win) win.close();
-      setOffline(true);
+      if (channel === "whatsapp") setOffline(true);
+      else setProblem(unreachable);
     } finally {
-      setBusy(false);
+      setBusy("");
     }
   };
-  const pickupText = "Pickup: " + JADDR1 + " showroom, " + JCITY;
+  const pickupText = "Collection: pickup at your " + JADDR1 + " showroom";
+  /** Order text built in the browser: only used if the server can't be reached (the server's template is the normal source). */
   const msg = (theRef, srvPlan) => [
-    JHASWA ? "Hello " + JBIZ + ", I would like to place an order." : JBIZ + " order",
-    "Order ref: " + (theRef || ref),
+    "Hello " + JBIZ + ", I would like to place this order.",
     "",
-    ...items.map((x, i) => i + 1 + ". " + x.name + " × " + x.qty + " = " + g(x.price * x.qty)),
+    "*Order ref: " + (theRef || ref) + "*",
     "",
-    "Subtotal: " + g(subtotal),
-    plan ? "Payment: Lipa Mdogo Mdogo, " + plan.depositPercent + "% deposit then " + plan.count + " " + plan.frequency + " payments" : "Payment: in full",
-    ...((srvPlan && srvPlan.schedule) || preview || []).map((r) => "  " + (r.seq === 0 ? "Deposit" : "Payment " + r.seq) + ": " + g(r.amountKes) + " by " + jday(r.dueDate)),
-    f.method === "deliver" ? "Delivery to: " + f.town.trim() + ", " + f.county + " County (please confirm delivery cost)" : pickupText,
+    ...items.map((x, i) => i + 1 + ". " + x.name + "\n    " + x.qty + " × " + g(x.price) + " = " + g(x.price * x.qty)),
     "",
+    "*Subtotal: " + g(subtotal) + "*",
+    f.method === "deliver" ? "Delivery to: " + f.town.trim() + ", " + f.county + " County (please confirm the delivery cost)" : pickupText,
+    plan ? "Payment: Lipa Mdogo Mdogo, " + plan.depositPercent + "% deposit then " + plan.count + " " + plan.frequency + " payments" : "Payment: in full, once you confirm the order",
+    ...((srvPlan && srvPlan.schedule) || preview || []).map((r) => "  • " + (r.seq === 0 ? "Deposit" : "Payment " + r.seq) + ": " + g(r.amountKes) + " by " + jday(r.dueDate)),
+    "",
+    "*My details*",
     "Name: " + f.name.trim(),
     "Phone: " + f.phone.trim(),
     f.notes.trim() ? "Notes: " + f.notes.trim() : "",
+    "",
+    "Please confirm availability and the next steps. Thank you.",
   ].filter((x, i, a) => !(x === "" && a[i - 1] === "")).join("\n").trim();
   const copy = () => {
     const t = msg();
@@ -429,26 +542,38 @@ function JCheckout() {
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, () => window.prompt("Copy your order details:", t));
     else window.prompt("Copy your order details:", t);
   };
-  const steps = ["Your details", offline ? (JHASWA ? "Review & send" : "Review & call") : "Review", "Done"];
+  const steps = ["Your details", "Send order", "Done"];
   const review = h(F, null,
     h("ul", { className: "jx-rev-l" }, items.map((x) => h("li", { key: x.id }, h("span", null, x.name, h("small", null, " × ", x.qty)), h("b", null, g(x.price * x.qty))))),
     h("div", { className: "jx-tot" }, h("span", null, "Subtotal"), h("b", null, g(subtotal))),
     h("div", { className: "jx-rev-row" }, h("span", null, f.method === "deliver" ? "Delivery" : "Pickup"), h("span", null, f.method === "deliver" ? f.town.trim() + ", " + f.county + " · cost confirmed with you" : JADDR1 + " showroom · free")),
     h("div", { className: "jx-rev-row" }, h("span", null, "Contact"), h("span", null, f.name.trim(), " · ", f.phone.trim())),
-    h("div", { className: "jx-rev-row" }, h("span", null, "Payment"), h("span", null, plan ? "Lipa Mdogo Mdogo · " + plan.depositPercent + "% deposit, " + plan.count + " " + plan.frequency + " payments" : "Pay in full after we confirm")),
-    preview && h(JSchedule, { rows: preview, note: "Final amounts are confirmed with you (delivery is added to the last payments)." }));
+    h("div", { className: "jx-rev-row" }, h("span", null, "Payment"), h("span", null, plan && preview
+      ? "Lipa Mdogo Mdogo · " + g(preview[0].seq === 0 ? preview[0].amountKes : 0) + " deposit, then " + plan.count + " " + plan.frequency + " payment" + (plan.count > 1 ? "s" : "") + " from " + g(preview[preview.length - 1].seq === 0 ? 0 : Math.min(...preview.filter((r) => r.seq > 0).map((r) => r.amountKes)))
+      : "Pay in full after we confirm")));
   let body, foot;
-  if (step === 3 && placed) {
+  if (step === 3 && placed && placed.channel === "whatsapp") {
+    body = h("div", { className: "jx-done" },
+      h("span", { className: "jx-done-i" }, h(Ie, { "aria-hidden": true })),
+      h("h3", null, placed.opened ? "Last step: press Send in WhatsApp" : "Last step: send your order on WhatsApp"),
+      h("p", { className: "jx-done-ref" }, "Order number ", h("b", null, placed.ref)),
+      h("p", null, "Your order is saved. ", placed.opened ? "WhatsApp has opened with your order addressed to " : "Tap the button below to open WhatsApp with your order addressed to ", h("b", null, JWAPHONE), ". Press Send and we'll reply to confirm availability, delivery cost and payment. You pay only after we confirm."),
+      h("a", { className: "jx-btn jx-btn-wa jx-btn-lg", href: placed.waUrl, target: "_blank", rel: "noopener noreferrer" }, h(Ie, { "aria-hidden": true }), placed.opened ? "Open WhatsApp again" : "Open WhatsApp"),
+      placed.plan && h(JSchedule, { rows: placed.plan.schedule, note: "Your Lipa Mdogo Mdogo plan. We release the machine once it is fully paid." }),
+      h("p", { className: "jx-note" }, "Can't use WhatsApp? Call ", h("a", { href: JTEL }, JPHONE), " and quote your order number."));
+    foot = h(F, null,
+      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => { close(); u.setAccount("track", { ref: placed.ref, phone: placed.phone }); } }, "Track this order"),
+      h("button", { type: "button", className: "jx-btn jx-btn-a jx-btn-lg", onClick: close }, "Continue shopping"));
+  } else if (step === 3 && placed) {
     body = h("div", { className: "jx-done" },
       h("span", { className: "jx-done-i" }, h(P, { "aria-hidden": true })),
       h("h3", null, "Thank you! Your order is placed"),
       h("p", { className: "jx-done-ref" }, "Order number ", h("b", null, placed.ref)),
-      h("p", null, "We've sent a confirmation SMS to ", h("b", null, placed.phone), " and will call you shortly to confirm availability, delivery cost and payment. You pay only after we confirm."),
+      h("p", null, "Our team has your order. We'll call you on ", h("b", null, placed.phone), " to confirm availability, delivery cost and payment. You pay only after we confirm."),
       placed.plan && h(JSchedule, { rows: placed.plan.schedule, note: "Your Lipa Mdogo Mdogo plan. We release the machine once it is fully paid." }),
-      placed.channel === "whatsapp" && h("p", { className: "jx-note" }, "WhatsApp didn't open? ", h("a", { href: placed.waUrl, target: "_blank", rel: "noopener noreferrer" }, "Send the order on WhatsApp"), "."),
-      h("p", { className: "jx-note" }, "Questions? Call ", h("a", { href: JTEL }, JPHONE), " and quote your order number."));
+      h("p", { className: "jx-note" }, "Follow your order any time in My account", placed.email ? h(F, null, " (", placed.email, ")") : null, ". Questions? Call ", h("a", { href: JTEL }, JPHONE), "."));
     foot = h(F, null,
-      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => { close(); u.setAccount("track", { ref: placed.ref, phone: placed.phone }); } }, "Track this order"),
+      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => { close(); u.setAccount("home"); } }, "View my orders"),
       h("button", { type: "button", className: "jx-btn jx-btn-a jx-btn-lg", onClick: close }, "Continue shopping"));
   } else if (items.length === 0 && step < 3) {
     body = h("div", { className: "jx-empty is-sm" }, h(Qe, { "aria-hidden": true }), h("h3", null, "Your cart is empty"), h("p", null, "Add products before checking out."));
@@ -456,7 +581,7 @@ function JCheckout() {
   } else if (step === 1) {
     body = h("form", { id: "jx-co-form", className: "jx-form", onSubmit: next, noValidate: true },
       h(JField, { label: "Full name *", error: err.name }, h("input", { value: f.name, onChange: set("name"), autoComplete: "name", placeholder: "e.g. Jane Wanjiku", "aria-invalid": !!err.name })),
-      h(JField, { label: "Phone number *", error: err.phone }, h("input", { type: "tel", inputMode: "tel", value: f.phone, onChange: set("phone"), autoComplete: "tel", placeholder: "0712 345 678", "aria-invalid": !!err.phone })),
+      h(JField, { label: "Phone number *", error: err.phone, hint: "We call this number to confirm your order." }, h("input", { type: "tel", inputMode: "tel", value: f.phone, onChange: set("phone"), autoComplete: "tel", placeholder: "0712 345 678", "aria-invalid": !!err.phone })),
       h("fieldset", { className: "jx-field is-full jx-radios" },
         h("legend", { className: "jx-field-l" }, "How do you want to receive your order?"),
         h("label", { className: "jx-radio" + (f.method === "deliver" ? " is-on" : "") }, h("input", { type: "radio", name: "method", value: "deliver", checked: f.method === "deliver", onChange: set("method") }), h(G, { "aria-hidden": true }), h("span", null, h("b", null, "Deliver to me"), h("small", null, "Delivery cost confirmed before you pay"))),
@@ -478,48 +603,67 @@ function JCheckout() {
             Array.from({ length: jlmmMax(pay.frequency) }, (_x, i) => i + 1).map((n) => h("option", { key: n, value: n }, n + " " + (pay.frequency === "weekly" ? "week" : "month") + (n > 1 ? "s" : "")))))),
         h(JSchedule, { rows: preview, compact: true }),
         h("p", { className: "jx-note" }, h(Se, { "aria-hidden": true }), JINST.terms)),
-      h(JField, { label: "Notes (optional)", full: true, hint: "e.g. preferred delivery day, landmark, questions" }, h("textarea", { value: f.notes, onChange: set("notes"), rows: 2 })));
+      h(JField, { label: "Notes (optional)", full: true, hint: "e.g. preferred delivery day, landmark, questions" }, h("textarea", { value: f.notes, onChange: set("notes"), rows: 2, maxLength: 500 })));
     foot = h(F, null,
       h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: close }, "Cancel"),
-      h("button", { type: "submit", form: "jx-co-form", className: "jx-btn jx-btn-p jx-btn-lg" }, "Review order", h(ue, { "aria-hidden": true })));
+      h("button", { type: "submit", form: "jx-co-form", className: "jx-btn jx-btn-p jx-btn-lg" }, "Continue", h(ue, { "aria-hidden": true })));
+  } else if (step === 2 && needAuth) {
+    body = h("div", { className: "jx-review" },
+      h("div", { className: "jx-info" }, h(Se, { "aria-hidden": true }), h("p", null, "To order on the website, sign in or create a free account with your email. You can then follow this order in ", h("b", null, "My account"), ". Your cart and details are kept.")),
+      problem && h("p", { className: "jx-co-err", role: "alert" }, problem),
+      h(JAuth, { name: f.name.trim(), labels: { in: "Sign in and place order", up: "Create account and place order" }, onDone: () => place("app", true) }));
+    foot = h(F, null,
+      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => { setNeedAuth(false); setProblem(""); } }, h(he, { "aria-hidden": true }), "Back"),
+      JHASWA && h("button", { type: "button", className: "jx-btn jx-btn-link jx-wa-alt", disabled: !!busy, onClick: () => place("whatsapp") }, h(Ie, { "aria-hidden": true }), busy === "whatsapp" ? "Opening WhatsApp…" : "Use WhatsApp instead (no account)"));
   } else if (step === 2 && !offline) {
     body = h("div", { className: "jx-review" },
       review,
       problem && h("p", { className: "jx-co-err", role: "alert" }, problem),
-      h("div", { className: "jx-info" }, h(Se, { "aria-hidden": true }), h("p", null, "Your order goes straight to our team", JHASWA ? " (choose WhatsApp to also chat with us about it)" : "", ". We'll call you on ", h("b", null, f.phone.trim()), " to confirm availability, delivery cost and payment. You pay only after we confirm.")));
-    foot = h(F, null,
-      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => setStep(1) }, h(he, { "aria-hidden": true }), "Edit details"),
-      h("span", { className: "jx-co-acts" },
-        JHASWA && h("button", { type: "button", className: "jx-btn jx-btn-wa jx-btn-lg", disabled: busy, onClick: () => place("whatsapp") }, h(Ie, { "aria-hidden": true }), "Order via WhatsApp"),
-        h("button", { type: "button", className: "jx-btn jx-btn-a jx-btn-lg", disabled: busy, onClick: () => place("app") }, busy ? "Placing order…" : "Place order")));
+      h("h3", { className: "jx-ways-h" }, "How would you like to send your order?"),
+      h("div", { className: "jx-ways" },
+        JHASWA && h("div", { className: "jx-way is-wa" },
+          h("div", { className: "jx-way-h" }, h(Ie, { "aria-hidden": true }), h("b", null, "Order on WhatsApp")),
+          h("span", { className: "jx-way-tag" }, "No account needed"),
+          h("p", null, "We save your order, then WhatsApp opens with everything filled in for ", h("b", null, JWAPHONE), ". Just press Send."),
+          h("button", { type: "button", className: "jx-btn jx-btn-wa jx-btn-lg jx-btn-full", disabled: !!busy, onClick: () => place("whatsapp") }, h(Ie, { "aria-hidden": true }), busy === "whatsapp" ? "Opening WhatsApp…" : "Continue to WhatsApp")),
+        h("div", { className: "jx-way" },
+          h("div", { className: "jx-way-h" }, h(V, { "aria-hidden": true }), h("b", null, "Order on the website")),
+          h("span", { className: "jx-way-tag" }, u.me ? "Signed in" : "Email account"),
+          u.me
+            ? h("p", null, "Signed in as ", h("b", null, u.me.email), ". Follow this order any time in My account.")
+            : h("p", null, "Sign in or create a free account with your email, then follow your order any time in My account."),
+          h("button", { type: "button", className: "jx-btn jx-btn-a jx-btn-lg jx-btn-full", disabled: !!busy, onClick: () => place("app") }, busy === "app" ? "Placing order…" : u.me ? "Place order" : "Sign in and place order"))),
+      h("p", { className: "jx-note" }, h(Se, { "aria-hidden": true }), h("span", null, "Either way, we call you on ", h("b", null, f.phone.trim()), " to confirm availability, delivery cost and payment. You pay only after we confirm.")));
+    foot = h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => { setStep(1); setProblem(""); } }, h(he, { "aria-hidden": true }), "Edit details");
   } else if (step === 2) {
     body = h("div", { className: "jx-review" },
       review,
-      h("p", { className: "jx-co-err", role: "alert" }, "We couldn't reach our ordering system. You can still order by ", JHASWA ? "WhatsApp or " : "", "phone:"),
-      h("div", { className: "jx-info" }, h(Se, { "aria-hidden": true }), (JHASWA ? h("p", null, "Tapping ", h("b", null, "Send order on WhatsApp"), " opens WhatsApp with your order filled in. Press send there. We'll confirm availability, delivery cost and payment details before you pay anything.") : h("p", null, "Call us on ", h("b", null, JPHONE), " to place this order and quote reference ", h("b", null, ref), ". We'll confirm availability, delivery cost and payment details before you pay anything."))));
+      h("p", { className: "jx-co-err", role: "alert" }, "We couldn't reach our ordering system. You can still send this order ", JHASWA ? "on WhatsApp or " : "", "by phone:"),
+      h("div", { className: "jx-info" }, h(Se, { "aria-hidden": true }), (JHASWA ? h("p", null, "Tapping ", h("b", null, "Send order on WhatsApp"), " opens WhatsApp with your order filled in for ", JWAPHONE, ". Press Send there. We'll confirm availability, delivery cost and payment before you pay anything.") : h("p", null, "Call us on ", h("b", null, JPHONE), " to place this order and quote reference ", h("b", null, ref), ". We'll confirm availability, delivery cost and payment before you pay anything."))));
     foot = h(F, null,
-      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => setStep(1) }, h(he, { "aria-hidden": true }), "Edit details"),
+      h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: () => { setOffline(false); setStep(1); } }, h(he, { "aria-hidden": true }), "Edit details"),
       JHASWA
-        ? h("a", { className: "jx-btn jx-btn-wa jx-btn-lg", href: jwa(msg()), target: "_blank", rel: "noopener noreferrer", onClick: () => setTimeout(() => setStep(3), 300) }, h(Ie, { "aria-hidden": true }), "Send order on WhatsApp")
+        ? h("a", { className: "jx-btn jx-btn-wa jx-btn-lg", href: jwa(msg()), target: "_blank", rel: "noopener noreferrer", onClick: () => setTimeout(() => setStep(4), 300) }, h(Ie, { "aria-hidden": true }), "Send order on WhatsApp")
         : h("span", { className: "jx-co-acts" },
             h("button", { type: "button", className: "jx-btn jx-btn-ol jx-btn-lg", onClick: copy }, "Copy order details"),
-            h("a", { className: "jx-btn jx-btn-p jx-btn-lg", href: JTEL, onClick: () => setTimeout(() => setStep(3), 300) }, h(z, { "aria-hidden": true }), "Call to place order")));
+            h("a", { className: "jx-btn jx-btn-p jx-btn-lg", href: JTEL, onClick: () => setTimeout(() => setStep(4), 300) }, h(z, { "aria-hidden": true }), "Call to place order")));
   } else {
     body = h("div", { className: "jx-done" },
       h("span", { className: "jx-done-i" }, h(P, { "aria-hidden": true })),
       h("h3", null, JHASWA ? "Almost done: send the message in WhatsApp" : "Almost done: call us to place your order"),
-      JHASWA ? h("p", null, "Your order ", h("b", null, ref), " is ready in WhatsApp. Once you press send, we'll reply to confirm availability, delivery and payment.") : h("p", null, "Call ", h("a", { href: JTEL }, JPHONE), " and quote order reference ", h("b", null, ref), ". We'll confirm availability, delivery and payment with you."),
+      JHASWA ? h("p", null, "Your order ", h("b", null, ref), " is ready in WhatsApp. Once you press Send, we'll reply to confirm availability, delivery and payment.") : h("p", null, "Call ", h("a", { href: JTEL }, JPHONE), " and quote order reference ", h("b", null, ref), ". We'll confirm availability, delivery and payment with you."),
       JHASWA ? h("p", { className: "jx-note" }, "WhatsApp didn't open? ", h("a", { href: jwa(msg()), target: "_blank", rel: "noopener noreferrer" }, "Open it again"), " or call ", h("a", { href: JTEL }, JPHONE), ".") : h("p", { className: "jx-note" }, "Need your order details during the call? ", h("button", { type: "button", className: "jx-linkbtn", onClick: copy }, "Copy them"), "."));
     foot = h(F, null,
       h("button", { type: "button", className: "jx-btn jx-btn-link", onClick: close }, "Keep my cart"),
-      h("button", { type: "button", className: "jx-btn jx-btn-a jx-btn-lg", onClick: () => { clear(); close(); } }, "I've sent it, clear cart"));
+      h("button", { type: "button", className: "jx-btn jx-btn-a jx-btn-lg", onClick: () => { clear(); close(); } }, JHASWA ? "I've sent it, clear cart" : "Done, clear cart"));
   }
+  const stepNo = Math.min(step, 3);
   return h("div", { className: "jx-overlay is-center", onClick: close },
     h("div", { className: "jx-modal jx-co", role: "dialog", "aria-modal": "true", "aria-label": "Checkout", onClick: (ev) => ev.stopPropagation() },
       h("div", { className: "jx-co-h" },
         h("h2", null, "Checkout"),
         h("button", { type: "button", className: "jx-x", "aria-label": "Close checkout", onClick: close }, h(S, null))),
-      h("ol", { className: "jx-co-steps" }, steps.map((t, i) => h("li", { key: t, className: step === i + 1 ? "is-on" : step > i + 1 ? "is-done" : "" }, h("span", null, step > i + 1 ? "✓" : i + 1), t))),
+      h("ol", { className: "jx-co-steps" }, steps.map((t, i) => h("li", { key: t, className: stepNo === i + 1 ? "is-on" : stepNo > i + 1 ? "is-done" : "" }, h("span", null, stepNo > i + 1 ? "✓" : i + 1), t))),
       h("div", { className: "jx-co-b" }, body),
       h("div", { className: "jx-co-f" }, foot)));
 }
@@ -545,7 +689,7 @@ function JCallback({ p }) {
   if (!JAPI) return null;
   if (done) return h("p", { className: "jx-cb-ok" }, h(P, { "aria-hidden": true }), "Thanks! We'll call you soon about this product.");
   if (!open)
-    return h("button", { type: "button", className: "jx-linkbtn jx-cb-open", onClick: () => { setOpen(true); if (u.me && u.me.phoneNumber && !phone) setPhone("0" + u.me.phoneNumber.replace(/^\+254/, "")); } }, h(z, { "aria-hidden": true }), "Request a call back about this product");
+    return h("button", { type: "button", className: "jx-linkbtn jx-cb-open", onClick: () => setOpen(true) }, h(z, { "aria-hidden": true }), "Request a call back about this product");
   const send = async (ev) => {
     ev.preventDefault();
     if (!jtoE164(phone)) return setError("Enter a valid Kenyan phone number, e.g. 0712 345 678.");
@@ -570,41 +714,24 @@ function JCallback({ p }) {
     error && h("p", { className: "jx-field-e", role: "alert" }, error));
 }
 
-/* ---------- Account: SMS-code sign in, my orders, track an order ---------- */
-function JOrderCard({ o, phone }) {
-  const [busy, setBusy] = l.useState(false);
-  const [msg, setMsg] = l.useState("");
-  const canPay = JMPESA && ["confirmed", "awaiting_payment"].includes(o.status) && (o.fulfilment === "pickup" || o.deliveryFeeKes !== null);
-  const pay = async () => {
-    setBusy(true);
-    try {
-      const r = await jpost("/api/orders/" + encodeURIComponent(o.ref) + "/pay", { phone });
-      setMsg((r.data && (r.data.message || r.data.error)) || "Please try again.");
-    } catch (_e) {
-      setMsg("Please try again or call us.");
-    } finally {
-      setBusy(false);
-    }
-  };
+/* ---------- Account: email sign-in, my orders, track an order ---------- */
+function JOrderCard({ o }) {
   return h("li", { className: "jx-ocard" },
     h("div", { className: "jx-ocard-h" }, h("b", null, o.ref), h("span", { className: "jx-ost is-" + o.status }, o.statusLabel)),
-    h("p", { className: "jx-ocard-d" }, new Date(o.createdAt).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }), " · ", o.items.map((i) => i.qty + "× " + i.name).join(", ")),
+    h("p", { className: "jx-ocard-d" }, new Date(o.createdAt).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }), " · ", o.channel === "whatsapp" ? "Ordered on WhatsApp" : "Ordered on the website", " · ", o.fulfilment === "pickup" ? "Pickup" : "Delivery"),
+    h("p", { className: "jx-ocard-d" }, o.items.map((i) => i.qty + "× " + i.name).join(", ")),
     h("div", { className: "jx-rev-row" }, h("span", null, "Total"), h("b", null, g(o.totalKes), o.fulfilment === "delivery" && o.deliveryFeeKes === null ? " + delivery" : "")),
     o.plan && h("div", { className: "jx-plan-prog" },
       h("div", { className: "jx-rev-row" }, h("span", null, "Lipa Mdogo Mdogo"), h("b", null, g(o.plan.paidKes), " paid of ", g(o.totalKes))),
       h("div", { className: "jx-prog", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": o.totalKes, "aria-valuenow": o.plan.paidKes }, h("span", { style: { width: Math.min(100, (o.plan.paidKes / Math.max(1, o.totalKes)) * 100) + "%" } })),
       o.plan.next && h("p", { className: "jx-note" }, "Next payment: ", h("b", null, g(o.plan.next.amountKes)), " by ", jday(o.plan.next.dueDate), ". Call ", h("a", { href: JTEL }, JPHONE), " for payment details.")),
-    canPay && h("button", { type: "button", className: "jx-btn jx-btn-wa", disabled: busy, onClick: pay }, busy ? "Sending prompt…" : "Pay " + g(o.totalKes) + " with M-Pesa"),
-    msg && h("p", { className: "jx-note" }, msg));
+    o.status === "new" && h("p", { className: "jx-note" }, "We'll call you to confirm availability, delivery cost and payment."));
 }
 
 function JAccount() {
   const u = jui();
   const view = u.account;
-  const [tab, setTab] = l.useState("signin");
-  const [phone, setPhone] = l.useState("");
-  const [code, setCode] = l.useState("");
-  const [sent, setSent] = l.useState(false);
+  const [tab, setTab] = l.useState("account");
   const [busy, setBusy] = l.useState(false);
   const [error, setError] = l.useState("");
   const [orders, setOrders] = l.useState(null);
@@ -618,7 +745,7 @@ function JAccount() {
     if (view === "track") {
       setTab("track");
       if (u.accountArgs) { setTref(u.accountArgs.ref || ""); setTphone(u.accountArgs.phone || ""); }
-    } else setTab("signin");
+    } else setTab("account");
   }, [view]);
   l.useEffect(() => {
     if (!view || !u.me) return;
@@ -632,26 +759,9 @@ function JAccount() {
     setError("");
     try { await fn(); } catch (_e) { setError("Something went wrong. Please try again or call " + JPHONE + "."); } finally { setBusy(false); }
   };
-  const sendCode = (ev) => {
-    ev.preventDefault();
-    const e164 = jtoE164(phone);
-    if (!e164) return setError("Enter a valid Kenyan phone number, e.g. 0712 345 678.");
-    run(async () => {
-      const r = await jpost("/api/auth/phone-number/send-otp", { phoneNumber: e164 });
-      if (r.ok) { setSent(true); setCode(""); }
-      else setError((r.data && r.data.message) || "We couldn't send a code. Please try again.");
-    });
-  };
-  const verify = (ev) => {
-    ev.preventDefault();
-    run(async () => {
-      const r = await jpost("/api/auth/phone-number/verify", { phoneNumber: jtoE164(phone), code: code.trim() });
-      if (r.ok) { setSent(false); await u.refreshMe(); }
-      else setError("That code is not correct or has expired. Request a new one.");
-    });
-  };
   const track = (ev) => {
     ev.preventDefault();
+    if (!tref.trim() || !jphoneOk(tphone)) return setError("Enter your order number and the phone number you ordered with.");
     run(async () => {
       const r = await fetch("/api/orders/lookup?ref=" + encodeURIComponent(tref.trim()) + "&phone=" + encodeURIComponent(tphone.trim()), { credentials: "same-origin" });
       const d = await r.json().catch(() => null);
@@ -659,40 +769,34 @@ function JAccount() {
       else { setFound(null); setError((d && d.error) || "No order found."); }
     });
   };
+  const trackForm = h(F, null,
+    h("form", { className: "jx-form jx-acc-f", onSubmit: track, noValidate: true },
+      h("p", { className: "jx-note is-full" }, "No account? Use the order number you received and the phone number you ordered with."),
+      h(JField, { label: "Order number" }, h("input", { value: tref, onChange: (ev) => setTref(ev.target.value.toUpperCase()), placeholder: "JUH-261202-AB12", autoCapitalize: "characters", spellCheck: false })),
+      h(JField, { label: "Phone used for the order" }, h("input", { type: "tel", inputMode: "tel", value: tphone, onChange: (ev) => setTphone(ev.target.value), placeholder: "0712 345 678" })),
+      h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy }, busy ? "Looking up…" : "Track order")),
+    found && h("ul", { className: "jx-olist" }, h(JOrderCard, { o: found })));
   let body;
   if (!JAPI) {
     body = h("div", { className: "jx-empty is-sm" }, h(xs, { "aria-hidden": true }), h("h3", null, "Accounts are not available right now"), h("p", null, "To check an order, call us on ", h("a", { href: JTEL }, JPHONE), "."));
   } else if (u.me) {
     const me = u.me;
     body = h(F, null,
-      h("div", { className: "jx-acc-me" }, h("span", null, "Signed in as ", h("b", null, me.phoneNumber || me.email)),
-        h("button", { type: "button", className: "jx-linkbtn", onClick: () => run(async () => { await jpost("/api/auth/sign-out", {}); u.setMe(null); }) }, "Sign out")),
+      h("div", { className: "jx-acc-me" }, h("span", null, "Signed in as ", h("b", null, me.name), h("br", null), h("small", null, me.email)),
+        h("button", { type: "button", className: "jx-linkbtn", disabled: busy, onClick: () => run(async () => { await jpost("/api/auth/sign-out", {}); u.setMe(null); setOrders(null); }) }, "Sign out")),
       h("h3", { className: "jx-acc-h" }, "My orders"),
       orders === null ? h("p", { className: "jx-note" }, "Loading your orders…") :
-      orders.length === 0 ? h("p", { className: "jx-note" }, "No orders yet. Orders you place with ", me.phoneNumber || "this phone", " appear here.") :
-      h("ul", { className: "jx-olist" }, orders.map((o) => h(JOrderCard, { key: o.ref, o, phone: me.phoneNumber }))));
+      orders.length === 0 ? h("p", { className: "jx-note" }, "No orders yet. Orders you place while signed in appear here.") :
+      h("ul", { className: "jx-olist" }, orders.map((o) => h(JOrderCard, { key: o.ref, o }))),
+      h("details", { className: "jx-acc-more" }, h("summary", null, "Track an order placed without signing in"), trackForm));
   } else {
     body = h(F, null,
       h("div", { className: "jx-tabs", role: "tablist" },
-        h("button", { type: "button", role: "tab", "aria-selected": tab === "signin", className: tab === "signin" ? "is-on" : "", onClick: () => { setTab("signin"); setError(""); } }, "Sign in"),
+        h("button", { type: "button", role: "tab", "aria-selected": tab === "account", className: tab === "account" ? "is-on" : "", onClick: () => { setTab("account"); setError(""); } }, "My account"),
         h("button", { type: "button", role: "tab", "aria-selected": tab === "track", className: tab === "track" ? "is-on" : "", onClick: () => { setTab("track"); setError(""); } }, "Track an order")),
-      tab === "signin"
-        ? (!sent
-            ? h("form", { className: "jx-form jx-acc-f", onSubmit: sendCode, noValidate: true },
-                h("p", { className: "jx-note is-full" }, "Sign in with your phone number to see your orders and keep your saved items. We'll send you a 6-digit code by SMS."),
-                h(JField, { label: "Phone number", full: true }, h("input", { type: "tel", inputMode: "tel", autoComplete: "tel", value: phone, onChange: (ev) => setPhone(ev.target.value), placeholder: "0712 345 678" })),
-                h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy }, busy ? "Sending code…" : "Send me a code"))
-            : h("form", { className: "jx-form jx-acc-f", onSubmit: verify, noValidate: true },
-                h("p", { className: "jx-note is-full" }, "Enter the 6-digit code we sent to ", h("b", null, phone), "."),
-                h(JField, { label: "Code", full: true }, h("input", { inputMode: "numeric", autoComplete: "one-time-code", maxLength: 6, value: code, onChange: (ev) => setCode(ev.target.value.replace(/\D/g, "")), placeholder: "123456", autoFocus: true })),
-                h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy || code.length !== 6 }, busy ? "Checking…" : "Sign in"),
-                h("button", { type: "button", className: "jx-linkbtn is-full", onClick: () => setSent(false) }, "Use a different number or resend the code")))
-        : h(F, null,
-            h("form", { className: "jx-form jx-acc-f", onSubmit: track, noValidate: true },
-              h(JField, { label: "Order number" }, h("input", { value: tref, onChange: (ev) => setTref(ev.target.value.toUpperCase()), placeholder: "JUH-261202-AB12" })),
-              h(JField, { label: "Phone used for the order" }, h("input", { type: "tel", inputMode: "tel", value: tphone, onChange: (ev) => setTphone(ev.target.value), placeholder: "0712 345 678" })),
-              h("button", { className: "jx-btn jx-btn-p jx-btn-lg is-full", disabled: busy }, busy ? "Looking up…" : "Track order")),
-            found && h("ul", { className: "jx-olist" }, h(JOrderCard, { o: found, phone: tphone }))));
+      tab === "account"
+        ? h(JAuth, { intro: "Sign in to see your orders, or create a free account with your email to order on the website." })
+        : trackForm);
   }
   return h("div", { className: "jx-overlay is-center", onClick: close },
     h("div", { className: "jx-modal jx-acc", role: "dialog", "aria-modal": "true", "aria-label": "Account", onClick: (ev) => ev.stopPropagation() },
@@ -731,7 +835,6 @@ function JProvider({ children }) {
   const [me, setMe] = l.useState(null);
   const [account, setAccountS] = l.useState(null);
   const [accountArgs, setAccountArgs] = l.useState(null);
-  const synced = l.useRef(false);
   const setCat = (c, keepQuery) => { setCatS(c); if (!keepQuery) setQ(""); };
   const search = (s) => { setQ(s); setCatS("All"); if (s) setTimeout(() => jgo("shop"), 0); };
   const setAccount = (v, args) => { setAccountArgs(args || null); setAccountS(v); };
@@ -749,11 +852,15 @@ function JProvider({ children }) {
       } else if (window.__JUHUDI_TITLE) document.title = window.__JUHUDI_TITLE;
     } catch (_e) { /* ignore */ }
   };
+  /** Reloads the signed-in customer (or null) and returns it. */
   const refreshMe = async () => {
     try {
       const r = await fetch("/api/me", { credentials: "same-origin" });
-      if (r.ok) setMe((await r.json()).user || null);
-    } catch (_e) { /* offline */ }
+      if (!r.ok) return null;
+      const user = (await r.json()).user || null;
+      setMe(user);
+      return user;
+    } catch (_e) { return null; /* offline */ }
   };
   // Live catalogue + settings from the server; the embedded copy stays if the server is unreachable.
   l.useEffect(() => {
@@ -775,26 +882,6 @@ function JProvider({ children }) {
     refreshMe();
     return () => { live = false; };
   }, []);
-  // Saved items follow a signed-in customer across devices.
-  l.useEffect(() => {
-    if (!me) { synced.current = false; return; }
-    (async () => {
-      try {
-        const r = await fetch("/api/me/wishlist", { credentials: "same-origin" });
-        if (!r.ok) return;
-        const remote = await r.json();
-        const merged = [...new Set([...store.state.wishlist, ...remote])];
-        if (store.setWish && merged.length !== store.state.wishlist.length) store.setWish(merged);
-        synced.current = true;
-        await jpost("/api/me/wishlist", merged, "PUT");
-      } catch (_e) { /* ignore */ }
-    })();
-  }, [me && me.id]);
-  l.useEffect(() => {
-    if (!me || !synced.current) return;
-    const t = setTimeout(() => { jpost("/api/me/wishlist", store.state.wishlist, "PUT").catch(() => {}); }, 600);
-    return () => clearTimeout(t);
-  }, [store.state.wishlist, me && me.id]);
   const anyOpen = !!(quick || wishOpen || account || store.cartOpen || store.checkoutOpen);
   l.useEffect(() => {
     const k = (ev) => {

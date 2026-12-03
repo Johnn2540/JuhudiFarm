@@ -60,8 +60,9 @@ export const defaultSettings: { [K in SettingKey]: SettingValue<K> } = {
   contact: {
     callPhoneDisplay: "0787 769 729",
     callPhoneE164: "+254787769729",
-    whatsappDisplay: null,
-    whatsappE164: null,
+    // The same number takes calls and WhatsApp messages (orders "via WhatsApp" are sent here).
+    whatsappDisplay: "0787 769 729",
+    whatsappE164: "+254787769729",
     email: null,
   },
   location: {

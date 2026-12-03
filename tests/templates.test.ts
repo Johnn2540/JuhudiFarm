@@ -31,7 +31,7 @@ const plan = {
   balanceKes: 45500,
 };
 const items = [{ name: "E2E Solar Pump", qty: 1, unitPriceKes: 45500, lineTotalKes: 45500 }];
-const base = { business: "Juhudi Farm", order, items, plan, callPhone: "0787 769 729", adminUrl: "https://x/admin/orders/1" };
+const base = { business: "Juhudi Farm", location: { area: "Mlolongo", city: "Nairobi" }, email: "jane@example.test", order, items, plan, callPhone: "0787 769 729", adminUrl: "https://x/admin/orders/1" };
 
 test("every template compiles and renders", () => {
   const names = templateNames();
@@ -45,10 +45,17 @@ test("every template compiles and renders", () => {
 test("WhatsApp order text lists items, plan and customer", () => {
   const wa = render("whatsapp/order", base);
   assert.match(wa, /Order ref: JUH-261202-AB12/);
-  assert.match(wa, /1\. E2E Solar Pump × 1 = KSh 45,500/);
+  assert.match(wa, /1\. E2E Solar Pump\n {4}1 × KSh 45,500 = KSh 45,500/);
   assert.match(wa, /Deposit: KSh 18,200 by 2 Dec 2026/);
   assert.match(wa, /Delivery to: Mlolongo, Machakos County/);
   assert.match(wa, /Phone: 0712 345 678/);
+  assert.match(wa, /Email: jane@example\.test/);
+  assert.match(wa, /Notes: Call before delivery/);
+  assert.ok(!/\n{3,}/.test(wa), "no double blank lines");
+  const pickup = render("whatsapp/order", { ...base, plan: null, email: null, order: { ...order, fulfilment: "pickup", paymentPlan: "full", notes: null } });
+  assert.match(pickup, /Collection: pickup at your Mlolongo showroom/);
+  assert.match(pickup, /Payment: in full/);
+  assert.ok(!pickup.includes("Email:") && !pickup.includes("Notes:"));
 });
 
 test("invoice escapes HTML and shows the balance", () => {

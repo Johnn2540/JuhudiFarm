@@ -84,16 +84,25 @@ export function createApp(deps: Deps) {
     return c.json(p);
   });
 
+  /**
+   * Two ways to order:
+   *  - "app": placed on the website by a signed-in customer (email + password account);
+   *  - "whatsapp": no account needed; the order is saved first, then the customer sends it to us on WhatsApp.
+   */
   app.post("/api/orders", rateLimit({ windowMs: 10 * 60_000, max: 8, key: "orders" }), async (c) => {
     const input = PlaceOrderInput.parse(await c.req.json());
     const user = c.get("user");
     const s = await getSettings(db);
-    const { order, lines } = await placeOrder(db, input, user?.role === "customer" ? user.id : null, s.installments);
+    if (input.channel === "app" && !user) throw new HttpError(401, "Please sign in or create an account to place your order on the website.");
+    if (input.channel === "whatsapp" && !s.contact.whatsappE164) throw new HttpError(409, "WhatsApp ordering is not available right now. Please place your order on the website.");
+    const { order, lines } = await placeOrder(db, input, user?.id ?? null, s.installments);
     const inst = order.paymentPlan === "installments" ? await db.select().from(schema.orderInstallments).where(eq(schema.orderInstallments.orderId, order.id)) : [];
     const plan = inst.length ? summarise(inst) : null;
     // The order is now in Admin → Orders (staff see a "new orders" badge). Wording lives in templates/.
     const t = {
       business: s.business.name,
+      location: s.location,
+      email: user?.email ?? null,
       order,
       items: lines.map((l) => ({ name: l.productName, qty: l.qty, unitPriceKes: l.unitPriceKes, lineTotalKes: l.lineTotalKes })),
       plan,
@@ -108,10 +117,31 @@ export function createApp(deps: Deps) {
         plan,
         items: t.items.map(({ name, qty, lineTotalKes }) => ({ name, qty, lineTotalKes })),
         /** Ready-made order text for "Order via WhatsApp" (templates/whatsapp/order.hbs). */
-        whatsappText: render("whatsapp/order", t),
+        whatsappText: input.channel === "whatsapp" ? render("whatsapp/order", t) : undefined,
+        /** The shop's WhatsApp number (digits only, for https://wa.me/<number>). */
+        whatsappTo: input.channel === "whatsapp" ? s.contact.whatsappE164!.replace(/^\+/, "") : undefined,
       },
       201,
     );
+  });
+
+  /* --------------------------------------------------------- my account */
+  app.get("/api/me", (c) => {
+    const u = c.get("user");
+    return c.json({ user: u ? { id: u.id, name: u.name, email: u.email, role: u.role } : null });
+  });
+
+  /** The signed-in customer's own orders, newest first. */
+  app.get("/api/me/orders", async (c) => {
+    const u = c.get("user");
+    if (!u) throw new HttpError(401, "Please sign in");
+    const rows = await db.query.orders.findMany({
+      where: eq(schema.orders.userId, u.id),
+      orderBy: (o, { desc }) => [desc(o.createdAt)],
+      limit: 50,
+      with: { items: true, installments: true },
+    });
+    return c.json(rows.map(publicOrder));
   });
 
   /** Order tracking without an account: reference + the phone number used to order. */
@@ -219,6 +249,7 @@ function publicOrder(o: OrderWithItems) {
     ref: o.ref,
     status: o.status,
     statusLabel: STATUS_LABEL[o.status],
+    channel: o.source === "whatsapp" ? "whatsapp" : "app",
     createdAt: o.createdAt,
     fulfilment: o.fulfilment,
     subtotalKes: o.subtotalKes,

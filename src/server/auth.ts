@@ -28,7 +28,9 @@ export function createAuth(db: AnyDb, cfg: Config) {
       provider: "pg",
       schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
     }),
-    emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 10 },
+    // Customers create their own account (always role "customer": role is not an input field).
+    // Staff and admins are created by an admin with a longer password (see createStaffUser).
+    emailAndPassword: { enabled: true, disableSignUp: false, minPasswordLength: 8, maxPasswordLength: 128, autoSignIn: true },
     user: {
       additionalFields: {
         role: { type: "string", input: false, defaultValue: "customer" },
@@ -38,8 +40,19 @@ export function createAuth(db: AnyDb, cfg: Config) {
       },
     },
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
-    rateLimit: { enabled: cfg.NODE_ENV === "production", window: 60, max: 30 },
-    advanced: { useSecureCookies: cfg.BASE_URL.startsWith("https://") },
+    rateLimit: {
+      enabled: cfg.NODE_ENV === "production",
+      window: 60,
+      max: 30,
+      // Slow down password guessing and mass account creation (per visitor IP).
+      customRules: { "/sign-in/email": { window: 60, max: 8 }, "/sign-up/email": { window: 600, max: 5 } },
+    },
+    advanced: {
+      useSecureCookies: cfg.BASE_URL.startsWith("https://"),
+      // Vercel puts the visitor's real IP in x-forwarded-for (and overwrites any value the browser sent),
+      // so login limits apply per visitor instead of one shared bucket for everyone.
+      ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"] },
+    },
     databaseHooks: {
       session: {
         create: {

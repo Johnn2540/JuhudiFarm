@@ -173,3 +173,7 @@ input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; accent-color:
 .pill.p-overdue { background: #fdecec; color: var(--err); }
 .err-text { color: var(--err); }
 .integ .neutral { background: #eef0f6; color: #3d4250; }
+.tag.web { background: #e8eefc; color: #2a4fa8; }
+.btn.wa { background: #1fa855; border-color: #1fa855; color: #fff; }
+.btn.wa:hover { filter: brightness(1.1); color: #fff; }
+.contact-acts { margin-top: 14px; }

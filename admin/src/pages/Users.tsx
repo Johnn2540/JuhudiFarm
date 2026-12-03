@@ -3,7 +3,7 @@ import { api, when, type Me, type Paged, type Role } from "../api";
 import { useRouter } from "../router";
 import { Field, Loading, PageHead, Pager, useAction, useLoad } from "../ui";
 
-type U = { id: string; name: string; email: string; phoneNumber: string | null; role: Role; banned: boolean; createdAt: string; orders: number };
+type U = { id: string; name: string; email: string; role: Role; banned: boolean; createdAt: string; orders: number };
 
 export function Users({ me }: { me: Me }) {
   const { query, go } = useRouter();
@@ -19,7 +19,7 @@ export function Users({ me }: { me: Me }) {
   const [nu, setNu] = useState({ name: "", email: "", password: "", role: "staff" as "staff" | "admin" });
   return (
     <>
-      <PageHead title="Users" sub="Staff can manage orders and products. Admins can also manage users and site settings." />
+      <PageHead title="Users" sub="Team: staff manage orders and products; admins also manage users and site settings. Customers: people who created an account on the website to order. If a customer forgets their password, use Reset password and tell them the new one." />
       <div className="toolbar"><div className="chips">
         {[["staff_admin", "Team"], ["customer", "Customers"]].map(([v, l]) => <button key={v} className={`chip${role === v ? " on" : ""}`} onClick={() => go(`/users?role=${v}`)}>{l}</button>)}
       </div></div>
@@ -31,7 +31,7 @@ export function Users({ me }: { me: Me }) {
               {data.rows.map((u) => (
                 <tr key={u.id} className={u.banned ? "dim" : ""}>
                   <td><b>{u.name}</b>{u.id === me.id && <span className="tag">You</span>}{u.banned && <span className="tag gray">Blocked</span>}<div className="muted small">since {when(u.createdAt)}</div></td>
-                  <td className="small">{u.role === "customer" ? u.phoneNumber : u.email}</td>
+                  <td className="small">{u.email}</td>
                   <td>
                     <select value={u.role} disabled={busy || u.id === me.id} onChange={async (e) => { if (confirm(`Change ${u.name}'s role to ${e.target.value}?`) && (await run(() => api.patch(`/api/admin/users/${u.id}`, { role: e.target.value }), "Role changed"))) reload(); }}>
                       <option value="customer">Customer</option><option value="staff">Staff</option><option value="admin">Admin</option>
@@ -40,7 +40,7 @@ export function Users({ me }: { me: Me }) {
                   <td className="num">{u.orders}</td>
                   <td className="row-actions">
                     {u.id !== me.id && <button className="btn small" disabled={busy} onClick={async () => { if (confirm(`${u.banned ? "Unblock" : "Block"} ${u.name}?`) && (await run(() => api.patch(`/api/admin/users/${u.id}`, { banned: !u.banned }), u.banned ? "Unblocked" : "Blocked and signed out"))) reload(); }}>{u.banned ? "Unblock" : "Block"}</button>}
-                    {u.role !== "customer" && <button className="btn small" disabled={busy} onClick={async () => { const p = prompt(`New password for ${u.name} (at least 10 characters):`); if (p) await run(() => api.post(`/api/admin/users/${u.id}/password`, { password: p }), "Password changed; they have been signed out"); }}>Reset password</button>}
+                    {u.id !== me.id && <button className="btn small" disabled={busy} onClick={async () => { const p = prompt(`New password for ${u.name} (${u.email}), at least 10 characters. Share it with them privately; they can sign in with it straight away.`); if (p) await run(() => api.post(`/api/admin/users/${u.id}/password`, { password: p }), "Password changed; they have been signed out"); }}>Reset password</button>}
                   </td>
                 </tr>
               ))}

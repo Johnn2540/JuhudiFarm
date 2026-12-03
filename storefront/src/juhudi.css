@@ -540,3 +540,32 @@ body.jx-has-bar{padding-bottom:72px}
 .jx-qv-specs{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:0;padding:8px 10px;background:var(--jx-bg);border-radius:8px}
 .jx-qv-specs dt{color:var(--jx-ink2)}
 .jx-qv-specs dd{margin:0;font-weight:500}
+
+/* ---------- Checkout: two ways to order ---------- */
+.jx-ways-h{font-size:16px;font-weight:700;margin:18px 0 0;color:var(--jx-ink)}
+.jx-ways{display:grid;gap:10px;margin:10px 0 12px}
+@media(min-width:560px){.jx-ways{grid-template-columns:1fr 1fr}}
+.jx-way{display:flex;flex-direction:column;gap:8px;border:2px solid var(--jx-line);border-radius:10px;padding:14px;background:#fff}
+.jx-way.is-wa{border-color:color-mix(in oklab,var(--jx-wa) 45%,transparent);background:color-mix(in oklab,var(--jx-wa) 5%,#fff)}
+.jx-way-h{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--jx-ink)}
+.jx-way-h svg{width:20px;height:20px;flex:none;color:var(--jx-p)}
+.jx-way.is-wa .jx-way-h svg{color:var(--jx-wa)}
+.jx-way-tag{align-self:flex-start;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:10px;background:var(--jx-bg);color:var(--jx-ink2)}
+.jx-way.is-wa .jx-way-tag{background:color-mix(in oklab,var(--jx-wa) 14%,#fff);color:var(--jx-wa)}
+.jx-way p{flex:1;font-size:13px;line-height:1.45;color:var(--jx-ink2)}
+.jx-way .jx-btn{margin-top:4px}
+.jx-done>.jx-btn-wa{margin:4px auto 14px}
+/* ---------- Email sign-in ---------- */
+.jx-auth{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.jx-auth .jx-tabs{margin-bottom:0}
+.jx-auth-i{margin:0}
+.jx-pw{position:relative;display:block}
+.jx-pw input{padding-right:68px}
+.jx-pw-t{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:36px;padding:0 10px;border-radius:6px;font-size:13px;font-weight:500;color:var(--jx-p)}
+.jx-pw-t:hover{background:var(--jx-bg)}
+.jx-acc-me small{color:var(--jx-ink2);font-size:13px}
+.jx-acc-more{margin-top:16px;border-top:1px solid var(--jx-line);padding-top:12px}
+.jx-acc-more summary{cursor:pointer;font-size:14px;font-weight:500;color:var(--jx-p)}
+.jx-acc-more[open] summary{margin-bottom:10px}
+.jx-co-f .jx-wa-alt{color:var(--jx-wa)!important;font-weight:500}
+.jx-co-f .jx-wa-alt svg{width:18px;height:18px}

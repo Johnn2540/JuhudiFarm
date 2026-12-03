@@ -8,10 +8,10 @@ function h(t, p, ...c) {
 const F = e.Fragment;
 // Contact details, location, homepage text and the catalogue. The values below are the built-in
 // defaults (used for the first paint and if the server is unreachable); japply() replaces them with
-// what the admin saved, as soon as /api/catalog answers. While JWA is empty, WhatsApp is hidden.
-let JWA = "";
-let JWAPHONE = "";
-let JHASWA = false;
+// what the admin saved, as soon as /api/catalog answers. If the admin clears the WhatsApp number, WhatsApp is hidden.
+let JWA = "254787769729";
+let JWAPHONE = "0787 769 729";
+let JHASWA = true;
 let JPHONE = "0787 769 729";
 let JTEL = "tel:+254787769729";
 let JADDR1 = "Mlolongo";

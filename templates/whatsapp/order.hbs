@@ -1,21 +1,35 @@
-Hello {{business}}, I would like to place an order.
-Order ref: {{order.ref}}
+Hello {{business}}, I would like to place this order.
+
+*Order ref: {{order.ref}}*
 
 {{#each items}}
-{{inc @index}}. {{name}} × {{qty}} = {{kes lineTotalKes}}
+{{inc @index}}. {{name}}
+    {{qty}} × {{kes unitPriceKes}} = {{kes lineTotalKes}}
 {{/each}}
 
-Subtotal: {{kes order.subtotalKes}}
+*Subtotal: {{kes order.subtotalKes}}*
+{{#if (eq order.fulfilment "pickup")}}
+Collection: pickup at your {{location.area}} showroom
+{{else}}
+Delivery to: {{order.town}}, {{order.county}} County (please confirm the delivery cost)
+{{/if}}
 {{#if plan}}
 Payment: Lipa Mdogo Mdogo, {{order.planDepositPercent}}% deposit then {{order.planCount}} {{order.planFrequency}} {{plural order.planCount "payment" "payments"}}
 {{#each plan.schedule}}
-  {{#if (eq seq 0)}}Deposit{{else}}Payment {{seq}}{{/if}}: {{kes amountKes}} by {{date dueDate}}
+  • {{#if (eq seq 0)}}Deposit{{else}}Payment {{seq}}{{/if}}: {{kes amountKes}} by {{date dueDate}}
 {{/each}}
 {{else}}
-Payment: in full
+Payment: in full, once you confirm the order
 {{/if}}
-{{#if (eq order.fulfilment "pickup")}}Pickup: showroom{{else}}Delivery to: {{order.town}}, {{order.county}} County (please confirm delivery cost){{/if}}
 
+*My details*
 Name: {{order.customerName}}
 Phone: {{phone order.customerPhone}}
-{{#if order.notes}}Notes: {{order.notes}}{{/if}}
+{{#if email}}
+Email: {{email}}
+{{/if}}
+{{#if order.notes}}
+Notes: {{order.notes}}
+{{/if}}
+
+Please confirm availability and the next steps. Thank you.

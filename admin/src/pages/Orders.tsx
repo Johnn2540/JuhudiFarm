@@ -1,26 +1,32 @@
 import { useState } from "react";
-import { api, day, kes, STATUS_LABEL, when, type Order, type OrderDetail, type OrderStatus, type Paged } from "../api";
+import { api, day, displayPhone, kes, STATUS_LABEL, waLink, when, type Order, type OrderDetail, type OrderStatus, type Paged } from "../api";
 import { Link, useRouter } from "../router";
 import { Field, Loading, PageHead, Pager, StatusBadge, useAction, useLoad } from "../ui";
 
 const FILTERS: (OrderStatus | "")[] = ["", "new", "confirmed", "awaiting_payment", "paid", "dispatched", "ready_for_pickup", "completed", "cancelled"];
 
+function ChannelTag({ source }: { source: string }) {
+  return source === "whatsapp" ? <span className="tag wa">WhatsApp</span> : <span className="tag web">{source === "web" ? "Website" : source}</span>;
+}
+
 export function Orders() {
   const { query, go } = useRouter();
   const status = query.get("status") ?? "";
+  const source = query.get("source") ?? "";
   const [q, setQ] = useState(query.get("q") ?? "");
   const page = Number(query.get("page") ?? 1);
   const params = (p: Record<string, string | number>) => {
-    const u = new URLSearchParams({ status, q: query.get("q") ?? "", page: "1", ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, String(v)])) });
+    const u = new URLSearchParams({ status, source, q: query.get("q") ?? "", page: "1", ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, String(v)])) });
     for (const [k, v] of [...u]) if (!v || (k === "page" && v === "1")) u.delete(k);
     return u.toString();
   };
-  const { data, error } = useLoad(() => api.get<Paged<Order>>(`/api/admin/orders?${params({ page })}&pageSize=25`), [status, query.get("q"), page]);
+  const { data, error } = useLoad(() => api.get<Paged<Order>>(`/api/admin/orders?${params({ page })}&pageSize=25`), [status, source, query.get("q"), page]);
   return (
     <>
-      <PageHead title="Orders" sub="Orders placed on the website. Click an order to confirm, set delivery and record payment." />
+      <PageHead title="Orders" sub="Website orders (customer signed in with email) and WhatsApp orders (customer sent the order to your WhatsApp). Open an order to confirm it, set delivery and record payments." />
       <div className="toolbar">
         <div className="chips">{FILTERS.map((f) => <button key={f || "all"} className={`chip${status === f ? " on" : ""}`} onClick={() => go(`/orders?${params({ status: f })}`)}>{f ? STATUS_LABEL[f] : "All"}</button>)}</div>
+        <div className="chips">{[["", "All channels"], ["web", "Website"], ["whatsapp", "WhatsApp"]].map(([v, l]) => <button key={v || "any"} className={`chip${source === v ? " on" : ""}`} onClick={() => go(`/orders?${params({ source: v! })}`)}>{l}</button>)}</div>
         <form onSubmit={(e) => { e.preventDefault(); go(`/orders?${params({ q })}`); }} className="search">
           <input placeholder="Search ref, name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
           <button className="btn">Search</button>
@@ -29,12 +35,13 @@ export function Orders() {
       {!data ? <Loading error={error} /> : data.rows.length === 0 ? <div className="state">No orders found.</div> : (
         <div className="card flush">
           <table className="table">
-            <thead><tr><th>Order</th><th>Customer</th><th>Fulfilment</th><th>Status</th><th className="num">Total</th></tr></thead>
+            <thead><tr><th>Order</th><th>Customer</th><th>Channel</th><th>Fulfilment</th><th>Status</th><th className="num">Total</th></tr></thead>
             <tbody>
               {data.rows.map((o) => (
                 <tr key={o.id}>
-                  <td><Link to={`/orders/${o.id}`}><b>{o.ref}</b></Link><div className="muted small">{when(o.createdAt)}{o.source === "whatsapp" && <span className="tag wa">WhatsApp</span>}{o.paymentPlan === "installments" && <span className="tag lmm">Lipa Mdogo Mdogo</span>}</div></td>
-                  <td>{o.customerName}<div className="muted small"><a href={`tel:${o.customerPhone}`}>{o.customerPhone}</a></div></td>
+                  <td><Link to={`/orders/${o.id}`}><b>{o.ref}</b></Link><div className="muted small">{when(o.createdAt)}{o.paymentPlan === "installments" && <span className="tag lmm">Lipa Mdogo Mdogo</span>}</div></td>
+                  <td>{o.customerName}<div className="muted small"><a href={`tel:${o.customerPhone}`}>{displayPhone(o.customerPhone)}</a>{o.customerEmail && <> · {o.customerEmail}</>}</div></td>
+                  <td><ChannelTag source={o.source} /></td>
                   <td>{o.fulfilment === "pickup" ? "Pickup" : `${o.town}, ${o.county}`}</td>
                   <td><StatusBadge status={o.status} /></td>
                   <td className="num">{kes(o.totalKes)}{o.fulfilment === "delivery" && o.deliveryFeeKes === null && <div className="muted small">+ delivery</div>}</td>
@@ -53,7 +60,6 @@ export function OrderPage({ id }: { id: string }) {
   const { data: o, error, reload } = useLoad(() => api.get<OrderDetail>(`/api/admin/orders/${id}`), [id]);
   const { busy, run } = useAction();
   const [note, setNote] = useState("");
-  const [notify, setNotify] = useState(true);
   const [fee, setFee] = useState("");
   const [pay, setPay] = useState({ method: "mpesa", amount: "", reference: "" });
   if (!o) return <Loading error={error} />;
@@ -61,7 +67,7 @@ export function OrderPage({ id }: { id: string }) {
   const canEditFee = ["new", "confirmed", "awaiting_payment"].includes(o.status) && o.fulfilment === "delivery";
   const change = async (to: OrderStatus) => {
     if (to === "cancelled" && !confirm(`Cancel order ${o.ref}?`)) return;
-    if (await run(() => api.post(`/api/admin/orders/${id}/status`, { to, note: note || undefined, notifyCustomer: notify }), `Order marked ${STATUS_LABEL[to]}`)) {
+    if (await run(() => api.post(`/api/admin/orders/${id}/status`, { to, note: note || undefined }), `Order marked ${STATUS_LABEL[to]}`)) {
       setNote("");
       reload();
     }
@@ -96,11 +102,17 @@ export function OrderPage({ id }: { id: string }) {
         </section>
         <section className="card">
           <h2>Customer</h2>
+          <div className="kv"><span>Ordered via</span><b><ChannelTag source={o.source} /></b></div>
           <div className="kv"><span>Name</span><b>{o.customerName}</b></div>
-          <div className="kv"><span>Phone</span><b><a href={`tel:${o.customerPhone}`}>{o.customerPhone}</a></b></div>
+          <div className="kv"><span>Phone</span><b><a href={`tel:${o.customerPhone}`}>{displayPhone(o.customerPhone)}</a></b></div>
+          {o.customerEmail && <div className="kv"><span>Account email</span><b><a href={`mailto:${o.customerEmail}`}>{o.customerEmail}</a></b></div>}
           <div className="kv"><span>Fulfilment</span><b>{o.fulfilment === "pickup" ? "Pickup at showroom" : `Delivery to ${o.town}, ${o.county} County`}</b></div>
           {o.notes && <div className="kv"><span>Notes</span><b>{o.notes}</b></div>}
-          <a className="btn primary" href={`tel:${o.customerPhone}`}>📞 Call customer</a>
+          <div className="row contact-acts">
+            <a className="btn primary" href={`tel:${o.customerPhone}`}>📞 Call customer</a>
+            <a className="btn wa" href={waLink(o.customerPhone, o.whatsappUpdate)} target="_blank" rel="noreferrer" title="Opens WhatsApp with a ready-made message about this order's current status. You can edit it before sending.">💬 Message on WhatsApp</a>
+          </div>
+          <p className="muted small">The WhatsApp message describes the order's current status ({STATUS_LABEL[o.status]}). Update the status first, then send it.</p>
         </section>
       </div>
 
@@ -132,7 +144,6 @@ export function OrderPage({ id }: { id: string }) {
             </div>
             <div className="row">
               <Field label="Note (optional, internal)" wide><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Confirmed by phone, customer pays on delivery" /></Field>
-              <label className="check"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Send the customer an SMS update</label>
             </div>
           </>
         )}

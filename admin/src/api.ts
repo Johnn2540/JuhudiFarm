@@ -54,6 +54,8 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 export type Order = {
   id: string; ref: string; status: OrderStatus; customerName: string; customerPhone: string; fulfilment: "delivery" | "pickup";
   county: string | null; town: string | null; notes: string | null; subtotalKes: number; deliveryFeeKes: number | null; totalKes: number; createdAt: string; source: string;
+  /** Email of the customer account that placed it (website orders), or null. */
+  customerEmail: string | null;
   paymentPlan: "full" | "installments"; planDepositPercent: number | null; planFrequency: "weekly" | "monthly" | null; planCount: number | null;
 };
 export type PlanSummary = {
@@ -68,7 +70,12 @@ export type OrderDetail = Order & {
   allowedTransitions: OrderStatus[];
   plan: PlanSummary | null;
   mpesaEnabled: boolean;
+  /** Ready-made WhatsApp message about the current status, for the customer. */
+  whatsappUpdate: string;
 };
+/** "+254712345678" -> "https://wa.me/254712345678?text=..." */
+export const waLink = (e164: string, text?: string) => `https://wa.me/${e164.replace(/\D/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+export const displayPhone = (e164: string) => (/^\+254\d{9}$/.test(e164) ? `0${e164.slice(4, 7)} ${e164.slice(7, 10)} ${e164.slice(10)}` : e164);
 export type Category = { id: number; name: string; slug: string; icon: string | null; sortOrder: number; isActive: boolean; productCount?: number };
 export type ProductImage = { id: number; url: string; thumbUrl: string | null; alt: string | null; sortOrder: number };
 export type Product = {

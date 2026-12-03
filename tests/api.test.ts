@@ -127,22 +127,35 @@ describe("placing orders", () => {
 
   test("price-on-request items cannot be ordered online", async () => {
     const ask = products.find((p) => p.price === null)!;
-    const res = await agent()("/api/orders", { method: "POST", json: { items: [{ id: ask.id, qty: 1 }], customer: { name: "Jane", phone: "0712345678" }, fulfilment: "pickup" } });
+    const res = await agent()("/api/orders", { method: "POST", json: { items: [{ id: ask.id, qty: 1 }], customer: { name: "Jane", phone: "0712345678" }, fulfilment: "pickup", channel: "whatsapp" } });
     assert.equal(res.status, 409);
   });
 
-  test("an order uses database prices, merges duplicate lines and returns WhatsApp-ready text", async () => {
+  test("a WhatsApp order needs no account, uses database prices, merges lines and returns the message for the shop's number", async () => {
     const p = products.find((x) => x.price !== null)!;
     const res = await agent()("/api/orders", {
       method: "POST",
-      json: { items: [{ id: p.id, qty: 1, price: 1 }, { id: p.id, qty: 2 }], customer: { name: "Jane Wanjiku", phone: "0712 345 678" }, fulfilment: "delivery", county: "Nairobi", town: "Mlolongo" },
+      json: { items: [{ id: p.id, qty: 1, price: 1 }, { id: p.id, qty: 2 }], customer: { name: "Jane Wanjiku", phone: "0712 345 678" }, fulfilment: "delivery", county: "Nairobi", town: "Mlolongo", channel: "whatsapp" },
     });
     assert.equal(res.status, 201, await res.clone().text());
-    const j = (await res.json()) as { ref: string; subtotalKes: number; items: { qty: number }[]; whatsappText: string };
+    const j = (await res.json()) as { ref: string; subtotalKes: number; items: { qty: number }[]; whatsappText: string; whatsappTo: string };
     assert.match(j.ref, /^JUH-\d{6}-[2-9A-HJKMNP-Z]{4}$/);
     assert.equal(j.subtotalKes, p.price! * 3);
     assert.equal(j.items.length, 1);
+    assert.equal(j.whatsappTo, "254787769729");
     assert.ok(j.whatsappText.includes(j.ref));
+    assert.ok(j.whatsappText.includes(`3 × KSh ${p.price!.toLocaleString("en-KE")}`), j.whatsappText);
+    assert.match(j.whatsappText, /Name: Jane Wanjiku\nPhone: 0712 345 678/);
+    const [o] = await db.select().from(schema.orders).where(eq(schema.orders.ref, j.ref));
+    assert.equal(o!.source, "whatsapp");
+    assert.equal(o!.userId, null);
+  });
+
+  test("a website order needs a signed-in account", async () => {
+    const p = products.find((x) => x.price !== null)!;
+    const res = await agent()("/api/orders", { method: "POST", json: { items: [{ id: p.id, qty: 1 }], customer: { name: "Jane", phone: "0712345678" }, fulfilment: "pickup", channel: "app" } });
+    assert.equal(res.status, 401);
+    assert.match(((await res.json()) as { error: string }).error, /sign in/i);
   });
 
   test("customers can track an order with reference + phone", async () => {
@@ -170,9 +183,18 @@ describe("admin access", () => {
     assert.equal(res.status, 401);
   });
 
-  test("public sign-up is disabled", async () => {
-    const res = await agent()("/api/auth/sign-up/email", { method: "POST", json: { email: "x@y.test", password: "password-12345", name: "X" } });
-    assert.notEqual(res.status, 200);
+  test("sign-up creates customers only: they cannot reach the admin or make themselves staff", async () => {
+    const a = agent();
+    const res = await a("/api/auth/sign-up/email", { method: "POST", json: { email: "Sneaky@Example.test", password: "password-123", name: "Sneaky", role: "admin" } });
+    assert.equal(res.status, 200, await res.clone().text());
+    const [u] = await db.select().from(schema.user).where(eq(schema.user.email, "sneaky@example.test"));
+    assert.equal(u!.role, "customer");
+    assert.equal((await a("/api/admin/stats")).status, 403);
+    assert.equal((await a("/api/admin/orders")).status, 403);
+    const dup = await agent()("/api/auth/sign-up/email", { method: "POST", json: { email: "sneaky@example.test", password: "password-456", name: "Again" } });
+    assert.notEqual(dup.status, 200, "an email can only have one account");
+    const short = await agent()("/api/auth/sign-up/email", { method: "POST", json: { email: "short@example.test", password: "1234567", name: "Short" } });
+    assert.notEqual(short.status, 200, "passwords need 8 characters");
   });
 
   test("staff can use the dashboard but not manage users or settings", async () => {
@@ -429,7 +451,7 @@ describe("Lipa Mdogo Mdogo and WhatsApp orders", () => {
     resetRateLimits();
     const p = products.find((x) => x.price !== null && x.price >= 20000)!;
     const base = { items: [{ id: p.id, qty: 1 }], customer: { name: "Mary Achieng", phone: "0700 111 222" }, fulfilment: "pickup" };
-    const bad = await agent()("/api/orders", { method: "POST", json: { ...base, paymentPlan: { type: "installments", depositPercent: 5, frequency: "monthly", count: 3 } } });
+    const bad = await agent()("/api/orders", { method: "POST", json: { ...base, channel: "whatsapp", paymentPlan: { type: "installments", depositPercent: 5, frequency: "monthly", count: 3 } } });
     assert.equal(bad.status, 400);
     assert.match(((await bad.json()) as { error: string }).error, /at least 30%/);
     const res = await agent()("/api/orders", { method: "POST", json: { ...base, channel: "whatsapp", paymentPlan: { type: "installments", depositPercent: 40, frequency: "weekly", count: 4 } } });
@@ -470,7 +492,7 @@ describe("Lipa Mdogo Mdogo and WhatsApp orders", () => {
     const p = products.find((x) => x.price !== null && x.price >= 20000)!;
     const res = await agent()("/api/orders", {
       method: "POST",
-      json: { items: [{ id: p.id, qty: 1 }], customer: { name: "Mary Achieng", phone: "0700 111 222" }, fulfilment: "delivery", county: "Machakos", town: "Mlolongo", paymentPlan: { type: "installments", depositPercent: 30, frequency: "monthly", count: 2 } },
+      json: { items: [{ id: p.id, qty: 1 }], customer: { name: "Mary Achieng", phone: "0700 111 222" }, fulfilment: "delivery", county: "Machakos", town: "Mlolongo", channel: "whatsapp", paymentPlan: { type: "installments", depositPercent: 30, frequency: "monthly", count: 2 } },
     });
     const { ref: r2 } = (await res.json()) as { ref: string };
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.ref, r2));
@@ -482,4 +504,78 @@ describe("Lipa Mdogo Mdogo and WhatsApp orders", () => {
     assert.equal(t.plan.next.amountKes, t.plan.schedule[0]!.amountKes);
   });
 
+});
+
+describe("customer accounts and website orders", () => {
+  let jane: ReturnType<typeof agent>;
+  let ref = "";
+  before(async () => {
+    resetRateLimits();
+    jane = agent();
+    const res = await jane("/api/auth/sign-up/email", { method: "POST", json: { email: "jane@example.test", password: "jane-password-1", name: "Jane Wanjiku" } });
+    assert.equal(res.status, 200, await res.clone().text());
+  });
+
+  test("a new account is signed in straight away and /api/me shows it", async () => {
+    const me = (await (await jane("/api/me")).json()) as { user: { email: string; name: string; role: string } };
+    assert.deepEqual([me.user.email, me.user.name, me.user.role], ["jane@example.test", "Jane Wanjiku", "customer"]);
+    assert.equal(((await (await agent()("/api/me")).json()) as { user: unknown }).user, null);
+  });
+
+  test("a signed-in customer places a website order; staff see it with the account email", async () => {
+    const p = products.find((x) => x.price !== null)!;
+    const res = await jane("/api/orders", { method: "POST", json: { items: [{ id: p.id, qty: 2 }], customer: { name: "Jane Wanjiku", phone: "0712 000 333" }, fulfilment: "pickup", notes: "Call after 5pm", channel: "app" } });
+    assert.equal(res.status, 201, await res.clone().text());
+    const j = (await res.json()) as { ref: string; channel: string; whatsappText?: string };
+    ref = j.ref;
+    assert.equal(j.channel, "app");
+    assert.equal(j.whatsappText, undefined);
+    const admin = await signIn("admin@juhudi.test", "admin-password-123");
+    const list = (await (await admin("/api/admin/orders?source=web")).json()) as { rows: { ref: string; source: string; customerEmail: string | null }[] };
+    const row = list.rows.find((r) => r.ref === ref)!;
+    assert.equal(row.source, "web");
+    assert.equal(row.customerEmail, "jane@example.test");
+    assert.ok(list.rows.every((r) => r.source === "web"));
+    const [o] = await db.select().from(schema.orders).where(eq(schema.orders.ref, ref));
+    const d = (await (await admin(`/api/admin/orders/${o!.id}`)).json()) as { customerEmail: string; customerPhone: string; notes: string; whatsappUpdate: string };
+    assert.equal(d.customerEmail, "jane@example.test");
+    assert.equal(d.customerPhone, "+254712000333");
+    assert.equal(d.notes, "Call after 5pm");
+    assert.match(d.whatsappUpdate, new RegExp(`Hello Jane Wanjiku, thank you for your order ${ref}`));
+  });
+
+  test("customers see only their own orders", async () => {
+    const mine = (await (await jane("/api/me/orders")).json()) as { ref: string; channel: string }[];
+    assert.deepEqual(mine.map((o) => o.ref), [ref]);
+    assert.equal(mine[0]!.channel, "app");
+    const peter = agent();
+    await peter("/api/auth/sign-up/email", { method: "POST", json: { email: "peter@example.test", password: "peter-password-1", name: "Peter Otieno" } });
+    assert.deepEqual(await (await peter("/api/me/orders")).json(), []);
+    assert.equal((await agent()("/api/me/orders")).status, 401);
+  });
+
+  test("sign out, then sign in again with the same email and password", async () => {
+    await jane("/api/auth/sign-out", { method: "POST", json: {} });
+    assert.equal(((await (await jane("/api/me")).json()) as { user: unknown }).user, null);
+    assert.equal((await agent()("/api/auth/sign-in/email", { method: "POST", json: { email: "jane@example.test", password: "wrong-password" } })).status, 401);
+    const again = await signIn("JANE@example.test", "jane-password-1");
+    assert.equal(((await (await again("/api/me/orders")).json()) as unknown[]).length, 1);
+  });
+
+  test("an admin can reset a customer's forgotten password", async () => {
+    const admin = await signIn("admin@juhudi.test", "admin-password-123");
+    const [u] = await db.select().from(schema.user).where(eq(schema.user.email, "jane@example.test"));
+    assert.equal((await admin(`/api/admin/users/${u!.id}/password`, { method: "POST", json: { password: "new-jane-pass-1" } })).status, 200);
+    await signIn("jane@example.test", "new-jane-pass-1");
+  });
+
+  test("WhatsApp ordering is refused when the shop has no WhatsApp number", async () => {
+    const admin = await signIn("admin@juhudi.test", "admin-password-123");
+    const contact = { callPhoneDisplay: "0787 769 729", callPhoneE164: "+254787769729", whatsappDisplay: null, whatsappE164: null, email: null };
+    assert.equal((await admin("/api/admin/settings/contact", { method: "PUT", json: contact })).status, 200);
+    const p = products.find((x) => x.price !== null)!;
+    const res = await agent()("/api/orders", { method: "POST", json: { items: [{ id: p.id, qty: 1 }], customer: { name: "Jane", phone: "0712345678" }, fulfilment: "pickup", channel: "whatsapp" } });
+    assert.equal(res.status, 409);
+    await admin("/api/admin/settings/contact", { method: "PUT", json: { ...contact, whatsappDisplay: "0787 769 729", whatsappE164: "+254787769729" } });
+  });
 });
