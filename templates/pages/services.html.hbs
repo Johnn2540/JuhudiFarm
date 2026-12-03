@@ -1,0 +1,124 @@
+<section class="jx-page-hero">
+  <div class="jx-wrap">
+    <nav class="jx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Services</span></nav>
+    <span class="jx-tagline is-light">Our services</span>
+    <h1>More than a machinery shop</h1>
+    <p>From choosing the right machine to getting it to your farm, this is how {{s.business.name}} helps you buy with confidence.</p>
+    <div class="jx-page-hero-a">
+      <a href="/#shop" class="jx-btn jx-btn-a jx-btn-lg">Browse {{productCount}}+ products</a>
+      {{#if waUrl}}<a href="{{waAdvice}}" target="_blank" rel="noopener noreferrer" class="jx-btn jx-btn-ghost jx-btn-lg">Ask which machine fits</a>{{else}}<a href="tel:{{s.contact.callPhoneE164}}" class="jx-btn jx-btn-ghost jx-btn-lg">Call {{s.contact.callPhoneDisplay}}</a>{{/if}}
+    </div>
+  </div>
+</section>
+
+<section class="jx-sec">
+  <div class="jx-wrap">
+    <div class="jx-sec-h"><h2>What we do for you</h2><p>Every service below is free to ask about. You only pay for the machines you order.</p></div>
+    <ul class="jx-why-g jx-svc-g">
+      <li class="jx-why-c" id="supply">
+        <span class="jx-why-i"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/></svg></span>
+        <h3>Machinery &amp; equipment</h3>
+        <p>{{productCount}}+ products in {{categoryCount}} categories: tractors, chaff cutters, posho mills, water pumps, generators, solar kits and more.</p>
+      </li>
+      <li class="jx-why-c" id="advice">
+        <span class="jx-why-i"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
+        <h3>Advice before you buy</h3>
+        <p>Tell us about your farm, your animals or your water source, and we'll recommend a machine that fits the job and your budget.</p>
+      </li>
+      <li class="jx-why-c" id="showroom">
+        <span class="jx-why-i"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+        <h3>Showroom in {{s.location.area}}</h3>
+        <p>See the equipment before you buy at our showroom in {{s.location.area}}, {{s.location.city}}, and ask us anything in person.</p>
+      </li>
+      <li class="jx-why-c" id="ordering">
+        <span class="jx-why-i"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></span>
+        <h3>Order your way</h3>
+        <p>{{#if waUrl}}On WhatsApp with no account needed, on the website with your account, or by phone.{{else}}On the website with your account, or by phone.{{/if}} You get an order number straight away.</p>
+      </li>
+      {{#if inst.enabled}}
+      <li class="jx-why-c">
+        <span class="jx-why-i"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg></span>
+        <h3>Lipa Mdogo Mdogo</h3>
+        <p>Pay a deposit, then the balance in small {{inst.freqText}} payments over up to {{inst.maxMonths}} months. <a href="#lipa-mdogo-mdogo">How it works</a></p>
+      </li>
+      {{/if}}
+      <li class="jx-why-c">
+        <span class="jx-why-i"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></span>
+        <h3>Delivery or pickup</h3>
+        <p>We arrange delivery to your county, or you collect from our showroom. <a href="#delivery">Details</a></p>
+      </li>
+      <li class="jx-why-c" id="after">
+        <span class="jx-why-i"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg></span>
+        <h3>Order tracking</h3>
+        <p>Follow your order with its number and your phone, or in My account if you ordered while signed in.</p>
+      </li>
+      <li class="jx-why-c" id="requests">
+        <span class="jx-why-i"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg></span>
+        <h3>Quotes &amp; call-backs</h3>
+        <p>Ask for a price, a machine you can't find on the site, or a call back about any product. We'll get back to you.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="jx-sec jx-page-cats" aria-labelledby="cats-h">
+  <div class="jx-wrap">
+    <div class="jx-sec-h"><h2 id="cats-h">What you can buy from us</h2><p>Tap a category to see the machines, prices and photos in the shop.</p></div>
+    <ul class="jx-chips">{{#each cats}}<li><a href="/?cat={{this.q}}">{{this.name}} <small>{{this.n}}</small></a></li>{{/each}}</ul>
+  </div>
+</section>
+
+{{#if inst.enabled}}
+<section class="jx-sec jx-page-band" id="lipa-mdogo-mdogo" aria-labelledby="lmm-h">
+  <div class="jx-wrap">
+    <div class="jx-sec-h"><span class="jx-tagline">Pay in small amounts</span><h2 id="lmm-h">Lipa Mdogo Mdogo</h2><p>Get the machine you need now and spread the cost.</p></div>
+    <ol class="jx-steps">
+      <li class="jx-stepc"><span class="jx-stepc-n">1</span><h3>Pay a deposit</h3><p>At least {{inst.minDepositPercent}}% of the order to reserve your machine.</p></li>
+      <li class="jx-stepc"><span class="jx-stepc-n">2</span><h3>Pay the balance</h3><p>In equal {{inst.freqText}} payments over up to {{inst.maxMonths}} months. You choose the plan at checkout and see every date and amount.</p></li>
+      <li class="jx-stepc"><span class="jx-stepc-n">3</span><h3>Take your machine</h3><p>We release the machine once it is fully paid, by delivery or pickup.</p></li>
+    </ol>
+    <div class="jx-page-note">
+      <p>Available on orders from <b>{{kes inst.minOrderKes}}</b>. {{inst.terms}}</p>
+      <p>Full details are in our <a href="/terms#lipa-mdogo-mdogo">terms of service</a>.</p>
+    </div>
+  </div>
+</section>
+{{/if}}
+
+<section class="jx-sec jx-page-white" id="delivery" aria-labelledby="del-h">
+  <div class="jx-wrap">
+    <div class="jx-sec-h"><h2 id="del-h">Delivery &amp; pickup</h2><p>Choose what suits you when you order.</p></div>
+    <div class="jx-page-2">
+      <div class="jx-why-c jx-page-card">
+        <h3>Delivery to you</h3>
+        <ul class="jx-ticks">
+          <li>Delivery to any county in Kenya.</li>
+          <li>The delivery cost depends on where you are and the size of the machine.</li>
+          <li>We confirm the cost and timing with you before you pay.</li>
+          <li>Check the machine when it arrives and tell us straight away if anything is damaged or missing.</li>
+        </ul>
+      </div>
+      <div class="jx-why-c jx-page-card">
+        <h3>Pickup from our showroom</h3>
+        <ul class="jx-ticks">
+          <li>Collect from our showroom in {{s.location.area}}, {{s.location.city}}: <a href="{{s.location.mapUrl}}" target="_blank" rel="noopener noreferrer">get directions</a>.</li>
+          <li>We tell you when your order is ready.</li>
+          <li>Bring your order number when you come.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="jx-sec jx-contact" aria-labelledby="cta-h">
+  <div class="jx-wrap jx-page-cta">
+    <span class="jx-tagline is-light">Talk to us</span>
+    <h2 id="cta-h">Not sure which machine you need?</h2>
+    <p>{{#if waUrl}}Call, WhatsApp or visit our showroom and we'll help you choose.{{else}}Call us or visit our showroom and we'll help you choose.{{/if}}</p>
+    <div class="jx-contact-a">
+      <a href="tel:{{s.contact.callPhoneE164}}" class="jx-btn jx-btn-a jx-btn-lg">Call {{s.contact.callPhoneDisplay}}</a>
+      {{#if waUrl}}<a href="{{waAdvice}}" target="_blank" rel="noopener noreferrer" class="jx-btn jx-btn-wa jx-btn-lg">WhatsApp us</a>{{/if}}
+      <a href="{{s.location.mapUrl}}" target="_blank" rel="noopener noreferrer" class="jx-btn jx-btn-ghost jx-btn-lg">Directions</a>
+    </div>
+  </div>
+</section>

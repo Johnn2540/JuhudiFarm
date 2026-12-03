@@ -106,9 +106,55 @@ describe("storefront", () => {
     assert.match(html, /application\/ld\+json/);
   });
 
-  test("sitemap lists product pages", async () => {
+  test("sitemap lists the homepage, the information pages and every product page", async () => {
     const xml = await (await agent()("/sitemap.xml")).text();
-    assert.equal((xml.match(/<url>/g) ?? []).length, N + 1);
+    assert.equal((xml.match(/<url>/g) ?? []).length, N + 4);
+    for (const p of ["services", "terms", "privacy"]) assert.ok(xml.includes(`<loc>${BASE}/${p}</loc>`), p);
+  });
+
+  test("information pages: services, terms and privacy render with the shop's header, footer and live settings", async () => {
+    for (const [p, title] of [["services", "Our services"], ["terms", "Terms of service"], ["privacy", "Privacy policy"]] as const) {
+      const res = await agent()(`/${p}`);
+      assert.equal(res.status, 200, p);
+      assert.match(res.headers.get("content-type")!, /text\/html/);
+      const html = await res.text();
+      assert.ok(html.includes(`<title>${title} | Juhudi Farm</title>`), p);
+      assert.ok(html.includes(`<link rel="canonical" href="${BASE}/${p}">`), p);
+      assert.match(html, /<link rel="stylesheet" href="\/assets\/styles-cA_f1dir\.css(\?v=[a-z0-9]+)?">/);
+      assert.ok(html.includes('class="jx-header"') && html.includes('class="jx-foot"'), p);
+      assert.ok(html.includes('href="tel:+254787769729"') && html.includes("Mlolongo"), p);
+      assert.ok(html.includes('href="/terms"') && html.includes('href="/privacy"'), p);
+      assert.equal((html.match(/<h1>/g) ?? []).length, 1, p);
+      assert.ok(!/\{\{|\[object Object\]|undefined/.test(html), `${p}: template left-overs`);
+    }
+    const svc = await (await agent()("/services")).text();
+    assert.match(svc, /At least 30% of the order/);
+    assert.match(svc, /KSh 10,000/);
+    assert.ok(svc.includes('href="/?cat=Chaff%20Cutters"'));
+    const terms = await (await agent()("/terms")).text();
+    const nums = [...terms.matchAll(/<h2 id="[^"]+">(\d+)\./g)].map((m) => Number(m[1]));
+    assert.deepEqual(nums, nums.map((_, i) => i + 1), "terms sections numbered in order");
+    const privacy = await (await agent()("/privacy")).text();
+    assert.match(privacy, /Data Protection Act, 2019/);
+    assert.match(privacy, /api-services-user-data-policy/);
+    assert.equal((await agent()("/terms/")).headers.get("location"), "/terms");
+  });
+
+  test("terms number their sections correctly when Lipa Mdogo Mdogo is switched off", async () => {
+    const [row] = await db.select().from(schema.siteSettings).where(eq(schema.siteSettings.key, "installments"));
+    const v = row!.value as Record<string, unknown>;
+    await db.update(schema.siteSettings).set({ value: { ...v, enabled: false } }).where(eq(schema.siteSettings.key, "installments"));
+    invalidateCatalog();
+    try {
+      const terms = await (await agent()("/terms")).text();
+      assert.ok(!terms.includes('id="lipa-mdogo-mdogo"'));
+      const nums = [...terms.matchAll(/<h2 id="[^"]+">(\d+)\./g)].map((m) => Number(m[1]));
+      assert.deepEqual(nums, nums.map((_, i) => i + 1));
+      assert.ok(!(await (await agent()("/services")).text()).includes("Lipa Mdogo Mdogo</h2>"));
+    } finally {
+      await db.update(schema.siteSettings).set({ value: v }).where(eq(schema.siteSettings.key, "installments"));
+      invalidateCatalog();
+    }
   });
 });
 

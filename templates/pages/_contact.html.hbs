@@ -1,0 +1,6 @@
+<ul class="jx-pcontact">
+  <li><b>{{s.business.name}}</b>, showroom in {{s.location.area}}, {{s.location.city}}, {{s.location.country}} (<a href="{{s.location.mapUrl}}" target="_blank" rel="noopener noreferrer">directions</a>)</li>
+  <li>Phone: <a href="tel:{{s.contact.callPhoneE164}}">{{s.contact.callPhoneDisplay}}</a></li>
+  {{#if waUrl}}<li>WhatsApp: <a href="{{waUrl}}" target="_blank" rel="noopener noreferrer">{{s.contact.whatsappDisplay}}</a></li>{{/if}}
+  {{#if s.contact.email}}<li>Email: <a href="mailto:{{s.contact.email}}">{{s.contact.email}}</a></li>{{/if}}
+</ul>

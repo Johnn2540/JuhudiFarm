@@ -192,7 +192,9 @@ function JSearch({ autoFocus, onDone, idp }) {
 }
 
 /* ---------- Header ---------- */
-const JNAV = [["Shop", "shop"], ["Categories", "categories"], ["New arrivals", "new"], ["How to order", "how"], ["Why Juhudi", "about"], ["Contact", "contact"]];
+/** Main menu: "#id" entries scroll the homepage; "/path" entries are separate pages. */
+const JNAV = [["Shop", "shop"], ["Categories", "categories"], ["New arrivals", "new"], ["Services", "/services"], ["How to order", "how"], ["Why Juhudi", "about"], ["Contact", "contact"]];
+const jnavHref = (id) => (id[0] === "/" ? id : "#" + id);
 function JHeader() {
   const { setCartOpen, cartCount, state } = y();
   const u = jui();
@@ -237,7 +239,7 @@ function JHeader() {
       sOpen && h("div", { className: "jx-wrap jx-search-m" }, h(JSearch, { idp: "sm", autoFocus: true, onDone: () => setSOpen(false) }))),
     h("nav", { className: "jx-navbar", "aria-label": "Main" },
       h("div", { className: "jx-wrap jx-navbar-in" },
-        JNAV.map(([t, id]) => h("a", { key: id, href: "#" + id, onClick: (ev) => navTo(ev, id) }, t)),
+        JNAV.map(([t, id]) => h("a", { key: id, href: jnavHref(id), onClick: id[0] === "/" ? undefined : (ev) => navTo(ev, id) }, t)),
         h(JAsk, { className: "jx-navbar-wa" + (JHASWA ? "" : " is-call"), wa: ["Order on WhatsApp: ", JWAPHONE], call: ["Call to order: ", JPHONE] }))),
     menu && h("div", { className: "jx-overlay", onClick: () => setMenu(false) },
       h("aside", { className: "jx-sheet", role: "dialog", "aria-modal": "true", "aria-label": "Menu", onClick: (ev) => ev.stopPropagation() },
@@ -248,7 +250,7 @@ function JHeader() {
           h("div", { className: "jx-maccts" },
             h("button", { type: "button", className: "jx-btn jx-btn-ol", onClick: () => { setMenu(false); u.setAccount("home"); } }, h(xs, { "aria-hidden": true }), u.me ? "My account" : "Sign in"),
             h("a", { href: "/admin/", className: "jx-btn jx-btn-ol jx-madmin" }, h(xs, { "aria-hidden": true }), "Admin login")),
-          h("nav", { className: "jx-mnav", "aria-label": "Mobile" }, JNAV.map(([t, id]) => h("a", { key: id, href: "#" + id, onClick: (ev) => navTo(ev, id) }, t, h(ue, { "aria-hidden": true })))),
+          h("nav", { className: "jx-mnav", "aria-label": "Mobile" }, JNAV.map(([t, id]) => h("a", { key: id, href: jnavHref(id), onClick: id[0] === "/" ? undefined : (ev) => navTo(ev, id) }, t, h(ue, { "aria-hidden": true })))),
           h("p", { className: "jx-mlabel" }, "Categories"),
           h("div", { className: "jx-mcats" }, jcats().map((c) => ({ ...c, ...jcatPic(c.name) })).filter((c) => c.n > 0).map((c) => h("button", { type: "button", key: c.name, onClick: () => { setMenu(false); u.setCat(c.name); setTimeout(() => jgo("shop"), 0); } },
             h("span", { className: "jx-mcat-i", "aria-hidden": true }, c.img ? h("img", { src: c.img, srcSet: jsrc(c.img, c.thumb), sizes: "32px", alt: "", width: 32, height: 32, loading: "lazy", decoding: "async" }) : c.icon), c.name))),

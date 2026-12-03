@@ -2,6 +2,9 @@
 // phone could keep running yesterday's JavaScript after a deploy. This adds "?v=<hash of the three files>" to
 // every reference (public/index.html and inside both JS chunks, which import each other), so a new build means
 // new URLs. Every reference gets the same suffix, so each module still loads exactly once. Safe to re-run.
+// Runs twice in storefront:build: right after storefront:js (which writes the app chunk with plain imports, so
+// the page would otherwise load the vendor chunk under two URLs and React would crash during prerendering),
+// and again at the end, once the CSS is final.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";

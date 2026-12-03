@@ -226,6 +226,7 @@ function JFooter() {
         h(JAsk, { className: "jx-btn jx-btn-wa", wa: "Chat on WhatsApp", call: ["Call ", JPHONE] })),
       h("div", null, h("h3", null, "Shop"), h("ul", null, top.map((c) => h("li", { key: c }, h("a", { href: "#shop", onClick: goCat(c) }, c))))),
       h("div", null, h("h3", null, "Help"), h("ul", null,
+        h("li", null, h("a", { href: "/services" }, "Our services")),
         h("li", null, h("a", { href: "#how", onClick: goId("how") }, "How to order")),
         h("li", null, h("a", { href: "#about", onClick: goId("about") }, "Why Juhudi")),
         h("li", null, h("a", { href: "#contact", onClick: goId("contact") }, "Contact us")),
@@ -239,8 +240,9 @@ function JFooter() {
         JHASWA && h("li", null, h(Ie, { "aria-hidden": true }), h("a", { href: jwa(), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp ", JWAPHONE))))),
     h("div", { className: "jx-foot-bot" },
       h("div", { className: "jx-wrap jx-foot-bot-in" },
-        h("p", null, "© ", new Date().getFullYear(), " Juhudi Farm. All rights reserved."),
-        h("p", null, "Designed by ", h("a", { href: "https://brandlab.co.ke/", target: "_blank", rel: "noopener noreferrer" }, "BrandLab")))));
+        h("p", null, "© ", new Date().getFullYear(), " ", JBIZ, ". All rights reserved."),
+        h("p", { className: "jx-foot-legal" }, h("a", { href: "/terms" }, "Terms of service"), h("a", { href: "/privacy" }, "Privacy policy")),
+        h("p", null, "Designed by ", h("a", { href: "https://www.neurowextech.co.ke/", target: "_blank", rel: "noopener noreferrer" }, "NeurowexTech")))));
 }
 
 /* ---------- Drawer shell ---------- */
@@ -1250,6 +1252,14 @@ function JProvider({ children }) {
         if (!live || !d || !Array.isArray(d.products)) return;
         japply(d);
         setVer((v) => v + 1);
+        // Category links from the other pages (/?cat=<name>): open the shop on that category.
+        const cat = new URLSearchParams(location.search).get("cat");
+        if (cat) {
+          if (jcats().some((c) => c.name === cat)) { setCatS(cat); setTimeout(() => jgo("shop"), 50); }
+          const sp2 = new URLSearchParams(location.search);
+          sp2.delete("cat");
+          try { history.replaceState(history.state, "", "/" + (sp2.toString() ? "?" + sp2 : "") + location.hash); } catch (_e) { /* ignore */ }
+        }
         // Product links (/p/<slug>): the server hands over the slug (it reset the address to "/" for the router).
         const slug = window.__JUHUDI_SLUG || new URLSearchParams(location.search).get("p");
         if (slug) {

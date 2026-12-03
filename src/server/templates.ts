@@ -31,8 +31,22 @@ hb.registerHelper("plural", (n: unknown, one: string, many: string) => (Number(n
 
 const cache = new Map<string, Handlebars.TemplateDelegate>();
 
+/** Files named "_<name>.html.hbs" in templates/pages are partials: {{> <name>}}. */
+let partialsReady = false;
+function registerPartials() {
+  if (partialsReady) return;
+  const dir = path.join(DIR, "pages");
+  if (fs.existsSync(dir))
+    for (const f of fs.readdirSync(dir)) {
+      const m = /^_(.+)\.html\.hbs$/.exec(f);
+      if (m) hb.registerPartial(m[1]!, fs.readFileSync(path.join(dir, f), "utf8"));
+    }
+  partialsReady = true;
+}
+
 /** Renders templates/<name>.hbs. Text templates (WhatsApp) are not HTML-escaped; `.html` ones are. */
 export function render(name: string, data: Record<string, unknown>): string {
+  registerPartials();
   let tpl = cache.get(name);
   if (!tpl) {
     const src = fs.readFileSync(path.join(DIR, `${name}.hbs`), "utf8");
@@ -43,9 +57,18 @@ export function render(name: string, data: Record<string, unknown>): string {
   return tpl(data).replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+/**
+ * A public information page (templates/pages/<name>.html.hbs) inside the shared page layout
+ * (templates/pages/layout.html.hbs: the shop's header and footer).
+ */
+export function renderPage(name: string, data: Record<string, unknown>): string {
+  const body = render(`pages/${name}.html`, data);
+  return render("pages/layout.html", { ...data, body });
+}
+
 /** Lists every template (used by tests to make sure all of them compile). */
 export function templateNames(): string[] {
   const walk = (d: string, prefix = ""): string[] =>
-    fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name), `${prefix}${e.name}/`) : e.name.endsWith(".hbs") ? [`${prefix}${e.name.slice(0, -4)}`] : []));
+    fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name), `${prefix}${e.name}/`) : e.name.endsWith(".hbs") && !e.name.startsWith("_") ? [`${prefix}${e.name.slice(0, -4)}`] : []));
   return walk(DIR);
 }

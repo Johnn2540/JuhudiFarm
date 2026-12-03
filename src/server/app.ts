@@ -24,7 +24,7 @@ import { OrderError, PlaceOrderInput, STATUS_LABEL, placeOrder } from "./service
 import { summarise } from "./services/installments.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { rateLimit } from "./rate-limit.ts";
-import { render } from "./templates.ts";
+import { render, renderPage } from "./templates.ts";
 
 export type Deps = { db: AnyDb; auth: Auth; cfg: Config; storage: Storage };
 export type Env = { Variables: { user: AppUser | null } };
@@ -264,10 +264,65 @@ export function createApp(deps: Deps) {
   app.get("/robots.txt", (c) => c.text(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: ${cfg.BASE_URL}/sitemap.xml\n`));
   app.get("/sitemap.xml", async (c) => {
     const rows = await db.select({ slug: schema.products.slug, updatedAt: schema.products.updatedAt }).from(schema.products).where(eq(schema.products.isActive, true));
-    const urls = [`<url><loc>${cfg.BASE_URL}/</loc><changefreq>daily</changefreq></url>`, ...rows.map((r) => `<url><loc>${cfg.BASE_URL}/p/${r.slug}</loc><lastmod>${r.updatedAt.toISOString().slice(0, 10)}</lastmod></url>`)];
+    const urls = [
+      `<url><loc>${cfg.BASE_URL}/</loc><changefreq>daily</changefreq></url>`,
+      ...Object.keys(PAGES).map((p) => `<url><loc>${cfg.BASE_URL}/${p}</loc><changefreq>monthly</changefreq></url>`),
+      ...rows.map((r) => `<url><loc>${cfg.BASE_URL}/p/${r.slug}</loc><lastmod>${r.updatedAt.toISOString().slice(0, 10)}</lastmod></url>`)];
     c.header("Content-Type", "application/xml");
     return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`);
   });
+
+  /**
+   * Information pages: /services, /terms, /privacy. Rendered on the server (readable without JavaScript and by
+   * search engines and Google's sign-in review) with the shop's header, footer and styles. Contacts, location
+   * and Lipa Mdogo Mdogo terms come from Admin → Site settings, so the pages never go out of date.
+   */
+  for (const [page, meta] of Object.entries(PAGES)) {
+    app.get(`/${page}`, async (c) => {
+      const catalog = await getCatalog(db);
+      const s = catalog.settings;
+      const counts = new Map<string, number>();
+      for (const p of catalog.products) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+      const cats = catalog.categories.filter((x) => counts.get(x.name)).map((x) => ({ name: x.name, n: counts.get(x.name)!, q: encodeURIComponent(x.name) }));
+      const i = s.installments;
+      const freq = [i.allowWeekly && "weekly", i.allowMonthly && "monthly"].filter(Boolean).join(" or ");
+      const wa = s.contact.whatsappE164 ? `https://wa.me/${s.contact.whatsappE164.replace(/^\+/, "")}` : null;
+      const n = i.enabled ? 7 : 6; // terms: sections after the optional Lipa Mdogo Mdogo one
+      const html = renderPage(page, {
+        page,
+        path: `/${page}`,
+        title: meta.title,
+        description: meta.description(s.business.name, `${s.location.area}, ${s.location.city}`),
+        updated: LEGAL_UPDATED,
+        s,
+        baseUrl: cfg.BASE_URL,
+        host: new URL(cfg.BASE_URL).host.replace(/^www\./, ""),
+        cssHref: await siteCss(),
+        year: new Date().getFullYear(),
+        waUrl: wa,
+        waAdvice: wa && `${wa}?text=${encodeURIComponent(`Hello ${s.business.name}, I need help choosing the right machine. This is what I need it for: `)}`,
+        waDiffers: !!s.contact.whatsappE164 && s.contact.whatsappE164 !== s.contact.callPhoneE164,
+        productCount: Math.max(10, Math.floor(catalog.products.length / 10) * 10),
+        categoryCount: cats.length,
+        cats,
+        footCats: FOOTER_CATS.filter((n) => counts.get(n)).map((name) => ({ name, q: encodeURIComponent(name) })),
+        inst: { ...i, freqText: freq || "regular" },
+        sec: { delivery: n, faults: n + 1, use: n + 2, liability: n + 3, site: n + 4, changes: n + 5, contact: n + 6 },
+      });
+      c.header("Cache-Control", "no-cache");
+      return c.html(html);
+    });
+    app.get(`/${page}/`, (c) => c.redirect(`/${page}`, 301));
+  }
+
+  /** The shop's stylesheet address, including its "?v=" version, taken from the built index.html. */
+  let cssHref: string | null = null;
+  async function siteCss() {
+    if (cssHref) return cssHref;
+    const html = await fs.readFile(path.join(cfg.siteDir, "index.html"), "utf8").catch(() => "");
+    cssHref = /href="(\/assets\/styles-[^"]+\.css(?:\?v=[a-z0-9]+)?)"/.exec(html)?.[1] ?? "/assets/styles-cA_f1dir.css";
+    return cssHref;
+  }
 
   /** Product landing page: the storefront HTML with product-specific title, description and structured data. */
   app.get("/p/:slug", async (c) => {
@@ -318,6 +373,27 @@ export function createApp(deps: Deps) {
 
   return app;
 }
+
+/** Same "Shop" links as the shop's own footer (storefront JFooter). */
+const FOOTER_CATS = ["Tractors", "Chaff Cutters", "Water Pumps", "Generators", "Solar & Power", "Engines & Motors", "Dairy Equipment", "Irrigation"];
+
+/** When the terms and privacy policy last changed (shown on the pages). Update it with any change to their wording. */
+const LEGAL_UPDATED = "4 December 2026";
+
+const PAGES: Record<string, { title: string; description: (biz: string, place: string) => string }> = {
+  services: {
+    title: "Our services",
+    description: (biz, place) => `What ${biz} does for you: farm machinery and equipment, advice before you buy, a showroom in ${place}, Lipa Mdogo Mdogo, and delivery or pickup.`,
+  },
+  terms: {
+    title: "Terms of service",
+    description: (biz) => `Terms for buying from ${biz}: orders, prices, payment, Lipa Mdogo Mdogo, delivery, faults and returns.`,
+  },
+  privacy: {
+    title: "Privacy policy",
+    description: (biz) => `How ${biz} collects, uses and protects your personal information, and your rights under Kenya's Data Protection Act, 2019.`,
+  },
+};
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) {

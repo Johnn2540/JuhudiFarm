@@ -1,0 +1,117 @@
+<section class="jx-page-hero is-sm">
+  <div class="jx-wrap">
+    <nav class="jx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Terms of service</span></nav>
+    <h1>Terms of service</h1>
+    <p>The rules for buying from {{s.business.name}} and using this website. Last updated {{updated}}.</p>
+  </div>
+</section>
+
+<div class="jx-wrap jx-legal">
+  <nav class="jx-toc" aria-label="On this page">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#about">About these terms</a></li>
+      <li><a href="#accounts">Your account</a></li>
+      <li><a href="#products">Products and prices</a></li>
+      <li><a href="#orders">Orders</a></li>
+      <li><a href="#payment">Payment</a></li>
+      {{#if inst.enabled}}<li><a href="#lipa-mdogo-mdogo">Lipa Mdogo Mdogo</a></li>{{/if}}
+      <li><a href="#delivery">Delivery and pickup</a></li>
+      <li><a href="#faults">Faults, warranty and returns</a></li>
+      <li><a href="#use">Using your machine safely</a></li>
+      <li><a href="#liability">Our responsibility to you</a></li>
+      <li><a href="#site">Using this website</a></li>
+      <li><a href="#changes">Changes and the law</a></li>
+      <li><a href="#contact">Contact us</a></li>
+    </ol>
+  </nav>
+
+  <article class="jx-prose">
+    <h2 id="about">1. About these terms</h2>
+    <p>These terms apply when you use {{host}} or buy from {{s.business.name}} ("we", "us"), a farm machinery and equipment dealer with a showroom in {{s.location.area}}, {{s.location.city}}, {{s.location.country}}. They apply however you order: on this website, on WhatsApp, by phone or at our showroom.</p>
+    <p>By placing an order or creating an account you agree to these terms. Please read them, together with our <a href="/privacy">privacy policy</a>. Nothing in these terms takes away the rights you have as a consumer under Kenyan law, including the Consumer Protection Act, 2012.</p>
+
+    <h2 id="accounts">2. Your account</h2>
+    <ul>
+      <li>You don't need an account to order on WhatsApp or to ask us a question. You need one to order on the website and to follow your orders and requests in My account.</li>
+      <li>You can create an account with your email address and a password, or with "Continue with Google".</li>
+      <li>Give us correct details, including a phone number we can reach you on, and keep your password private. Tell us straight away if you think someone else has used your account.</li>
+      <li>If you forget your password, ask for a reset link on the sign-in page. We send reset links only after checking that the request is really from you, and each link works once, for 24 hours.</li>
+      <li>We may suspend an account that is used for fraud, abuse or false orders.</li>
+    </ul>
+
+    <h2 id="products">3. Products and prices</h2>
+    <ul>
+      <li>Prices are in Kenya shillings (KSh). Delivery is not included unless we say so.</li>
+      <li>Some products show "Ask for price". We give you the current price when you ask.</li>
+      <li>We try to keep photos, descriptions and specifications accurate. Photos may show a similar model, and makers sometimes change details. Ask us if a particular feature matters to you.</li>
+      <li>Prices and stock can change. If we have made an obvious mistake in a price, we will tell you before you pay and you can choose whether to go ahead.</li>
+    </ul>
+
+    <h2 id="orders">4. Orders</h2>
+    <ul>
+      <li>When you send an order you get an order number straight away. This is your request to buy: it is not yet accepted.</li>
+      <li>We then contact you to confirm that the items are available, the delivery cost and how you will pay. Your order is accepted when we confirm it with you.</li>
+      <li>We may decline or cancel an order, for example if an item is out of stock or a price was wrong. If you have already paid, we refund what you paid for that order.</li>
+      <li>You can cancel free of charge before we confirm your order. After that, talk to us as soon as possible and we will tell you what can be done.</li>
+      <li>To protect everyone from false orders, the website limits how many orders can be sent from one phone number in a short time. If you reach the limit, call us and we'll complete your order by phone.</li>
+    </ul>
+
+    <h2 id="payment">5. Payment</h2>
+    <ul>
+      <li>You pay only after we confirm your order. We give you the payment details at that time.</li>
+      <li><b>Only pay using details given to you by {{s.business.name}} from our official number, {{s.contact.callPhoneDisplay}}{{#if waDiffers}} or WhatsApp {{s.contact.whatsappDisplay}}{{/if}}.</b> We will never ask you to pay into a personal number that has not come from us. If you are unsure, call us before paying.</li>
+      <li>Keep your payment confirmation. We record every payment against your order number.</li>
+    </ul>
+
+    {{#if inst.enabled}}
+    <h2 id="lipa-mdogo-mdogo">6. Lipa Mdogo Mdogo (pay in instalments)</h2>
+    <ul>
+      <li>Available on orders of {{kes inst.minOrderKes}} or more. You pay a deposit of at least {{inst.minDepositPercent}}% of the order, then the balance in {{inst.freqText}} payments over up to {{inst.maxMonths}} months.</li>
+      <li>You see the full schedule (every date and amount) before you send the order, and we confirm it with you.</li>
+      <li>{{inst.terms}}</li>
+      <li>The machine stays ours until it is fully paid, and we release it once the last payment is made.</li>
+      <li>Before you pay a deposit, we will tell you what happens to payments already made if a plan is cancelled.</li>
+    </ul>
+    {{/if}}
+
+    <h2 id="delivery">{{sec.delivery}}. Delivery and pickup</h2>
+    <ul>
+      <li>We deliver to any county in Kenya, or you can collect from our showroom in {{s.location.area}}.</li>
+      <li>We confirm the delivery cost and the expected timing with you before you pay. Timings are our best estimate; we'll keep you informed if anything changes.</li>
+      <li>Please check your machine when you receive it. If anything is damaged, missing or not what you ordered, tell us straight away, and if possible take photos before you use it.</li>
+      <li>The machine is your responsibility once it has been delivered to you or collected by you.</li>
+    </ul>
+
+    <h2 id="faults">{{sec.faults}}. Faults, warranty and returns</h2>
+    <ul>
+      <li>Where a machine comes with a manufacturer's or supplier's warranty, we tell you the warranty terms for that machine before you buy. Ask us if you need them in writing.</li>
+      <li>If a machine is faulty, not as described or not fit for its normal purpose, contact us as soon as you notice. We will inspect it and repair, replace or refund it in line with your rights under the Consumer Protection Act, 2012.</li>
+      <li>Warranties and these rights don't cover damage caused by misuse, accidents, wrong fuel or oil, lack of servicing, or repairs by someone else.</li>
+      <li>If you simply change your mind about a machine that is not faulty, talk to us: we will tell you whether it can be returned or exchanged and on what conditions before you send it back.</li>
+    </ul>
+
+    <h2 id="use">{{sec.use}}. Using your machine safely</h2>
+    <p>Farm machinery can cause serious injury. Read the maker's manual, use the right safety guards and protective gear, keep children away, and follow the maker's servicing instructions. Ask us if you are unsure how to use a machine.</p>
+
+    <h2 id="liability">{{sec.liability}}. Our responsibility to you</h2>
+    <ul>
+      <li>We are responsible for supplying what you ordered with reasonable care and skill, and for the rights you have by law.</li>
+      <li>We are not responsible for losses we could not reasonably have expected, or for losses caused by events outside our control (for example floods, road closures or strikes), but we will tell you and work with you to find a solution.</li>
+      <li>Nothing in these terms limits our responsibility where the law does not allow it to be limited.</li>
+    </ul>
+
+    <h2 id="site">{{sec.site}}. Using this website</h2>
+    <ul>
+      <li>Use the website only for lawful purposes. Don't try to break into it, overload it, or send false orders or requests.</li>
+      <li>The website's design, text and our own photos belong to {{s.business.name}} or the people who licensed them to us. Product names and logos belong to their makers.</li>
+      <li>Links to other services (such as WhatsApp or Google Maps) are provided for your convenience; their own terms apply when you use them.</li>
+    </ul>
+
+    <h2 id="changes">{{sec.changes}}. Changes and the law</h2>
+    <p>We may update these terms from time to time. The version on this page when you place an order applies to that order. These terms are governed by the laws of Kenya, and the courts of Kenya can deal with any dispute. Please talk to us first: most problems can be solved with a phone call.</p>
+
+    <h2 id="contact">{{sec.contact}}. Contact us</h2>
+    {{> contact}}
+  </article>
+</div>
