@@ -804,6 +804,65 @@ function JAccount() {
       h("div", { className: "jx-co-b" }, error && h("p", { className: "jx-co-err", role: "alert" }, error), body)));
 }
 
+/* ---------- Floating WhatsApp chat ---------- */
+/** The WhatsApp glyph (Simple Icons, CC0), so the button is recognisable at a glance. */
+function JWaGlyph(props) {
+  return h("svg", { viewBox: "0 0 24 24", width: 28, height: 28, fill: "currentColor", focusable: "false", ...props },
+    h("path", { d: "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" }));
+}
+function JWaFab() {
+  const u = jui();
+  const { state, cartOpen, checkoutOpen } = y();
+  const [open, setOpen] = l.useState(false);
+  const [teaser, setTeaser] = l.useState(false);
+  const btn = l.useRef(null);
+  // A short invitation, once per visit, after the visitor has had time to look around.
+  l.useEffect(() => {
+    let seen = false;
+    try { seen = sessionStorage.getItem("jx-wa-teaser") === "1"; } catch (_e) { /* private mode */ }
+    if (seen) return;
+    const t = setTimeout(() => { setTeaser(true); try { sessionStorage.setItem("jx-wa-teaser", "1"); } catch (_e) { /* ignore */ } }, 9000);
+    return () => clearTimeout(t);
+  }, []);
+  l.useEffect(() => {
+    if (!open) return;
+    const k = (ev) => { if (ev.key === "Escape") { setOpen(false); if (btn.current) btn.current.focus(); } };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [open]);
+  // Out of the way while the cart, checkout, a product or the account panel is open.
+  const busy = !!(u.quick || u.wishOpen || u.account || cartOpen || checkoutOpen);
+  if (!JHASWA || busy) return null;
+  const cart = state.cart;
+  const hi = "Hello " + JBIZ + ", ";
+  const cartTxt = cart.length ? " (" + cart.map((x) => x.qty + "× " + x.name).join(", ") + ")" : "";
+  const topics = [
+    ["Price & availability", hi + "I'd like to check the price and availability of" + (cart.length ? " these items" + cartTxt + "." : ": ")],
+    ["Delivery to my area", hi + "do you deliver to my area? I'm in: "],
+    ["Lipa Mdogo Mdogo", hi + "I'd like to buy on Lipa Mdogo Mdogo (deposit, then small payments)" + (cart.length ? " for" + cartTxt : "") + ". How does it work?"],
+    ["Help me choose a machine", hi + "I need help choosing the right machine for my farm. This is what I need it for: "],
+  ];
+  const start = hi + (cart.length ? "I have a question about the items in my cart" + cartTxt + "." : "I have a question.");
+  const go = () => { setOpen(false); setTeaser(false); };
+  return h("div", { className: "jx-wa" + (open ? " is-open" : "") },
+    open && h("div", { className: "jx-wa-card", role: "dialog", "aria-modal": "false", "aria-labelledby": "jx-wa-t", id: "jx-wa-card" },
+      h("div", { className: "jx-wa-h" },
+        h("span", { className: "jx-wa-av", "aria-hidden": true }, h(JWaGlyph, { width: 22, height: 22 })),
+        h("span", { className: "jx-wa-ht" }, h("b", { id: "jx-wa-t" }, JBIZ), h("small", null, "WhatsApp · ", JWAPHONE)),
+        h("button", { type: "button", className: "jx-wa-x", "aria-label": "Close WhatsApp chat", onClick: () => { setOpen(false); if (btn.current) btn.current.focus(); } }, h(S, null))),
+      h("div", { className: "jx-wa-b" },
+        h("p", { className: "jx-wa-msg" }, "Hello! 👋 Welcome to ", JBIZ, ". Ask us about any machine, prices, delivery or Lipa Mdogo Mdogo and we'll reply on WhatsApp."),
+        h("p", { className: "jx-wa-l" }, "Choose a topic or start a chat:"),
+        h("div", { className: "jx-wa-topics" }, topics.map(([t, m]) => h("a", { key: t, href: jwa(m), target: "_blank", rel: "noopener noreferrer", onClick: go }, t))),
+        h("a", { className: "jx-btn jx-btn-wa jx-btn-lg jx-btn-full", href: jwa(start), target: "_blank", rel: "noopener noreferrer", onClick: go }, h(JWaGlyph, { width: 20, height: 20, "aria-hidden": true }), "Start chat"),
+        h("p", { className: "jx-wa-f" }, "Opens WhatsApp. Prefer to talk? Call ", h("a", { href: JTEL }, JPHONE), "."))),
+    !open && teaser && h("div", { className: "jx-wa-tease", role: "status" },
+      h("button", { type: "button", className: "jx-wa-tease-b", onClick: () => { setTeaser(false); setOpen(true); } }, h("b", null, "Need help choosing?"), " Chat with us on WhatsApp"),
+      h("button", { type: "button", className: "jx-wa-tease-x", "aria-label": "Dismiss", onClick: () => setTeaser(false) }, h(S, null))),
+    h("button", { type: "button", ref: btn, className: "jx-wa-fab", "aria-label": open ? "Close WhatsApp chat" : "Chat with " + JBIZ + " on WhatsApp", "aria-expanded": open, "aria-controls": "jx-wa-card", title: "Chat on WhatsApp", onClick: () => { setTeaser(false); setOpen(!open); } },
+      open ? h(S, { "aria-hidden": true }) : h(JWaGlyph, { "aria-hidden": true })));
+}
+
 /* ---------- Toasts ---------- */
 function JToasts() {
   const { toasts } = y();
@@ -911,6 +970,6 @@ function Xs() {
         h("main", { id: "main" },
           h(JHero, null), h(JValues, null), h(JCats, null), h(JShop, null), h(JNew, null), h(JFeatured, null), h(JHow, null), h(JWhy, null), h(JContact, null)),
         h(JFooter, null),
-        h(JCart, null), h(JWish, null), h(JQuick, null), h(JCheckout, null), h(JAccount, null), h(JToasts, null), h(JBar, null))));
+        h(JCart, null), h(JWish, null), h(JQuick, null), h(JCheckout, null), h(JAccount, null), h(JToasts, null), h(JBar, null), h(JWaFab, null))));
 }
 export { Xs as component };

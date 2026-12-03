@@ -569,3 +569,41 @@ body.jx-has-bar{padding-bottom:72px}
 .jx-acc-more[open] summary{margin-bottom:10px}
 .jx-co-f .jx-wa-alt{color:var(--jx-wa)!important;font-weight:500}
 .jx-co-f .jx-wa-alt svg{width:18px;height:18px}
+
+/* ---------- Floating WhatsApp chat ---------- */
+.jx-wa{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:950;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
+.jx-wa>*{pointer-events:auto}
+body.jx-has-bar .jx-wa{bottom:calc(84px + env(safe-area-inset-bottom))}
+@media(min-width:768px){.jx-wa{right:24px;bottom:24px}body.jx-has-bar .jx-wa{bottom:24px}.jx-toasts{bottom:100px}}
+.jx-wa-fab{width:60px;height:60px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.22),0 2px 4px rgba(0,0,0,.12);transition:transform .15s ease,box-shadow .15s ease,background .15s}
+.jx-wa-fab:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 10px 24px rgba(0,0,0,.26)}
+.jx-wa-fab:active{transform:scale(.97)}
+.jx-wa.is-open .jx-wa-fab{background:#128c4f}
+.jx-wa-fab svg{width:30px;height:30px}
+.jx-wa.is-open .jx-wa-fab svg{width:24px;height:24px}
+.jx-wa-card{width:min(340px,calc(100vw - 32px));background:#fff;border-radius:16px;box-shadow:0 16px 40px rgba(16,24,40,.24);overflow:hidden;animation:jxUp .2s ease;transform-origin:bottom right}
+.jx-wa-h{display:flex;align-items:center;gap:10px;padding:14px 10px 14px 16px;background:#075e54;color:#fff}
+.jx-wa-av{width:40px;height:40px;flex:none;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center}
+.jx-wa-ht{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.jx-wa-ht b{font-size:15px}
+.jx-wa-ht small{font-size:12px;opacity:.85}
+.jx-wa-x{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.jx-wa-x:hover{background:rgba(255,255,255,.14)}
+.jx-wa-x svg{width:18px;height:18px}
+.jx-wa-b{padding:14px 16px 16px;background:#efeae2;display:flex;flex-direction:column;gap:10px}
+.jx-wa-msg{position:relative;align-self:flex-start;max-width:92%;background:#fff;border-radius:0 10px 10px 10px;padding:9px 11px;font-size:14px;line-height:1.45;color:#1f2130;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.jx-wa-l{font-size:12px;color:#54656f;margin-top:2px}
+.jx-wa-topics{display:flex;flex-wrap:wrap;gap:6px}
+.jx-wa-topics a{padding:7px 12px;border-radius:16px;background:#fff;border:1px solid #cfe9d9;color:#0f7b3f!important;font-size:13px;font-weight:500;line-height:1.2}
+.jx-wa-topics a:hover{background:#e7f7ed;border-color:#25d366}
+.jx-wa-b .jx-btn-wa{margin-top:2px;background:#25d366;color:#0b3d22!important;font-weight:700}
+.jx-wa-b .jx-btn-wa:hover{filter:brightness(.96)}
+.jx-wa-f{font-size:12px;color:#54656f;text-align:center}
+.jx-wa-f a{color:#075e54;text-decoration:underline}
+.jx-wa-tease{position:relative;max-width:240px;animation:jxUp .25s ease}
+.jx-wa-tease-b{display:block;text-align:left;background:#fff;border-radius:12px 12px 4px 12px;padding:10px 30px 10px 12px;font-size:13px;line-height:1.4;color:#1f2130;box-shadow:0 8px 24px rgba(16,24,40,.18)}
+.jx-wa-tease-b b{display:block;font-size:14px;color:#075e54}
+.jx-wa-tease-x{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#54656f}
+.jx-wa-tease-x:hover{background:#f0f2f5}
+.jx-wa-tease-x svg{width:14px;height:14px}
+@media print{.jx-wa{display:none}}
