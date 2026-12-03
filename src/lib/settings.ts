@@ -50,6 +50,21 @@ export const settingSchemas = {
     /** Slug of the product shown in the "Featured machine" section. */
     productSlug: z.string().min(1).nullable(),
   }),
+  /** "What our customers say" on the homepage: real customers' words only. The section is hidden while empty. */
+  testimonials: z.object({
+    items: z
+      .array(
+        z.object({
+          name: z.string().trim().min(2, "Customer name is too short").max(60),
+          /** Town or county, e.g. "Machakos". */
+          place: z.string().trim().max(60),
+          /** What they bought, e.g. "7.5 HP chaff cutter". */
+          machine: z.string().trim().max(80),
+          quote: z.string().trim().min(10, "Testimonial is too short").max(400),
+        }),
+      )
+      .max(12, "At most 12 testimonials"),
+  }),
 } as const;
 
 export type SettingKey = keyof typeof settingSchemas;
@@ -77,6 +92,7 @@ export const defaultSettings: { [K in SettingKey]: SettingValue<K> } = {
       "Tractors, chaff cutters, water pumps, generators, solar kits and more, with honest advice to help you choose the right machine for your farm.",
   },
   featured: { productSlug: null },
+  testimonials: { items: [] },
   installments: {
     enabled: true,
     minDepositPercent: 30,

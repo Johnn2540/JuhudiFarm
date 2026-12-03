@@ -21,6 +21,8 @@ let JMAP = "https://www.google.com/maps/search/?api=1&query=Mlolongo%2C+Nairobi%
 let JBIZ = "Juhudi Farm";
 let JHERO = { title: "Farm machinery that works as hard as you do", subtitle: "Tractors, chaff cutters, water pumps, generators, solar kits and more, with honest advice to help you choose the right machine for your farm." };
 let JFEATURED = null;
+/** Homepage testimonials (Admin → Site settings). Real customers only; the section is hidden while empty. */
+let JTESTI = [];
 let JMPESA = false;
 /** Lipa Mdogo Mdogo rules (admin-editable; defaults mirror the server's). */
 let JINST = { enabled: true, minDepositPercent: 30, maxMonths: 6, minOrderKes: 10000, allowWeekly: true, allowMonthly: true, terms: "Pay a deposit to reserve your machine, then pay the balance in small amounts. We release the machine once it is fully paid. Missed payments may extend the plan; talk to us if you need more time." };
@@ -43,6 +45,7 @@ function japply(d) {
   if (s.business) JBIZ = s.business.name;
   if (s.hero) JHERO = s.hero;
   if (s.featured) JFEATURED = s.featured.productSlug;
+  if (s.testimonials && Array.isArray(s.testimonials.items)) JTESTI = s.testimonials.items;
   if (s.installments) JINST = s.installments;
   if (Array.isArray(d.products)) JPROD = d.products;
   if (Array.isArray(d.categories)) JCATS = d.categories.map((c) => ({ name: c.name, icon: c.icon || "", slug: c.slug }));
@@ -263,7 +266,7 @@ function JHero() {
     ["j-chaff", "/products/chaff-cutter.webp", "jx-hero-main", 640, 640],
     ["j-new-05", "/products/image-8.webp", "jx-hero-s1", 574, 534],
     ["j-engines", "/products/diesel-engine.webp", "jx-hero-s2", 551, 603],
-  ].map(([id, src, cls, w, hh]) => { const p = pick(id); return { p, src: (p && p.image) || src, cls, w, hh }; }).filter((a) => a.p);
+  ].map(([id, src, cls, w, hh]) => ({ p: pick(id), src, cls, w, hh })).filter((a) => a.p);
   return h("section", { className: "jx-hero", id: "top" },
     h("div", { className: "jx-wrap jx-hero-in" },
       h("div", { className: "jx-hero-txt" },
@@ -279,7 +282,7 @@ function JHero() {
           h("li", null, h(P, { "aria-hidden": true }), "Showroom in ", JADDR1))),
       h("div", { className: "jx-hero-art" },
         art.map((a, i) => h("button", { type: "button", key: a.p.id, className: "jx-hero-card " + a.cls, onClick: () => u.setQuick(a.p) },
-          h("img", { src: a.src, srcSet: a.p.thumb ? jsrc(a.src, a.p.thumb) : a.src.startsWith("/products/") ? jsrc(a.src) : undefined, sizes: i === 0 ? "(max-width: 899px) 55vw, 330px" : "(max-width: 899px) 40vw, 240px", alt: "", width: a.w, height: a.hh, fetchPriority: i === 0 ? "high" : "auto", loading: i === 0 ? "eager" : "lazy", decoding: "async" }),
+          h("img", { src: a.src, srcSet: jsrc(a.src), sizes: i === 0 ? "(max-width: 899px) 55vw, 330px" : "(max-width: 899px) 40vw, 240px", alt: "", width: a.w, height: a.hh, fetchPriority: i === 0 ? "high" : "auto", loading: i === 0 ? "eager" : "lazy", decoding: "async" }),
           h("span", { className: "jx-chip" }, h("span", null, a.p.name), h("b", null, g(a.p.price))))))));
 }
 

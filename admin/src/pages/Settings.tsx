@@ -8,8 +8,12 @@ type Settings = {
   location: { area: string; city: string; country: string; mapUrl: string };
   hero: { title: string; subtitle: string };
   featured: { productSlug: string | null };
+  testimonials: { items: Testimonial[] };
   installments: { enabled: boolean; minDepositPercent: number; maxMonths: number; minOrderKes: number; allowWeekly: boolean; allowMonthly: boolean; terms: string };
 };
+
+type Testimonial = { name: string; place: string; machine: string; quote: string };
+const MAX_TESTIMONIALS = 12;
 
 const toE164 = (s: string) => {
   const d = s.replace(/[\s\-().]/g, "");
@@ -87,6 +91,44 @@ export function Settings({ canEdit }: { canEdit: boolean }) {
         </Field>
         <div className="form-actions wide"><button className="btn primary" disabled={dis}>Save</button></div>
       </form>
+      <Testimonials canEdit={canEdit} busy={busy} items={s.testimonials.items}
+        onChange={(items) => setS({ ...s, testimonials: { items } })}
+        onSave={() => void save("testimonials", s.testimonials)} />
     </>
+  );
+}
+
+/** Homepage testimonials: real customers' words, shown in "What our customers say" (hidden while the list is empty). */
+function Testimonials({ items, canEdit, busy, onChange, onSave }: { items: Testimonial[]; canEdit: boolean; busy: boolean; onChange: (items: Testimonial[]) => void; onSave: () => void }) {
+  const set = (i: number, patch: Partial<Testimonial>) => onChange(items.map((t, j) => (j === i ? { ...t, ...patch } : t)));
+  const move = (i: number, d: -1 | 1) => { const a = [...items]; [a[i], a[i + d]] = [a[i + d]!, a[i]!]; onChange(a); };
+  return (
+    <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); onSave(); }}>
+      <h2 className="wide">Customer testimonials</h2>
+      <p className="muted small wide" style={{ margin: 0 }}>
+        Shown on the homepage under “What our customers say”. Only use real customers’ own words, with their permission. The section is hidden while this list is empty.
+      </p>
+      {items.length === 0 && <p className="wide muted">No testimonials yet.</p>}
+      {items.map((t, i) => (
+        <fieldset key={i} className="testi-row wide" disabled={!canEdit}>
+          <legend>Testimonial {i + 1}</legend>
+          <div className="form-grid">
+            <Field label="Customer name"><input required minLength={2} maxLength={60} value={t.name} onChange={(e) => set(i, { name: e.target.value })} /></Field>
+            <Field label="Town or county" hint="Optional, e.g. Machakos"><input maxLength={60} value={t.place} onChange={(e) => set(i, { place: e.target.value })} /></Field>
+            <Field label="Machine bought" hint="Optional, e.g. 7.5 HP chaff cutter"><input maxLength={80} value={t.machine} onChange={(e) => set(i, { machine: e.target.value })} /></Field>
+            <Field label="What they said" wide hint={`${t.quote.trim().length}/400 characters`}><textarea rows={3} required minLength={10} maxLength={400} value={t.quote} onChange={(e) => set(i, { quote: e.target.value })} /></Field>
+          </div>
+          <div className="row-actions">
+            <button type="button" className="btn small" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move testimonial ${i + 1} up`}>↑ Up</button>
+            <button type="button" className="btn small" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label={`Move testimonial ${i + 1} down`}>↓ Down</button>
+            <button type="button" className="btn small danger" onClick={() => onChange(items.filter((_, j) => j !== i))}>Remove</button>
+          </div>
+        </fieldset>
+      ))}
+      <div className="form-actions wide">
+        <button type="button" className="btn" disabled={!canEdit || items.length >= MAX_TESTIMONIALS} onClick={() => onChange([...items, { name: "", place: "", machine: "", quote: "" }])}>+ Add testimonial</button>
+        <button className="btn primary" disabled={!canEdit || busy}>Save testimonials</button>
+      </div>
+    </form>
   );
 }

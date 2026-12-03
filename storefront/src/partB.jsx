@@ -171,6 +171,26 @@ function JWhy() {
           h("h3", null, t), h("p", null, s))))));
 }
 
+/* ---------- Testimonials: real customers' words from Admin → Site settings (hidden while there are none) ---------- */
+const jinitials = (n) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+function JTesti() {
+  jui();
+  const items = JTESTI.filter((t) => t && t.name && t.quote);
+  if (!items.length) return null;
+  return h("section", { className: "jx-sec jx-testi", id: "testimonials", "aria-labelledby": "jx-testi-h" },
+    h("div", { className: "jx-wrap" },
+      h("div", { className: "jx-sec-h" },
+        h("span", { className: "jx-tagline" }, "Testimonials"),
+        h("h2", { id: "jx-testi-h" }, "What our customers say"),
+        h("p", null, "Farmers who bought their machines from ", JBIZ)),
+      h("ul", { className: "jx-testi-g" }, items.map((t, i) => h("li", { key: i, className: "jx-testi-c" },
+        h("figure", null,
+          h("blockquote", null, h("p", null, t.quote)),
+          h("figcaption", null,
+            h("span", { className: "jx-testi-av", "aria-hidden": true }, jinitials(t.name)),
+            h("span", null, h("b", null, t.name), (t.place || t.machine) ? h("small", null, [t.place, t.machine].filter(Boolean).join(" · ")) : null))))))));
+}
+
 /* ---------- Contact ---------- */
 function JContact() {
   jui();
@@ -1127,7 +1147,7 @@ function Xs() {
         h(JTop, null),
         h(JHeader, null),
         h("main", { id: "main" },
-          h(JHero, null), h(JValues, null), h(JCats, null), h(JShop, null), h(JNew, null), h(JFeatured, null), h(JHow, null), h(JWhy, null), h(JContact, null)),
+          h(JHero, null), h(JValues, null), h(JCats, null), h(JShop, null), h(JNew, null), h(JFeatured, null), h(JHow, null), h(JWhy, null), h(JTesti, null), h(JContact, null)),
         h(JFooter, null),
         h(JCart, null), h(JWish, null), h(JQuick, null), h(JCheckout, null), h(JAccount, null), h(JToasts, null), h(JBar, null), h(JWaFab, null))));
 }

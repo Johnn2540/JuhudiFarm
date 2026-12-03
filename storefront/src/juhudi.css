@@ -678,3 +678,19 @@ body.jx-has-bar .jx-wa{bottom:calc(84px + env(safe-area-inset-bottom))}
 .jx-maccts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
 .jx-maccts .jx-btn{justify-content:center;min-height:44px;padding:8px 10px}
 .jx-maccts .jx-madmin{border-style:dashed}
+
+/* ---------- Testimonials ---------- */
+.jx-testi{background:#fff;content-visibility:auto;contain-intrinsic-size:auto 560px}
+.jx-testi-g{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 12px;margin:0 -2px;list-style:none;scrollbar-width:thin}
+.jx-testi-c{flex:0 0 86%;scroll-snap-align:start;display:flex;min-width:0}
+@media(min-width:600px){.jx-testi-g{display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow:visible;padding:0;margin:0}.jx-testi-c{flex:none}}
+@media(min-width:1024px){.jx-testi-g{grid-template-columns:repeat(3,1fr)}}
+.jx-testi-c figure{margin:0;flex:1;display:flex;flex-direction:column;gap:16px;background:var(--jx-bg);border-radius:12px;padding:22px 20px 18px;min-width:0}
+.jx-testi-c blockquote{margin:0;flex:1}
+.jx-testi-c blockquote::before{content:"\201C";display:block;height:28px;font:900 56px/1 Georgia,"Times New Roman",serif;color:var(--jx-a)}
+.jx-testi-c blockquote p{font-size:15px;line-height:1.6;color:var(--jx-ink);overflow-wrap:anywhere}
+.jx-testi-c figcaption{display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid var(--jx-line)}
+.jx-testi-av{width:42px;height:42px;border-radius:50%;background:var(--jx-p);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;flex:none}
+.jx-testi-c figcaption b{display:block;font-size:15px;color:var(--jx-ink)}
+.jx-testi-c figcaption small{display:block;font-size:13px;color:var(--jx-ink2);margin-top:2px}
+.jx-sec-h p{text-wrap:balance}

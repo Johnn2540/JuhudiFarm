@@ -226,3 +226,8 @@ input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; accent-color:
 .topbar .jbrand-logo { width: 56px; height: 30px; }
 .topbar .jbrand-t b { font-size: 18px; }
 .topbar .jbrand-t small { font-size: 11px; }
+
+/* Settings: testimonial editor */
+.testi-row { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px 14px; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.testi-row legend { font-weight: 600; font-size: 13px; padding: 0 6px; color: var(--ink2); }
+.testi-row .row-actions { justify-content: flex-start; }
