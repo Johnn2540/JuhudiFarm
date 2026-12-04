@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, kes, type Category, type Paged, type Product } from "../api";
 import { Link, useRouter } from "../router";
 import { Field, Loading, PageHead, Pager, useAction, useLoad, useToast } from "../ui";
+import { Icon } from "../icons";
 
 const STOCK: Record<Product["stockStatus"], string> = { in_stock: "In stock", low: "Low stock", out: "Out of stock", on_request: "Ask for availability" };
 
@@ -49,7 +50,7 @@ export function Products() {
                 }
               }}
             />
-            <Link to="/products/new" className="btn primary">+ Add product</Link>
+            <Link to="/products/new" className="btn primary"><Icon name="plus" size={16} />Add product</Link>
           </>
         }
       />
@@ -71,7 +72,7 @@ export function Products() {
       {!data ? <Loading error={error} /> : data.rows.length === 0 ? <div className="state">No products found.</div> : (
         <div className="card flush">
           <table className="table">
-            <thead><tr><th></th><th>Product</th><th>Category</th><th>Stock</th><th className="num">Price</th></tr></thead>
+            <thead><tr><th></th><th>Product</th><th className="hide-m">Category</th><th className="hide-m">Stock</th><th className="num">Price</th></tr></thead>
             <tbody>
               {data.rows.map((p) => (
                 <tr key={p.id} className={p.isActive ? "" : "dim"}>
@@ -79,10 +80,11 @@ export function Products() {
                   <td>
                     <Link to={`/products/${p.id}`}><b>{p.name}</b></Link>
                     <div className="muted small">/p/{p.slug}{p.isNew && <span className="tag">New</span>}{p.isFeatured && <span className="tag">Featured</span>}{!p.isActive && <span className="tag gray">Archived</span>}</div>
+                    <div className="muted small show-m">{p.category?.name} · {STOCK[p.stockStatus]}</div>
                   </td>
-                  <td>{p.category?.name}</td>
-                  <td>{STOCK[p.stockStatus]}</td>
-                  <td className="num">{p.priceKes === null ? <span className="muted">On request</span> : kes(p.priceKes)}</td>
+                  <td className="hide-m">{p.category?.name}</td>
+                  <td className="hide-m">{STOCK[p.stockStatus]}</td>
+                  <td className="num price-cell"><QuickPrice p={p} onSaved={reload} /></td>
                 </tr>
               ))}
             </tbody>
@@ -94,15 +96,60 @@ export function Products() {
   );
 }
 
+/**
+ * Price column: shows the price (and whether customers can see it) with a quick editor,
+ * so prices can be changed or hidden without opening the product.
+ */
+function QuickPrice({ p, onSaved }: { p: Product; onSaved: () => void }) {
+  const [edit, setEdit] = useState(false);
+  const [price, setPrice] = useState("");
+  const [hide, setHide] = useState(false);
+  const { busy, run } = useAction();
+  const open = () => {
+    setPrice(p.priceKes?.toString() ?? "");
+    setHide(p.hidePrice);
+    setEdit(true);
+  };
+  if (!edit)
+    return (
+      <span className="price-v">
+        {p.priceKes === null ? <span className="muted">Ask for price</span> : <span>{kes(p.priceKes)}</span>}
+        {p.hidePrice && p.priceKes !== null && <span className="tag hidden" title="Customers see “Ask for price”"><Icon name="eyeOff" size={12} />Hidden</span>}
+        <button type="button" className="btn small icon ghost" aria-label={`Change the price of ${p.name}`} title="Change price" onClick={open}><Icon name="edit" size={15} /></button>
+      </span>
+    );
+  const value = intOrNull(price);
+  const bad = value !== null && (!Number.isFinite(value) || value < 0 || value > 100_000_000);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (bad) return;
+    if (await run(() => api.patch(`/api/admin/products/${p.id}`, { priceKes: value, hidePrice: hide }), "Price saved")) {
+      setEdit(false);
+      onSaved();
+    }
+  };
+  return (
+    <form className="qp" onSubmit={save} onKeyDown={(e) => { if (e.key === "Escape") setEdit(false); }}>
+      <input inputMode="numeric" autoFocus aria-label="Price in KSh" placeholder="Empty = ask for price" value={price} onChange={(e) => setPrice(e.target.value)} aria-invalid={bad} />
+      <label className="check"><input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} /> Hide from customers</label>
+      {bad && <span className="small err-text">Enter a whole number of shillings.</span>}
+      <span className="qp-acts">
+        <button type="button" className="btn small" onClick={() => setEdit(false)}>Cancel</button>
+        <button className="btn small primary" disabled={busy || bad}>{busy ? "Saving…" : "Save"}</button>
+      </span>
+    </form>
+  );
+}
+
 type Form = {
-  name: string; slug: string; sku: string; description: string; categoryId: string; priceKes: string; compareAtPriceKes: string;
+  name: string; slug: string; sku: string; description: string; categoryId: string; priceKes: string; compareAtPriceKes: string; hidePrice: boolean;
   stockStatus: Product["stockStatus"]; stockQty: string; isNew: boolean; isFeatured: boolean; isActive: boolean; specs: [string, string][];
 };
-const emptyForm: Form = { name: "", slug: "", sku: "", description: "", categoryId: "", priceKes: "", compareAtPriceKes: "", stockStatus: "on_request", stockQty: "", isNew: false, isFeatured: false, isActive: true, specs: [] };
+const emptyForm: Form = { name: "", slug: "", sku: "", description: "", categoryId: "", priceKes: "", compareAtPriceKes: "", hidePrice: false, stockStatus: "on_request", stockQty: "", isNew: false, isFeatured: false, isActive: true, specs: [] };
 
 const toForm = (p: Product): Form => ({
   name: p.name, slug: p.slug, sku: p.sku ?? "", description: p.description ?? "", categoryId: String(p.categoryId),
-  priceKes: p.priceKes?.toString() ?? "", compareAtPriceKes: p.compareAtPriceKes?.toString() ?? "", stockStatus: p.stockStatus,
+  priceKes: p.priceKes?.toString() ?? "", compareAtPriceKes: p.compareAtPriceKes?.toString() ?? "", hidePrice: p.hidePrice, stockStatus: p.stockStatus,
   stockQty: p.stockQty?.toString() ?? "", isNew: p.isNew, isFeatured: p.isFeatured, isActive: p.isActive, specs: Object.entries(p.specs ?? {}),
 });
 
@@ -130,6 +177,7 @@ export function ProductEdit({ id }: { id?: string }) {
       categoryId: Number(f.categoryId),
       priceKes: intOrNull(f.priceKes),
       compareAtPriceKes: intOrNull(f.compareAtPriceKes),
+      hidePrice: f.hidePrice,
       stockStatus: f.stockStatus,
       stockQty: intOrNull(f.stockQty),
       isNew: f.isNew,
@@ -153,6 +201,7 @@ export function ProductEdit({ id }: { id?: string }) {
         actions={<Link to="/products" className="btn">← All products</Link>}
       />
       <form className="card form-grid" onSubmit={save}>
+        <h2>Basics</h2>
         <Field label="Product name *" wide><input required minLength={2} maxLength={160} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. 10HP Diesel Chaff Cutter" /></Field>
         <Field label="Category *">
           <select required value={f.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
@@ -160,15 +209,27 @@ export function ProductEdit({ id }: { id?: string }) {
             {cats.data?.map((c) => <option key={c.id} value={c.id}>{c.name}{c.isActive ? "" : " (hidden)"}</option>)}
           </select>
         </Field>
-        <Field label="Price (KSh)" hint="Leave empty for “price on request” (customers will be asked to call)."><input inputMode="numeric" value={f.priceKes} onChange={(e) => set("priceKes", e.target.value)} placeholder="e.g. 70000" /></Field>
-        <Field label="Was price (KSh)" hint="Optional: shows as a crossed-out old price."><input inputMode="numeric" value={f.compareAtPriceKes} onChange={(e) => set("compareAtPriceKes", e.target.value)} /></Field>
+        <Field label="SKU / model number"><input value={f.sku} onChange={(e) => set("sku", e.target.value)} maxLength={60} /></Field>
+        <h2>Price</h2>
+        <div className="price-box wide">
+          <Field label="Price (KSh)" hint="Leave empty if you don't have a price yet: customers will be asked to call or WhatsApp you."><input inputMode="numeric" value={f.priceKes} onChange={(e) => set("priceKes", e.target.value)} placeholder="e.g. 70000" /></Field>
+          <Field label="Was price (KSh)" hint="Optional: shows as a crossed-out old price."><input inputMode="numeric" value={f.compareAtPriceKes} onChange={(e) => set("compareAtPriceKes", e.target.value)} /></Field>
+          <label className="check block">
+            <input type="checkbox" checked={f.hidePrice} onChange={(e) => set("hidePrice", e.target.checked)} />
+            <span>
+              <b>Hide the price from customers</b>
+              <small>The shop shows “Ask for price”, so customers call or WhatsApp you for it. The price stays saved here for you and your staff. A hidden-price product can't be ordered on the website until you show the price again.</small>
+            </span>
+          </label>
+        </div>
+        <h2>Stock</h2>
         <Field label="Stock">
           <select value={f.stockStatus} onChange={(e) => set("stockStatus", e.target.value as Form["stockStatus"])}>
             {Object.entries(STOCK).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </Field>
         <Field label="Quantity in stock" hint="Optional, for your records."><input inputMode="numeric" value={f.stockQty} onChange={(e) => set("stockQty", e.target.value)} /></Field>
-        <Field label="SKU / model number"><input value={f.sku} onChange={(e) => set("sku", e.target.value)} maxLength={60} /></Field>
+        <h2>Details</h2>
         <Field label="Web address" hint="Created from the name if left empty. Changing it breaks old links."><input value={f.slug} onChange={(e) => set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} placeholder="auto" /></Field>
         <Field label="Description" wide><textarea rows={5} maxLength={5000} value={f.description} onChange={(e) => set("description", e.target.value)} placeholder="Features, what's included, warranty…" /></Field>
         <div className="field wide">
@@ -182,6 +243,7 @@ export function ProductEdit({ id }: { id?: string }) {
           ))}
           <button type="button" className="btn small" onClick={() => set("specs", [...f.specs, ["", ""]])}>+ Add specification</button>
         </div>
+        <h2>Visibility</h2>
         <div className="field wide checks">
           <label className="check"><input type="checkbox" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Show in the shop</label>
           <label className="check"><input type="checkbox" checked={f.isNew} onChange={(e) => set("isNew", e.target.checked)} /> Mark as “New”</label>

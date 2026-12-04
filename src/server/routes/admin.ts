@@ -17,7 +17,7 @@ import type { Deps, Env } from "../app.ts";
 import { HttpError } from "../app.ts";
 import { audit } from "../services/audit.ts";
 import { invalidateCatalog } from "../services/catalog.ts";
-import { STATUS_LABEL, TRANSITIONS, changeStatus, customerUpdateText, getOrderDetail, recordPayment, setDeliveryFee } from "../services/orders.ts";
+import { PlanUpdate, STATUS_LABEL, TRANSITIONS, changeStatus, customerUpdateText, deleteOrder, getOrderDetail, recordPayment, setDeliveryFee, updateItemPrices, updatePlan } from "../services/orders.ts";
 import { getSettings, putSetting } from "../services/settings.ts";
 import { dueInstallments, eatDate, summarise } from "../services/installments.ts";
 import { removeProductImage, storeProductImage } from "../storage.ts";
@@ -33,13 +33,21 @@ function need(c: Context<Env>, roles: Role[]): AppUser {
   return u;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The ":id" of an order URL; anything that isn't a uuid can't be an order. */
+const orderIdParam = (c: Context) => {
+  const id = c.req.param("id") ?? "";
+  if (!UUID_RE.test(id)) throw new HttpError(404, "Order not found");
+  return id;
+};
+
 const page = (c: Context) => {
   const p = Math.max(1, Number(c.req.query("page") ?? 1) || 1);
   const size = Math.min(100, Math.max(1, Number(c.req.query("pageSize") ?? 25) || 25));
   return { limit: size, offset: (p - 1) * size, page: p, pageSize: size };
 };
 
-const ProductInput = z.object({
+const ProductFields = {
   name: z.string().trim().min(2).max(160),
   slug: z.string().trim().max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and dashes").optional(),
   sku: z.string().trim().max(60).nullable().optional(),
@@ -47,13 +55,26 @@ const ProductInput = z.object({
   categoryId: z.number().int().positive(),
   priceKes: z.number().int().min(0).max(100_000_000).nullable(),
   compareAtPriceKes: z.number().int().min(0).max(100_000_000).nullable().optional(),
-  stockStatus: z.enum(["in_stock", "low", "out", "on_request"]).default("on_request"),
+  hidePrice: z.boolean(),
+  stockStatus: z.enum(["in_stock", "low", "out", "on_request"]),
   stockQty: z.number().int().min(0).nullable().optional(),
-  isNew: z.boolean().default(false),
-  isFeatured: z.boolean().default(false),
-  isActive: z.boolean().default(true),
-  specs: z.record(z.string().max(60), z.string().max(200)).default({}),
+  isNew: z.boolean(),
+  isFeatured: z.boolean(),
+  isActive: z.boolean(),
+  specs: z.record(z.string().max(60), z.string().max(200)),
+};
+/** New product: anything left out gets its default. */
+const ProductInput = z.object({
+  ...ProductFields,
+  hidePrice: ProductFields.hidePrice.default(false),
+  stockStatus: ProductFields.stockStatus.default("on_request"),
+  isNew: ProductFields.isNew.default(false),
+  isFeatured: ProductFields.isFeatured.default(false),
+  isActive: ProductFields.isActive.default(true),
+  specs: ProductFields.specs.default({}),
 });
+/** Update: only the fields sent are changed (no defaults, so a quick price edit can't reset other fields). */
+const ProductPatch = z.object(ProductFields).partial();
 
 const CategoryInput = z.object({
   name: z.string().trim().min(2).max(60),
@@ -208,6 +229,36 @@ export function adminRoutes(deps: Deps) {
     return c.json(o);
   });
 
+  /** Admin: change the agreed unit price of one or more lines. */
+  r.post("/orders/:id/prices", async (c) => {
+    const u = need(c, ADMIN);
+    const body = z.object({ items: z.array(z.object({ itemId: z.number().int().positive(), unitPriceKes: z.number().int().min(0).max(100_000_000) })).min(1).max(50) }).parse(await c.req.json());
+    const { order, changes } = await updateItemPrices(db, orderIdParam(c), body.items, u.id);
+    if (changes.length) await audit(db, u.id, "order.prices", "order", order.id, { changes, totalKes: order.totalKes });
+    return c.json({ ok: true, changed: changes.length });
+  });
+
+  /** Admin: set the agreed payment plan (pay in full, or a deposit in shillings + number of payments). */
+  r.post("/orders/:id/plan", async (c) => {
+    const u = need(c, ADMIN);
+    const body = PlanUpdate.parse(await c.req.json());
+    const o = await updatePlan(db, orderIdParam(c), body, u.id);
+    await audit(db, u.id, "order.plan", "order", o.id, body);
+    return c.json({ ok: true });
+  });
+
+  /** Admin: delete an order for good. The caller must repeat the order number (?confirm=REF) as a safety check. */
+  r.delete("/orders/:id", async (c) => {
+    const u = need(c, ADMIN);
+    const id = orderIdParam(c);
+    const [o] = await db.select({ ref: schema.orders.ref }).from(schema.orders).where(eq(schema.orders.id, id));
+    if (!o) throw new HttpError(404, "Order not found");
+    if ((c.req.query("confirm") ?? "").trim().toUpperCase() !== o.ref.toUpperCase()) throw new HttpError(400, "Type the order number to confirm deleting it");
+    const removed = await deleteOrder(db, id);
+    await audit(db, u.id, "order.delete", "order", id, removed);
+    return c.json({ ok: true, ref: removed.ref });
+  });
+
   r.post("/orders/:id/payments", async (c) => {
     const u = need(c, STAFF);
     const body = z.object({ method: z.enum(["mpesa", "bank", "cash"]), amountKes: z.number().int().positive(), reference: z.string().trim().max(60).optional() }).parse(await c.req.json());
@@ -244,8 +295,8 @@ export function adminRoutes(deps: Deps) {
     need(c, STAFF);
     const rows = await db.query.products.findMany({ orderBy: [asc(schema.products.name)], with: { category: { columns: { name: true } } }, columns: { search: false } });
     const csv = toCsv([
-      ["slug", "name", "category", "price_kes", "stock_status", "is_active", "is_new", "is_featured", "sku"],
-      ...rows.map((p) => [p.slug, p.name, p.category.name, p.priceKes, p.stockStatus, p.isActive, p.isNew, p.isFeatured, p.sku]),
+      ["slug", "name", "category", "price_kes", "hide_price", "stock_status", "is_active", "is_new", "is_featured", "sku"],
+      ...rows.map((p) => [p.slug, p.name, p.category.name, p.priceKes, p.hidePrice, p.stockStatus, p.isActive, p.isNew, p.isFeatured, p.sku]),
     ]);
     c.header("Content-Type", "text/csv; charset=utf-8");
     c.header("Content-Disposition", `attachment; filename="juhudi-products-${new Date().toISOString().slice(0, 10)}.csv"`);
@@ -289,6 +340,7 @@ export function adminRoutes(deps: Deps) {
           ...(get("name") ? { name: get("name")! } : {}),
           ...(categoryId ? { categoryId } : {}),
           ...(price !== undefined ? { priceKes: price } : {}),
+          ...(bool(get("hide_price")) !== undefined ? { hidePrice: bool(get("hide_price"))! } : {}),
           ...(stock ? { stockStatus: stock as "in_stock" } : {}),
           ...(bool(get("is_active")) !== undefined ? { isActive: bool(get("is_active"))! } : {}),
           ...(bool(get("is_new")) !== undefined ? { isNew: bool(get("is_new"))! } : {}),
@@ -345,7 +397,8 @@ export function adminRoutes(deps: Deps) {
 
   r.patch("/products/:id", async (c) => {
     const u = need(c, STAFF);
-    const body = ProductInput.partial().parse(await c.req.json());
+    const body = ProductPatch.parse(await c.req.json());
+    if (!Object.keys(body).length) throw new HttpError(400, "Nothing to save");
     const id = c.req.param("id");
     try {
       const [p] = await db

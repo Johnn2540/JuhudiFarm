@@ -1,6 +1,7 @@
 import { api, day, kes, when, type Order, type OrderStatus } from "../api";
 import { Link } from "../router";
 import { Loading, PageHead, StatusBadge, useLoad } from "../ui";
+import { Icon, type IconName } from "../icons";
 
 type Stats = {
   ordersByStatus: Partial<Record<OrderStatus, number>>;
@@ -19,15 +20,15 @@ export function Dashboard() {
   const { data, error } = useLoad(() => api.get<Stats>("/api/admin/stats"), []);
   if (!data) return <Loading error={error} />;
   const s = data.ordersByStatus;
-  const cards = [
-    { label: "New orders", value: s.new ?? 0, to: "/orders?status=new", hot: (s.new ?? 0) > 0 },
-    { label: "Orders today", value: data.ordersToday, to: "/orders" },
-    { label: "Awaiting payment", value: (s.confirmed ?? 0) + (s.awaiting_payment ?? 0), to: "/orders?status=awaiting_payment" },
-    { label: "To deliver / collect", value: (s.paid ?? 0) + (s.dispatched ?? 0) + (s.ready_for_pickup ?? 0), to: "/orders?status=paid" },
-    { label: "Requests to call back", value: data.openInquiries, to: "/inquiries", hot: data.openInquiries > 0 },
-    { label: "Products in shop", value: data.activeProducts, to: "/products" },
-    { label: "Lipa Mdogo Mdogo due (7 days)", value: kes(data.installments.dueThisWeekKes), to: "/orders?status=confirmed" },
-    { label: "Lipa Mdogo Mdogo overdue", value: kes(data.installments.overdueKes), to: "/orders?status=confirmed", hot: data.installments.overdueKes > 0 },
+  const cards: { label: string; value: string | number; to: string; icon: IconName; hot?: boolean; bad?: boolean }[] = [
+    { label: "New orders", value: s.new ?? 0, to: "/orders?status=new", icon: "inbox", hot: (s.new ?? 0) > 0 },
+    { label: "Orders today", value: data.ordersToday, to: "/orders", icon: "sun" },
+    { label: "Awaiting payment", value: (s.confirmed ?? 0) + (s.awaiting_payment ?? 0), to: "/orders?status=awaiting_payment", icon: "wallet" },
+    { label: "To deliver / collect", value: (s.paid ?? 0) + (s.dispatched ?? 0) + (s.ready_for_pickup ?? 0), to: "/orders?status=paid", icon: "truck" },
+    { label: "Requests to call back", value: data.openInquiries, to: "/inquiries", icon: "requests", hot: data.openInquiries > 0 },
+    { label: "Products in shop", value: data.activeProducts, to: "/products", icon: "products" },
+    { label: "Lipa Mdogo Mdogo due (7 days)", value: kes(data.installments.dueThisWeekKes), to: "/orders?status=confirmed", icon: "calendar" },
+    { label: "Lipa Mdogo Mdogo overdue", value: kes(data.installments.overdueKes), to: "/orders?status=confirmed", icon: "alert", bad: data.installments.overdueKes > 0 },
   ];
   const integ = data.integrations;
   return (
@@ -35,7 +36,7 @@ export function Dashboard() {
       <PageHead title="Dashboard" sub="What needs your attention today" />
       <div className="cards">
         {cards.map((c) => (
-          <Link key={c.label} to={c.to} className={`card stat${c.hot ? " hot" : ""}`}><span>{c.label}</span><b>{c.value}</b></Link>
+          <Link key={c.label} to={c.to} className={`card stat${c.hot ? " hot" : ""}${c.bad ? " hot bad" : ""}`}><span>{c.label}</span><b>{c.value}</b><span className="stat-i"><Icon name={c.icon} size={20} /></span></Link>
         ))}
       </div>
       <div className="grid2">

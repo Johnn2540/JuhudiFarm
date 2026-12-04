@@ -71,8 +71,9 @@ export async function getCatalog(db: AnyDb): Promise<StoreCatalog> {
       name: p.name,
       category: cat.name,
       description: p.description,
-      price: p.priceKes,
-      oldPrice: p.compareAtPriceKes,
+      // A hidden price never leaves the server: customers see "Ask for price".
+      price: p.hidePrice ? null : p.priceKes,
+      oldPrice: p.hidePrice ? null : p.compareAtPriceKes,
       stock: STOCK[p.stockStatus],
       image: url ?? "",
       thumb: thumbUrl,

@@ -98,6 +98,8 @@ export const products = pgTable(
     /** NULL = "price on request". */
     priceKes: integer("price_kes"),
     compareAtPriceKes: integer("compare_at_price_kes"),
+    /** Keep the price for staff but show customers "Ask for price" (and don't sell it online). */
+    hidePrice: boolean("hide_price").notNull().default(false),
     stockStatus: stockStatus("stock_status").notNull().default("on_request"),
     stockQty: integer("stock_qty"),
     isNew: boolean("is_new").notNull().default(false),
@@ -246,6 +248,8 @@ export const orders = pgTable(
     paymentPlan: paymentPlan("payment_plan").notNull().default("full"),
     /** Lipa Mdogo Mdogo: deposit percentage chosen, how often and how many payments after the deposit. */
     planDepositPercent: integer("plan_deposit_percent"),
+    /** Deposit in shillings when an admin set an exact amount; NULL = use planDepositPercent. */
+    planDepositKes: integer("plan_deposit_kes"),
     planFrequency: planFrequency("plan_frequency"),
     planCount: integer("plan_count"),
     createdAt: createdAt(),
@@ -258,6 +262,7 @@ export const orders = pgTable(
     index("orders_user_idx").on(t.userId),
     check("orders_amounts_nonneg", sql`${t.subtotalKes} >= 0 AND ${t.totalKes} >= 0 AND (${t.deliveryFeeKes} IS NULL OR ${t.deliveryFeeKes} >= 0)`),
     check("orders_delivery_needs_town", sql`${t.fulfilment} = 'pickup' OR ${t.town} IS NOT NULL`),
+    check("orders_plan_deposit_nonneg", sql`${t.planDepositKes} IS NULL OR ${t.planDepositKes} >= 0`),
     check("orders_plan_complete", sql`${t.paymentPlan} = 'full' OR (${t.planDepositPercent} IS NOT NULL AND ${t.planFrequency} IS NOT NULL AND ${t.planCount} IS NOT NULL)`),
   ],
 );

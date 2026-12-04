@@ -72,7 +72,9 @@ export function createApp(deps: Deps) {
     // Browsers re-check every time (a cheap 304 when nothing changed), so admin edits show on the next page load.
     // BOOT keeps tags from an earlier server process from matching after a restart.
     const etag = `W/"catalog-${BOOT}-${data.version}"`;
-    c.header("Cache-Control", "no-cache");
+    // Same for every visitor: Vercel's edge (Mumbai for Kenya) answers instead of the US server, refreshing every
+    // ~10 s, so admin changes (prices, hidden prices, stock) reach the shop within about a minute at most.
+    edgeCache(c, 10, 50);
     c.header("ETag", etag);
     if (c.req.header("If-None-Match") === etag) return c.body(null, 304);
     return c.json(data);
@@ -309,7 +311,7 @@ export function createApp(deps: Deps) {
         inst: { ...i, freqText: freq || "regular" },
         sec: { delivery: n, faults: n + 1, use: n + 2, liability: n + 3, site: n + 4, changes: n + 5, contact: n + 6 },
       });
-      c.header("Cache-Control", "no-cache");
+      edgeCache(c, 300, 86_400);
       return c.html(html);
     });
     app.get(`/${page}/`, (c) => c.redirect(`/${page}`, 301));
@@ -362,13 +364,14 @@ export function createApp(deps: Deps) {
       .replace(/<meta name="description"[^>]*>/, "")
       .replace(/<meta property="og:(title|description|image)"[^>]*>/g, "")
       .replace("</head>", `${head}</head>`);
+    edgeCache(c, 60, 600);
     return c.html(out);
   });
 
   /* ---------------------------------------------------------------- static */
   app.get("/uploads/*", staticDir(cfg.uploadDir, "/uploads", { immutable: true }));
   app.get("/admin", (c) => c.redirect("/admin/"));
-  app.get("/admin/*", staticDir(cfg.adminDir, "/admin", { spa: true }));
+  app.get("/admin/*", staticDir(cfg.adminDir, "/admin", { spa: true, hashedAssets: true }));
   app.get("*", staticDir(cfg.siteDir, "", {}));
 
   return app;
@@ -425,8 +428,17 @@ const TYPES: Record<string, string> = {
   ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml",
 };
 
-/** Serves files from `root`. `spa`: unknown paths fall back to index.html. */
-function staticDir(root: string, prefix: string, opts: { spa?: boolean; immutable?: boolean }) {
+/**
+ * Lets Vercel's CDN serve a response for `cdnSeconds` (then, with `staleSeconds`, serve the old copy while it
+ * fetches a fresh one) while browsers re-check every time. Only for responses that are the same for everyone.
+ */
+function edgeCache(c: Context, cdnSeconds: number, staleSeconds = 0) {
+  c.header("Cache-Control", "public, max-age=0, must-revalidate");
+  c.header("Vercel-CDN-Cache-Control", `max-age=${cdnSeconds}${staleSeconds ? `, stale-while-revalidate=${staleSeconds}` : ""}`);
+}
+
+/** Serves files from `root`. `spa`: unknown paths fall back to index.html. `hashedAssets`: files in assets/ have content hashes in their names (Vite). */
+function staticDir(root: string, prefix: string, opts: { spa?: boolean; immutable?: boolean; hashedAssets?: boolean }) {
   return async (c: Context) => {
     let rel = decodeURIComponent(c.req.path.slice(prefix.length) || "/");
     if (rel.endsWith("/")) rel += "index.html";
@@ -441,7 +453,14 @@ function staticDir(root: string, prefix: string, opts: { spa?: boolean; immutabl
     if (!data) return c.text("Not found", 404);
     const ext = path.extname(served).toLowerCase();
     c.header("Content-Type", TYPES[ext] ?? "application/octet-stream");
-    c.header("Cache-Control", ext === ".html" ? "no-cache" : opts.immutable ? "public, max-age=31536000, immutable" : "public, max-age=86400");
+    if (ext === ".html") {
+      // Built files: the edge keeps them until the next deploy (Vercel clears its CDN cache on every deploy);
+      // browsers still check for a newer version on every visit.
+      edgeCache(c, 31_536_000);
+    } else if (opts.immutable || (opts.hashedAssets && /^\/assets\//.test(rel))) {
+      c.header("Cache-Control", "public, max-age=31536000, immutable");
+      c.header("Vercel-CDN-Cache-Control", "max-age=31536000");
+    } else c.header("Cache-Control", "public, max-age=86400");
     return c.body(new Uint8Array(data));
   };
 }

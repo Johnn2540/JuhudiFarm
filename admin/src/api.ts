@@ -62,6 +62,8 @@ export type Order = {
   /** Email of the customer account that placed it (website orders), or null. */
   customerEmail: string | null;
   paymentPlan: "full" | "installments"; planDepositPercent: number | null; planFrequency: "weekly" | "monthly" | null; planCount: number | null;
+  /** Exact deposit agreed by an admin (KSh), or null when the deposit is planDepositPercent of the total. */
+  planDepositKes: number | null;
 };
 export type PlanSummary = {
   schedule: { seq: number; dueDate: string; amountKes: number; paidKes: number; status: "paid" | "part" | "due" | "overdue" | "upcoming" }[];
@@ -85,6 +87,8 @@ export type Category = { id: number; name: string; slug: string; icon: string | 
 export type ProductImage = { id: number; url: string; thumbUrl: string | null; alt: string | null; sortOrder: number };
 export type Product = {
   id: string; slug: string; sku: string | null; name: string; description: string | null; categoryId: number; priceKes: number | null; compareAtPriceKes: number | null;
+  /** The shop shows "Ask for price" instead of the price (the price is kept for staff). */
+  hidePrice: boolean;
   stockStatus: "in_stock" | "low" | "out" | "on_request"; stockQty: number | null; isNew: boolean; isFeatured: boolean; isActive: boolean; specs: Record<string, string>;
   images: ProductImage[]; category?: { name: string };
 };

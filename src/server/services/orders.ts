@@ -9,7 +9,7 @@ import type { AnyDb } from "../../db/types.ts";
 import { makeOrderRef } from "../../lib/order-ref.ts";
 import { normalizeKenyanPhone } from "../../lib/phone.ts";
 import { render } from "../templates.ts";
-import { PlanChoice, allocatePayments, buildSchedule, eatDate, rescheduleForTotal, summarise, validatePlan, writeSchedule, type InstallmentSettings } from "./installments.ts";
+import { PlanChoice, allocatePayments, buildSchedule, eatDate, planSchedule, rescheduleForTotal, summarise, validatePlan, writeSchedule, type InstallmentSettings, type Tx } from "./installments.ts";
 
 export const KENYA_COUNTIES = [
   "Baringo", "Bomet", "Bungoma", "Busia", "Elgeyo-Marakwet", "Embu", "Garissa", "Homa Bay", "Isiolo", "Kajiado", "Kakamega",
@@ -81,7 +81,7 @@ export async function placeOrder(db: AnyDb, input: PlaceOrderInput, userId: stri
   }
   const unavailable = ids.filter((i) => !byKey.has(i));
   if (unavailable.length) throw new OrderError("Some items are no longer available. Please review your cart.", 409, { unavailable });
-  const noPrice = ids.filter((i) => byKey.get(i)!.priceKes === null);
+  const noPrice = ids.filter((i) => byKey.get(i)!.priceKes === null || byKey.get(i)!.hidePrice);
   if (noPrice.length) throw new OrderError("Some items have no online price. Please call us for a quote.", 409, { priceOnRequest: noPrice });
 
   const lines = ids.map((i) => {
@@ -193,20 +193,151 @@ export async function changeStatus(db: AnyDb, orderId: string, to: Status, actor
   });
 }
 
+/** Orders whose amounts staff may still change (nothing has been released to the customer yet). */
+const EDITABLE: Status[] = ["new", "confirmed", "awaiting_payment"];
+const kesText = (n: number) => `KSh ${n.toLocaleString("en-KE")}`;
+
 export async function setDeliveryFee(db: AnyDb, orderId: string, feeKes: number) {
   if (!Number.isInteger(feeKes) || feeKes < 0 || feeKes > 1_000_000) throw new OrderError("Delivery fee must be a whole number of shillings");
-  const [o] = await db
-    .update(schema.orders)
-    .set({ deliveryFeeKes: feeKes, totalKes: sql`${schema.orders.subtotalKes} + ${feeKes}` })
-    .where(and(eq(schema.orders.id, orderId), inArray(schema.orders.status, ["new", "confirmed", "awaiting_payment"])))
-    .returning();
-  if (!o) throw new OrderError("Delivery fee can only be changed before payment", 409);
-  await rescheduleForTotal(db, o);
-  return o;
+  return db.transaction(async (tx) => {
+    const [o] = await tx
+      .update(schema.orders)
+      .set({ deliveryFeeKes: feeKes, totalKes: sql`${schema.orders.subtotalKes} + ${feeKes}` })
+      .where(and(eq(schema.orders.id, orderId), inArray(schema.orders.status, EDITABLE)))
+      .returning();
+    if (!o) throw new OrderError("Delivery fee can only be changed before payment", 409);
+    const paid = await paidAmount(tx, orderId);
+    if (o.totalKes < paid) throw new OrderError(`The new total (${kesText(o.totalKes)}) would be less than the ${kesText(paid)} already paid.`, 409);
+    if (!(await rescheduleForTotal(tx, o))) throw new OrderError("This change is bigger than the last unpaid instalment. Change the payment plan first.", 409);
+    return o;
+  });
+}
+
+/**
+ * Admin: changes the unit price of order lines (e.g. an agreed discount, or a price confirmed by phone).
+ * Recomputes the subtotal and total, keeps the Lipa Mdogo Mdogo schedule in line and logs the change in the history.
+ */
+export async function updateItemPrices(db: AnyDb, orderId: string, prices: { itemId: number; unitPriceKes: number }[], actorId: string | null) {
+  for (const p of prices)
+    if (!Number.isInteger(p.unitPriceKes) || p.unitPriceKes < 0 || p.unitPriceKes > 100_000_000) throw new OrderError("Prices must be whole numbers of shillings");
+  const out = await db.transaction(async (tx) => {
+    const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).for("update");
+    if (!o) throw new OrderError("Order not found", 404);
+    if (!EDITABLE.includes(o.status)) throw new OrderError(`Prices can't be changed once an order is ${STATUS_LABEL[o.status].toLowerCase()}.`, 409);
+    const items = await tx.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId)).orderBy(schema.orderItems.id);
+    const byId = new Map(items.map((i) => [i.id, i]));
+    const newPrice = new Map<number, number>();
+    for (const p of prices) {
+      if (!byId.has(p.itemId)) throw new OrderError("That item is not on this order", 400);
+      newPrice.set(p.itemId, p.unitPriceKes);
+    }
+    const changed = items.filter((i) => newPrice.has(i.id) && newPrice.get(i.id) !== i.unitPriceKes);
+    if (!changed.length) return { order: o, changes: [] as { item: string; from: number; to: number }[] };
+    const subtotal = items.reduce((s, i) => s + (newPrice.get(i.id) ?? i.unitPriceKes) * i.qty, 0);
+    const total = subtotal + (o.deliveryFeeKes ?? 0);
+    const paid = await paidAmount(tx, orderId);
+    if (total < paid) throw new OrderError(`The new total (${kesText(total)}) would be less than the ${kesText(paid)} already paid.`, 409);
+    for (const i of changed) {
+      const to = newPrice.get(i.id)!;
+      await tx.update(schema.orderItems).set({ unitPriceKes: to, lineTotalKes: to * i.qty }).where(eq(schema.orderItems.id, i.id));
+    }
+    const [u] = await tx.update(schema.orders).set({ subtotalKes: subtotal, totalKes: total }).where(eq(schema.orders.id, orderId)).returning();
+    if (u!.planDepositKes !== null && u!.planDepositKes >= total)
+      throw new OrderError(`The agreed deposit (${kesText(u!.planDepositKes)}) would be more than the new total. Change the payment plan first.`, 409);
+    if (!(await rescheduleForTotal(tx, u!))) throw new OrderError("This price change is bigger than the last unpaid instalment. Change the payment plan first.", 409);
+    const changes = changed.map((i) => ({ item: i.productName, from: i.unitPriceKes, to: newPrice.get(i.id)! }));
+    const note = `Prices changed: ${changes.map((c) => `${c.item} ${kesText(c.from)} → ${kesText(c.to)}`).join("; ")}. New total ${kesText(total)}.`;
+    await tx.insert(schema.orderStatusHistory).values({ orderId, fromStatus: o.status, toStatus: o.status, changedBy: actorId, note });
+    return { order: u!, changes };
+  });
+  if (out.changes.length) await settleIfPaid(db, orderId, actorId);
+  return out;
+}
+
+export const PlanUpdate = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("full") }),
+  z.object({
+    type: z.literal("installments"),
+    depositKes: z.number().int().min(0).max(100_000_000),
+    frequency: z.enum(["weekly", "monthly"]),
+    count: z.number().int().min(1).max(104),
+  }),
+]);
+export type PlanUpdate = z.infer<typeof PlanUpdate>;
+
+/**
+ * Admin: sets the payment plan agreed with the customer: pay in full, or Lipa Mdogo Mdogo with an exact deposit
+ * and number of payments. Admins may agree terms outside the shop's standard rules (e.g. a lower deposit).
+ */
+export async function updatePlan(db: AnyDb, orderId: string, plan: PlanUpdate, actorId: string | null) {
+  const out = await db.transaction(async (tx) => {
+    const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).for("update");
+    if (!o) throw new OrderError("Order not found", 404);
+    if (!EDITABLE.includes(o.status)) throw new OrderError(`The payment plan can't be changed once an order is ${STATUS_LABEL[o.status].toLowerCase()}.`, 409);
+    let note: string;
+    let u: schema.Order;
+    if (plan.type === "full") {
+      [u] = (await tx
+        .update(schema.orders)
+        .set({ paymentPlan: "full", planDepositPercent: null, planDepositKes: null, planFrequency: null, planCount: null })
+        .where(eq(schema.orders.id, orderId))
+        .returning()) as [schema.Order];
+      await writeSchedule(tx, orderId, []);
+      note = "Payment plan changed to pay in full.";
+    } else {
+      const total = o.totalKes;
+      if (total <= 0) throw new OrderError("Set the item prices before adding a payment plan.", 409);
+      if (plan.depositKes >= total) throw new OrderError(`The deposit must be less than the order total (${kesText(total)}).`, 400);
+      if (total - plan.depositKes < plan.count) throw new OrderError("The balance is too small for that many payments. Choose fewer payments.", 400);
+      [u] = (await tx
+        .update(schema.orders)
+        .set({
+          paymentPlan: "installments",
+          planDepositKes: plan.depositKes,
+          planDepositPercent: Math.min(100, Math.round((plan.depositKes * 100) / total)),
+          planFrequency: plan.frequency,
+          planCount: plan.count,
+        })
+        .where(eq(schema.orders.id, orderId))
+        .returning()) as [schema.Order];
+      await writeSchedule(tx, orderId, planSchedule(u));
+      await allocatePayments(tx, orderId);
+      note = `Payment plan: ${kesText(plan.depositKes)} deposit, then ${plan.count} ${plan.frequency} payment${plan.count === 1 ? "" : "s"}.`;
+    }
+    await tx.insert(schema.orderStatusHistory).values({ orderId, fromStatus: o.status, toStatus: o.status, changedBy: actorId, note });
+    return u;
+  });
+  return out;
+}
+
+/**
+ * Admin: permanently deletes an order with its items, schedule, history and payments.
+ * Returns a summary for the audit log (the only record left afterwards).
+ */
+export async function deleteOrder(db: AnyDb, orderId: string) {
+  return db.transaction(async (tx) => {
+    const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).for("update");
+    if (!o) throw new OrderError("Order not found", 404);
+    const items = await tx.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
+    const pays = await tx.select().from(schema.payments).where(eq(schema.payments.orderId, orderId));
+    await tx.delete(schema.payments).where(eq(schema.payments.orderId, orderId));
+    await tx.delete(schema.orders).where(eq(schema.orders.id, orderId)); // items, schedule and history cascade
+    return {
+      ref: o.ref,
+      status: o.status,
+      source: o.source,
+      customerName: o.customerName,
+      customerPhone: o.customerPhone,
+      totalKes: o.totalKes,
+      createdAt: o.createdAt,
+      items: items.map((i) => ({ name: i.productName, qty: i.qty, unitPriceKes: i.unitPriceKes })),
+      payments: pays.map((p) => ({ method: p.method, status: p.status, amountKes: p.amountKes, reference: p.reference, at: p.createdAt })),
+    };
+  });
 }
 
 /** Sum of successful payments for an order. */
-export async function paidAmount(db: AnyDb, orderId: string) {
+export async function paidAmount(db: Tx, orderId: string) {
   const [r] = await db
     .select({ n: sql<number>`coalesce(sum(${schema.payments.amountKes}), 0)::int` })
     .from(schema.payments)
@@ -217,7 +348,7 @@ export async function paidAmount(db: AnyDb, orderId: string) {
 /** Marks the order paid when successful payments cover the total. Returns true if the status changed. */
 export async function settleIfPaid(db: AnyDb, orderId: string, actorId: string | null) {
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
-  if (!o || !["new", "confirmed", "awaiting_payment"].includes(o.status)) return false;
+  if (!o || !["new", "confirmed", "awaiting_payment"].includes(o.status) || o.totalKes <= 0) return false;
   if ((await paidAmount(db, orderId)) < o.totalKes) return false;
   await db.transaction(async (tx) => {
     await tx.update(schema.orders).set({ status: "paid" }).where(eq(schema.orders.id, orderId));

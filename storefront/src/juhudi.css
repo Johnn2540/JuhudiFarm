@@ -780,3 +780,16 @@ body.jx-has-bar .jx-wa{bottom:calc(84px + env(safe-area-inset-bottom))}
 @media(max-width:479px){.jx-ptable,.jx-ptable tbody,.jx-ptable tr,.jx-ptable td{display:block;width:100%}.jx-ptable thead{display:none}.jx-ptable tr{border:1px solid var(--jx-line);border-radius:8px;margin-bottom:8px;overflow:hidden}.jx-ptable td{border:0;padding:8px 12px}.jx-ptable td+td{background:var(--jx-bg);font-size:13px;color:var(--jx-ink2)}}
 .jx-prose ul.jx-pcontact{list-style:none;padding-left:0}
 @media(max-width:419px){.jx-pnav a{padding:8px 8px;font-size:13.5px}}
+/* Footer on phones: brand block, then Shop and Help side by side, contact in its own panel, centred bottom bar. */
+@media (max-width:639px){
+  .jx-foot-in{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px 18px;padding-top:32px;padding-bottom:28px}
+  .jx-foot-b{grid-column:1/-1;padding-bottom:24px;border-bottom:1px solid rgba(255,255,255,.1)}
+  .jx-foot-b p{max-width:none;margin:12px 0 16px}
+  .jx-foot-b .jx-btn{width:100%;justify-content:center}
+  .jx-foot h3{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--jx-a);margin-bottom:6px}
+  .jx-foot .jx-foot-col ul{gap:0}
+  .jx-foot .jx-foot-col li a{display:flex;align-items:center;min-height:44px;padding:2px 0;line-height:1.3}
+  .jx-foot-con{grid-column:1/-1;padding:16px 16px 8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
+  .jx-foot-bot-in{flex-direction:column;align-items:center;text-align:center;gap:2px;padding-top:14px;padding-bottom:20px}
+  .jx-foot-legal{justify-content:center;gap:4px 20px}
+}

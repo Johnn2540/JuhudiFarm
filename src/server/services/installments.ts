@@ -3,7 +3,8 @@
  * The machine is released once the order is fully paid. Amounts are whole shillings.
  *
  * Schedule rules (identical on the storefront preview and here):
- *  - deposit = ceil(total × depositPercent / 100), due on the order date (seq 0);
+ *  - deposit = ceil(total × depositPercent / 100), due on the order date (seq 0); an admin can instead set an
+ *    exact deposit in shillings (orders.plan_deposit_kes), which is used as is (capped at the total);
  *  - the balance is split into `count` equal payments, any remainder added to the last one;
  *  - payment i is due i weeks / i months after the order date (month-end safe).
  */
@@ -52,8 +53,8 @@ function addPeriod(isoDate: string, f: PlanChoice["frequency"], n: number): stri
   return target.toISOString().slice(0, 10);
 }
 
-export function buildSchedule(totalKes: number, c: PlanChoice, startIso: string): ScheduleRow[] {
-  const deposit = Math.ceil((totalKes * c.depositPercent) / 100);
+export function buildSchedule(totalKes: number, c: PlanChoice, startIso: string, depositKes?: number | null): ScheduleRow[] {
+  const deposit = depositKes != null ? Math.max(0, Math.min(totalKes, depositKes)) : Math.ceil((totalKes * c.depositPercent) / 100);
   const balance = totalKes - deposit;
   const each = Math.floor(balance / c.count);
   const rows: ScheduleRow[] = [];
@@ -62,7 +63,7 @@ export function buildSchedule(totalKes: number, c: PlanChoice, startIso: string)
   return rows.filter((r) => r.amountKes > 0);
 }
 
-type Tx = Parameters<Parameters<AnyDb["transaction"]>[0]>[0] | AnyDb;
+export type Tx = Parameters<Parameters<AnyDb["transaction"]>[0]>[0] | AnyDb;
 
 export async function writeSchedule(tx: Tx, orderId: string, rows: ScheduleRow[]) {
   await tx.delete(schema.orderInstallments).where(eq(schema.orderInstallments.orderId, orderId));
@@ -85,25 +86,31 @@ export async function allocatePayments(db: Tx, orderId: string) {
   }
 }
 
+/** The order's saved plan as a schedule from the order date. */
+export const planSchedule = (order: schema.Order, totalKes = order.totalKes) =>
+  buildSchedule(totalKes, { depositPercent: order.planDepositPercent!, frequency: order.planFrequency!, count: order.planCount! }, eatDate(order.createdAt), order.planDepositKes);
+
 /**
- * Keeps the schedule in line with the order total after the delivery fee changes:
+ * Keeps the schedule in line with the order total after the delivery fee or prices change:
  * before any payment the whole schedule is rebuilt; afterwards the difference goes on the last instalment.
+ * Returns false (and changes nothing) when a reduction is bigger than the last instalment, so the caller can refuse it.
  */
-export async function rescheduleForTotal(db: AnyDb, order: schema.Order) {
-  if (order.paymentPlan !== "installments") return;
+export async function rescheduleForTotal(db: Tx, order: schema.Order): Promise<boolean> {
+  if (order.paymentPlan !== "installments") return true;
   const rows = await db.select().from(schema.orderInstallments).where(eq(schema.orderInstallments.orderId, order.id)).orderBy(asc(schema.orderInstallments.seq));
   const scheduled = rows.reduce((s, r) => s + r.amountKes, 0);
-  if (scheduled === order.totalKes) return;
+  if (scheduled === order.totalKes) return true;
   const paid = rows.reduce((s, r) => s + r.paidKes, 0);
   if (paid === 0 || !rows.length) {
-    const choice = { depositPercent: order.planDepositPercent!, frequency: order.planFrequency!, count: order.planCount! };
-    await writeSchedule(db, order.id, buildSchedule(order.totalKes, choice, eatDate(order.createdAt)));
+    await writeSchedule(db, order.id, planSchedule(order));
   } else {
     const last = rows.at(-1)!;
     const amount = last.amountKes + (order.totalKes - scheduled);
-    if (amount > 0) await db.update(schema.orderInstallments).set({ amountKes: amount }).where(eq(schema.orderInstallments.id, last.id));
+    if (amount <= 0 || amount < last.paidKes) return false;
+    await db.update(schema.orderInstallments).set({ amountKes: amount }).where(eq(schema.orderInstallments.id, last.id));
   }
   await allocatePayments(db, order.id);
+  return true;
 }
 
 export type PlanSummary = {

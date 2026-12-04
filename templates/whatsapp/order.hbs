@@ -14,7 +14,7 @@ Collection: pickup at your {{location.area}} showroom
 Delivery to: {{order.town}}, {{order.county}} County (please confirm the delivery cost)
 {{/if}}
 {{#if plan}}
-Payment: Lipa Mdogo Mdogo, {{order.planDepositPercent}}% deposit then {{order.planCount}} {{order.planFrequency}} {{plural order.planCount "payment" "payments"}}
+Payment: Lipa Mdogo Mdogo, {{#if order.planDepositKes}}{{kes order.planDepositKes}}{{else}}{{order.planDepositPercent}}%{{/if}} deposit then {{order.planCount}} {{order.planFrequency}} {{plural order.planCount "payment" "payments"}}
 {{#each plan.schedule}}
   • {{#if (eq seq 0)}}Deposit{{else}}Payment {{seq}}{{/if}}: {{kes amountKes}} by {{date dueDate}}
 {{/each}}

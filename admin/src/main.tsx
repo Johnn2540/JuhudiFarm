@@ -13,6 +13,7 @@ import { Users } from "./pages/Users";
 import { Settings } from "./pages/Settings";
 import { Activity } from "./pages/Activity";
 import juhudiFarmLogo from "../../public/juhudi-agro-logo.webp";
+import { Icon, type IconName } from "./icons";
 
 /** Plain message for the error code Better Auth adds to the address after a failed Google sign-in. */
 function googleError(code: string | null): string {
@@ -116,16 +117,39 @@ function GoogleG() {
   );
 }
 
-const NAV: { to: string; label: string; icon: string; admin?: boolean }[] = [
-  { to: "/", label: "Dashboard", icon: "◧" },
-  { to: "/orders", label: "Orders", icon: "🧾" },
-  { to: "/products", label: "Products", icon: "🚜" },
-  { to: "/categories", label: "Categories", icon: "🗂" },
-  { to: "/inquiries", label: "Requests", icon: "📞" },
-  { to: "/users", label: "Users", icon: "👥", admin: true },
-  { to: "/settings", label: "Site settings", icon: "⚙" },
-  { to: "/activity", label: "Activity", icon: "🕘", admin: true },
+const NAV: { group: string; items: { to: string; label: string; icon: IconName; admin?: boolean }[] }[] = [
+  { group: "Overview", items: [{ to: "/", label: "Dashboard", icon: "dashboard" }] },
+  {
+    group: "Sales",
+    items: [
+      { to: "/orders", label: "Orders", icon: "orders" },
+      { to: "/inquiries", label: "Requests", icon: "requests" },
+    ],
+  },
+  {
+    group: "Catalogue",
+    items: [
+      { to: "/products", label: "Products", icon: "products" },
+      { to: "/categories", label: "Categories", icon: "categories" },
+    ],
+  },
+  {
+    group: "Administration",
+    items: [
+      { to: "/users", label: "Users", icon: "users", admin: true },
+      { to: "/settings", label: "Site settings", icon: "settings" },
+      { to: "/activity", label: "Activity log", icon: "activity", admin: true },
+    ],
+  },
 ];
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("") || "?";
 
 /** The shop's logo: the emblem cropped from the logo file plus the "JUHUDI / FARM" wordmark (same as the shop header and footer). */
 function Brand({ dark, size }: { dark?: boolean; size?: "lg" }) {
@@ -151,7 +175,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const routes: [string, (p: Record<string, string>) => React.ReactNode][] = [
     ["/", () => <Dashboard />],
     ["/orders", () => <Orders />],
-    ["/orders/:id", (p) => <OrderPage id={p.id!} />],
+    ["/orders/:id", (p) => <OrderPage id={p.id!} isAdmin={isAdmin} />],
     ["/products", () => <Products />],
     ["/products/new", () => <ProductEdit />],
     ["/products/:id", (p) => <ProductEdit id={p.id!} />],
@@ -172,23 +196,41 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const active = (to: string) => (to === "/" ? path === "/" : path === to || path.startsWith(to + "/"));
   return (
     <div className="shell">
-      <aside id="admin-nav" className={`side${open ? " open" : ""}`}>
-        <div className="brand"><Brand dark /><span className="brand-tag">Admin</span></div>
+      <aside id="admin-nav" className={`side${open ? " open" : ""}`} aria-label="Admin menu">
+        <div className="brand">
+          <Brand dark />
+          <span className="brand-tag">Admin</span>
+          <button className="side-x" aria-label="Close menu" onClick={() => setOpen(false)}><Icon name="close" /></button>
+        </div>
         <nav>
-          {NAV.filter((n) => !n.admin || isAdmin).map((n) => (
-            <Link key={n.to} to={n.to} className={active(n.to) ? "on" : ""}><span aria-hidden>{n.icon}</span>{n.label}</Link>
-          ))}
+          {NAV.map((g) => {
+            const items = g.items.filter((n) => !n.admin || isAdmin);
+            if (!items.length) return null;
+            return (
+              <div className="nav-g" key={g.group}>
+                <span className="nav-l">{g.group}</span>
+                {items.map((n) => (
+                  <Link key={n.to} to={n.to} className={active(n.to) ? "on" : ""}><Icon name={n.icon} />{n.label}</Link>
+                ))}
+              </div>
+            );
+          })}
         </nav>
         <div className="side-foot">
-          <a href="/" target="_blank" rel="noreferrer">View shop ↗</a>
-          <div className="me"><b>{me.name}</b><small>{me.email} · {me.role}</small></div>
-          <button className="btn block" onClick={onLogout}>Sign out</button>
+          <div className="me">
+            <span className="avatar" aria-hidden="true">{initials(me.name)}</span>
+            <span className="me-t"><b>{me.name}</b><small>{me.email}</small></span>
+          </div>
+          <button className="btn block ghost-dark" onClick={onLogout}><Icon name="logout" size={16} />Sign out</button>
         </div>
       </aside>
       <div className="main">
         <header className="topbar">
-          <button className="btn icon" aria-label="Menu" aria-controls="admin-nav" aria-expanded={open} onClick={() => setOpen((o) => !o)}>☰</button>
-          <Brand /><span className="brand-tag">Admin</span>
+          <button className="btn icon menu-b" aria-label="Menu" aria-controls="admin-nav" aria-expanded={open} onClick={() => setOpen((o) => !o)}><Icon name="menu" /></button>
+          <span className="topbar-brand"><Brand /></span>
+          <span className="topbar-sp" />
+          <a className="btn small" href="/" target="_blank" rel="noreferrer"><Icon name="external" size={15} /><span className="hide-s">View shop</span></a>
+          <span className="role-chip" title={me.email}><span className="avatar sm" aria-hidden="true">{initials(me.name)}</span><span className="hide-s">{me.role === "admin" ? "Admin" : "Staff"}</span></span>
         </header>
         {open && <div className="scrim" onClick={() => setOpen(false)} />}
         <main className="content">{page}</main>

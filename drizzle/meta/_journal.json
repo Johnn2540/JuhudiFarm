@@ -43,6 +43,13 @@
       "when": 1796324316409,
       "tag": "0005_phone_and_password_help",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796337406567,
+      "tag": "0006_hide_price_and_order_edits",
+      "breakpoints": true
     }
   ]
 }

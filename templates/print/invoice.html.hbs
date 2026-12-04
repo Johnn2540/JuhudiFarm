@@ -86,7 +86,7 @@
 
     {{#if plan}}
     <h2>Lipa Mdogo Mdogo plan</h2>
-    <div>{{order.planDepositPercent}}% deposit, then {{order.planCount}} {{order.planFrequency}} {{plural order.planCount "payment" "payments"}}. The machine is released once fully paid.</div>
+    <div>{{#if order.planDepositKes}}{{kes order.planDepositKes}}{{else}}{{order.planDepositPercent}}%{{/if}} deposit, then {{order.planCount}} {{order.planFrequency}} {{plural order.planCount "payment" "payments"}}. The machine is released once fully paid.</div>
     <table>
       <thead><tr><th>Instalment</th><th>Due date</th><th class="num">Amount</th><th class="num">Paid</th><th>Status</th></tr></thead>
       <tbody>
