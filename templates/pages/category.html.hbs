@@ -1,0 +1,47 @@
+<section class="jx-page-hero is-sm">
+  <div class="jx-wrap">
+    <nav class="jx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">{{cat.name}}</span></nav>
+    <h1>{{cat.name}}</h1>
+    <p>{{count}} {{plural count "product" "products"}} from {{s.business.name}}, {{s.location.area}}, {{s.location.city}}, with delivery to any county in {{s.location.country}}. Ask us which one fits your farm{{#if s.installments.enabled}}, and pay in full or with Lipa Mdogo Mdogo{{/if}}.</p>
+    <div class="jx-page-hero-a">
+      {{#if waUrl}}<a href="{{waAdvice}}" target="_blank" rel="noopener noreferrer" class="jx-btn jx-btn-a jx-btn-lg">Ask which one fits</a>{{/if}}
+      <a href="tel:{{s.contact.callPhoneE164}}" class="jx-btn jx-btn-ghost jx-btn-lg">Call {{s.contact.callPhoneDisplay}}</a>
+    </div>
+  </div>
+</section>
+
+<section class="jx-sec" aria-label="{{cat.name}}">
+  <div class="jx-wrap">
+    <div class="jx-grid">{{#each products}}{{> pcard}}{{/each}}</div>
+  </div>
+</section>
+
+<section class="jx-sec jx-page-white" aria-labelledby="faq-h">
+  <div class="jx-wrap">
+    <div class="jx-prose jx-faq">
+      <h2 id="faq-h">Buying {{cat.name}} from {{s.business.name}}</h2>
+      <h3>Where can I see them?</h3>
+      <p>At our showroom in {{s.location.area}}, {{s.location.city}} (<a href="{{s.location.mapUrl}}" target="_blank" rel="noopener noreferrer">map</a>). Call {{s.contact.callPhoneDisplay}} before you come so we can have the machine ready.</p>
+      {{#if hours.length}}<p>Opening hours: {{#each hours}}{{this}}{{#unless @last}}; {{/unless}}{{/each}}.{{#if s.hours.note}} {{s.hours.note}}{{/if}}</p>{{/if}}
+      <h3>How do I order?</h3>
+      <p>{{#if waUrl}}On WhatsApp ({{s.contact.whatsappDisplay}}) with no account needed, {{/if}}on this website with an account, or by phone. You get an order number straight away to track your order.</p>
+      <h3>Do you deliver?</h3>
+      <p>Yes, to any county in {{s.location.country}}. The cost depends on where you are and the size of the machine, and we confirm it with you before you pay. You can also collect from the showroom. <a href="/services#delivery">Delivery &amp; pickup</a></p>
+      {{#if s.installments.enabled}}
+      <h3>Can I pay in instalments?</h3>
+      <p>Yes, with Lipa Mdogo Mdogo: pay a deposit of at least {{s.installments.minDepositPercent}}%, then the balance in small {{freqText}} payments over up to {{s.installments.maxMonths}} months, for orders from {{kes s.installments.minOrderKes}}. <a href="/services#lipa-mdogo-mdogo">How it works</a></p>
+      {{/if}}
+      <h3>A product says "Ask for price". How do I get the price?</h3>
+      <p>Call us on {{s.contact.callPhoneDisplay}}{{#if waUrl}} or send a WhatsApp message{{/if}}, or open the product and ask for a price or a call back. We'll reply with the current price.</p>
+    </div>
+  </div>
+</section>
+
+{{#if others.length}}
+<section class="jx-sec jx-page-cats" aria-labelledby="cats-h">
+  <div class="jx-wrap">
+    <div class="jx-sec-h"><h2 id="cats-h">Other categories</h2></div>
+    <ul class="jx-chips">{{#each others}}<li><a href="/c/{{this.slug}}">{{this.name}} <small>{{this.n}}</small></a></li>{{/each}}</ul>
+  </div>
+</section>
+{{/if}}

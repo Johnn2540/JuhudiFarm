@@ -7,14 +7,17 @@
 <title>{{title}} | {{s.business.name}}</title>
 <meta name="description" content="{{description}}">
 <link rel="canonical" href="{{baseUrl}}{{path}}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="{{#if ogType}}{{ogType}}{{else}}website{{/if}}">
+<meta property="og:url" content="{{baseUrl}}{{path}}">
 <meta property="og:site_name" content="{{s.business.name}}">
 <meta property="og:title" content="{{title}} | {{s.business.name}}">
 <meta property="og:description" content="{{description}}">
-<meta property="og:image" content="{{baseUrl}}/products/chaff-cutter.jpeg">
+<meta property="og:image" content="{{#if ogImage}}{{ogImage}}{{else}}{{baseUrl}}/products/chaff-cutter.jpeg{{/if}}">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="/fonts/roboto-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
 <link rel="stylesheet" href="{{{cssHref}}}">
+{{{ld}}}
 </head>
 <body>
 <div class="jx-app jx-page">
@@ -38,7 +41,7 @@
   <nav class="jx-pnav" aria-label="Main">
     <div class="jx-wrap jx-pnav-in">
       <a href="/">Home</a>
-      <a href="/#shop">Shop</a>
+      <a href="/#shop"{{#if (eq page "category")}} aria-current="page"{{/if}}>Shop</a>
       <a href="/services"{{#if (eq page "services")}} aria-current="page"{{/if}}>Services</a>
       <a href="/#how">How to order</a>
       <a href="/#contact">Contact</a>
@@ -56,7 +59,7 @@
       <p>Farm machinery and equipment for Kenyan farmers: tractors, chaff cutters, pumps, generators, solar and more.</p>
       {{#if waUrl}}<a href="{{waUrl}}" target="_blank" rel="noopener noreferrer" class="jx-btn jx-btn-wa"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>Chat on WhatsApp</a>{{else}}<a href="tel:{{s.contact.callPhoneE164}}" class="jx-btn jx-btn-a">Call {{s.contact.callPhoneDisplay}}</a>{{/if}}
     </div>
-    <div class="jx-foot-col"><h3>Shop</h3><ul>{{#each footCats}}<li><a href="/?cat={{this.q}}">{{this.name}}</a></li>{{/each}}</ul></div>
+    <div class="jx-foot-col"><h3>Shop</h3><ul>{{#each footCats}}<li><a href="/c/{{this.slug}}">{{this.name}}</a></li>{{/each}}</ul></div>
     <div class="jx-foot-col"><h3>Help</h3><ul>
       <li><a href="/services">Our services</a></li>
       <li><a href="/#how">How to order</a></li>
@@ -69,6 +72,7 @@
       <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><a href="{{s.location.mapUrl}}" target="_blank" rel="noopener noreferrer">{{s.location.area}}, {{s.location.city}}, {{s.location.country}}</a></li>
       <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg><a href="tel:{{s.contact.callPhoneE164}}">{{s.contact.callPhoneDisplay}}</a></li>
       {{#if waUrl}}<li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg><a href="{{waUrl}}" target="_blank" rel="noopener noreferrer">WhatsApp {{s.contact.whatsappDisplay}}</a></li>{{/if}}
+      {{#if hours.length}}<li class="jx-foot-hrs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>{{#each hours}}{{this}}<br>{{/each}}{{#if s.hours.note}}<small>{{s.hours.note}}</small>{{/if}}</span></li>{{/if}}
       {{#if s.contact.email}}<li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><a href="mailto:{{s.contact.email}}">{{s.contact.email}}</a></li>{{/if}}
     </ul></div>
   </div>

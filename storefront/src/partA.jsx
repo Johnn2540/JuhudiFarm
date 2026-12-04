@@ -30,8 +30,30 @@ let JINST = { enabled: true, minDepositPercent: 30, maxMonths: 6, minOrderKes: 1
 let JAPI = false;
 let JPROD = null;
 let JCATS = null;
+/** Showroom opening hours from Admin → Site settings (null until the server answers; hidden while not set). */
+let JHOURS = null;
+/** "Mon – Fri: 8:00 am – 6:00 pm" lines, days with the same hours grouped (same as the server's hoursLines). */
+function jhours() {
+  const d = JHOURS && JHOURS.days;
+  if (!Array.isArray(d) || d.length !== 7 || d.every((x) => !x)) return [];
+  const all = (x) => !!x && x.opens === "00:00" && x.closes === "23:59";
+  if (d.every(all)) return ["Open 24 hours, 7 days a week"];
+  const N = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const ck = (t) => { const [hh, mm] = t.split(":").map(Number); return (hh % 12 || 12) + ":" + String(mm).padStart(2, "0") + (hh < 12 ? " am" : " pm"); };
+  const k = (i) => (d[i] ? d[i].opens + "-" + d[i].closes : "x");
+  const out = [];
+  for (let i = 0; i < 7; ) {
+    let j = i;
+    while (j + 1 < 7 && k(j + 1) === k(i)) j++;
+    out.push((i === j ? N[i] : N[i] + " – " + N[j]) + ": " + (all(d[i]) ? "Open 24 hours" : d[i] ? ck(d[i].opens) + " – " + ck(d[i].closes) : "Closed"));
+    i = j + 1;
+  }
+  return out;
+}
 const jprod = () => JPROD || _;
 const jcats = () => JCATS || I;
+/** Address of a category's own page (/c/<slug>); in the shop, links to it filter the product list instead. */
+const jcurl = (name) => { const c = jcats().find((x) => x.name === name); return c && c.slug ? "/c/" + c.slug : "#shop"; };
 function japply(d) {
   const s = d.settings || {};
   if (s.contact) {
@@ -47,6 +69,7 @@ function japply(d) {
   if (s.featured) JFEATURED = s.featured.productSlug;
   if (s.testimonials && Array.isArray(s.testimonials.items)) JTESTI = s.testimonials.items;
   if (s.installments) JINST = s.installments;
+  if (s.hours) JHOURS = s.hours;
   if (Array.isArray(d.products)) JPROD = d.products;
   if (Array.isArray(d.categories)) JCATS = d.categories.map((c) => ({ name: c.name, icon: c.icon || "", slug: c.slug }));
   JMPESA = !!d.mpesa;
@@ -319,7 +342,7 @@ function JCats() {
     h("div", { className: "jx-wrap" },
       h("div", { className: "jx-sec-h" }, h("h2", null, "Shop by category"), h("p", null, "Find the right equipment for every job on the farm")),
       h("div", { className: "jx-cat-grid" },
-        cats.map((c) => h("button", { type: "button", key: c.name, className: "jx-cat", onClick: () => { u.setCat(c.name); setTimeout(() => jgo("shop"), 0); } },
+        cats.map((c) => h("a", { key: c.name, href: jcurl(c.name), className: "jx-cat", onClick: (ev) => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button) return; ev.preventDefault(); u.setCat(c.name); setTimeout(() => jgo("shop"), 0); } },
           h("span", { className: "jx-cat-img" }, c.img ? h("img", { src: c.img, srcSet: jsrc(c.img, c.thumb), sizes: "(max-width: 519px) 30vw, (max-width: 899px) 24vw, 150px", alt: "", loading: "lazy", decoding: "async", width: 120, height: 120 }) : h("span", { "aria-hidden": true }, c.icon)),
           h("span", { className: "jx-cat-n" }, c.name),
           h("small", null, c.n, c.n === 1 ? " product" : " products"))))));

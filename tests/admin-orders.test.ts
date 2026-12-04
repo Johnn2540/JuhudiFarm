@@ -304,7 +304,7 @@ describe("delete orders", () => {
 describe("caching (fast pages from Vercel's edge, nothing personal cached)", () => {
   test("shared pages and the catalogue may be cached at the edge; browsers always re-check", async () => {
     const slug = priced[0]!.slug;
-    for (const [p, cdn] of [["/", "max-age=31536000"], ["/services", "max-age=300, stale-while-revalidate=86400"], [`/p/${slug}`, "max-age=60, stale-while-revalidate=600"], ["/api/catalog", "max-age=10, stale-while-revalidate=50"]] as const) {
+    for (const [p, cdn] of [["/", "max-age=300, stale-while-revalidate=86400"], ["/services", "max-age=300, stale-while-revalidate=86400"], [`/p/${slug}`, "max-age=60, stale-while-revalidate=600"], ["/c/tractors", "max-age=300, stale-while-revalidate=86400"], ["/sitemap.xml", "max-age=300, stale-while-revalidate=86400"], ["/llms.txt", "max-age=300, stale-while-revalidate=86400"], ["/api/catalog", "max-age=10, stale-while-revalidate=50"]] as const) {
       const res = await agent()(p);
       assert.equal(res.status, 200, p);
       assert.equal(res.headers.get("cache-control"), "public, max-age=0, must-revalidate", p);

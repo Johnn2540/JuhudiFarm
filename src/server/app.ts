@@ -18,7 +18,8 @@ import type { Auth, AppUser } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { Storage } from "./storage.ts";
 import { UploadError } from "./storage.ts";
-import { getCatalog } from "./services/catalog.ts";
+import { getCatalog, type StoreProduct } from "./services/catalog.ts";
+import { abs, breadcrumbLd, categorySlug, findCategory, hoursLines, ldScript, llmsTxt, productLd, productSummary, robotsTxt, stockText, storeLd, websiteLd } from "./seo.ts";
 import { getSettings } from "./services/settings.ts";
 import { OrderError, PlaceOrderInput, STATUS_LABEL, placeOrder } from "./services/orders.ts";
 import { summarise } from "./services/installments.ts";
@@ -263,16 +264,56 @@ export function createApp(deps: Deps) {
   app.route("/api/admin", adminRoutes(deps));
 
   /* ------------------------------------------------------------------- SEO */
-  app.get("/robots.txt", (c) => c.text(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: ${cfg.BASE_URL}/sitemap.xml\n`));
+  app.get("/robots.txt", (c) => {
+    edgeCache(c, 3600, 86_400);
+    return c.text(robotsTxt(cfg.BASE_URL));
+  });
+  app.get("/llms.txt", async (c) => {
+    edgeCache(c, 300, 86_400);
+    c.header("Content-Type", "text/markdown; charset=utf-8");
+    return c.body(llmsTxt(await getCatalog(db), cfg.BASE_URL));
+  });
   app.get("/sitemap.xml", async (c) => {
+    const catalog = await getCatalog(db);
     const rows = await db.select({ slug: schema.products.slug, updatedAt: schema.products.updatedAt }).from(schema.products).where(eq(schema.products.isActive, true));
+    const changed = new Map(rows.map((r) => [r.slug, r.updatedAt.toISOString().slice(0, 10)]));
+    const used = new Set(catalog.products.map((p) => p.category));
     const urls = [
       `<url><loc>${cfg.BASE_URL}/</loc><changefreq>daily</changefreq></url>`,
       ...Object.keys(PAGES).map((p) => `<url><loc>${cfg.BASE_URL}/${p}</loc><changefreq>monthly</changefreq></url>`),
-      ...rows.map((r) => `<url><loc>${cfg.BASE_URL}/p/${r.slug}</loc><lastmod>${r.updatedAt.toISOString().slice(0, 10)}</lastmod></url>`)];
+      ...catalog.categories.filter((x) => used.has(x.name)).map((x) => `<url><loc>${cfg.BASE_URL}/c/${x.slug}</loc><changefreq>weekly</changefreq></url>`),
+      ...catalog.products.map((p) => `<url><loc>${cfg.BASE_URL}/p/${p.slug}</loc>${changed.has(p.slug) ? `<lastmod>${changed.get(p.slug)}</lastmod>` : ""}</url>`),
+    ];
     c.header("Content-Type", "application/xml");
+    edgeCache(c, 300, 86_400);
     return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`);
   });
+
+  /** What every server-rendered page (layout.html.hbs) needs: settings, contacts, footer categories, business structured data. */
+  async function pageBase(page: string, pagePath: string) {
+    const catalog = await getCatalog(db);
+    const s = catalog.settings;
+    const counts = new Map<string, number>();
+    for (const p of catalog.products) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+    const cats = catalog.categories.filter((x) => counts.get(x.name)).map((x) => ({ name: x.name, slug: x.slug, n: counts.get(x.name)! }));
+    const wa = s.contact.whatsappE164 ? `https://wa.me/${s.contact.whatsappE164.replace(/^\+/, "")}` : null;
+    const data = {
+      page,
+      path: pagePath,
+      s,
+      baseUrl: cfg.BASE_URL,
+      host: new URL(cfg.BASE_URL).host.replace(/^www\./, ""),
+      cssHref: await siteCss(),
+      year: new Date().getFullYear(),
+      waUrl: wa,
+      waAdvice: wa && `${wa}?text=${encodeURIComponent(`Hello ${s.business.name}, I need help choosing the right machine. This is what I need it for: `)}`,
+      waDiffers: !!s.contact.whatsappE164 && s.contact.whatsappE164 !== s.contact.callPhoneE164,
+      cats,
+      hours: hoursLines(s),
+      footCats: FOOTER_CATS.map((name) => cats.find((x) => x.name === name)).filter(Boolean),
+    };
+    return { catalog, s, cats, wa, data, siteLd: [storeLd(s, cfg.BASE_URL), websiteLd(s, cfg.BASE_URL)] };
+  }
 
   /**
    * Information pages: /services, /terms, /privacy. Rendered on the server (readable without JavaScript and by
@@ -281,33 +322,18 @@ export function createApp(deps: Deps) {
    */
   for (const [page, meta] of Object.entries(PAGES)) {
     app.get(`/${page}`, async (c) => {
-      const catalog = await getCatalog(db);
-      const s = catalog.settings;
-      const counts = new Map<string, number>();
-      for (const p of catalog.products) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
-      const cats = catalog.categories.filter((x) => counts.get(x.name)).map((x) => ({ name: x.name, n: counts.get(x.name)!, q: encodeURIComponent(x.name) }));
+      const { catalog, s, cats, data, siteLd } = await pageBase(page, `/${page}`);
       const i = s.installments;
       const freq = [i.allowWeekly && "weekly", i.allowMonthly && "monthly"].filter(Boolean).join(" or ");
-      const wa = s.contact.whatsappE164 ? `https://wa.me/${s.contact.whatsappE164.replace(/^\+/, "")}` : null;
       const n = i.enabled ? 7 : 6; // terms: sections after the optional Lipa Mdogo Mdogo one
       const html = renderPage(page, {
-        page,
-        path: `/${page}`,
+        ...data,
         title: meta.title,
         description: meta.description(s.business.name, `${s.location.area}, ${s.location.city}`),
+        ld: ldScript(...siteLd, breadcrumbLd([["Home", `${cfg.BASE_URL}/`], [meta.title, `${cfg.BASE_URL}/${page}`]])),
         updated: LEGAL_UPDATED,
-        s,
-        baseUrl: cfg.BASE_URL,
-        host: new URL(cfg.BASE_URL).host.replace(/^www\./, ""),
-        cssHref: await siteCss(),
-        year: new Date().getFullYear(),
-        waUrl: wa,
-        waAdvice: wa && `${wa}?text=${encodeURIComponent(`Hello ${s.business.name}, I need help choosing the right machine. This is what I need it for: `)}`,
-        waDiffers: !!s.contact.whatsappE164 && s.contact.whatsappE164 !== s.contact.callPhoneE164,
         productCount: Math.max(10, Math.floor(catalog.products.length / 10) * 10),
         categoryCount: cats.length,
-        cats,
-        footCats: FOOTER_CATS.filter((n) => counts.get(n)).map((name) => ({ name, q: encodeURIComponent(name) })),
         inst: { ...i, freqText: freq || "regular" },
         sec: { delivery: n, faults: n + 1, use: n + 2, liability: n + 3, site: n + 4, changes: n + 5, contact: n + 6 },
       });
@@ -326,47 +352,117 @@ export function createApp(deps: Deps) {
     return cssHref;
   }
 
-  /** Product landing page: the storefront HTML with product-specific title, description and structured data. */
-  app.get("/p/:slug", async (c) => {
-    const catalog = await getCatalog(db);
-    const p = catalog.products.find((x) => x.slug === c.req.param("slug"));
-    const html = await fs.readFile(path.join(cfg.siteDir, "index.html"), "utf8").catch(() => null);
-    if (!html) return c.notFound();
-    if (!p) return c.html(html, 404);
-    const s = catalog.settings;
-    const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-    const title = `${p.name} | ${s.business.name}`;
-    const desc = `${p.name}${p.price !== null ? ` for ${kes(p.price)}` : ""}. ${p.category} from ${s.business.name}, ${s.location.area}, ${s.location.city}. Call ${s.contact.callPhoneDisplay}.`;
-    const img = p.image.startsWith("http") ? p.image : `${cfg.BASE_URL}${p.image}`;
-    const ld = {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name: p.name,
-      image: img,
-      category: p.category,
-      brand: { "@type": "Brand", name: s.business.name },
-      ...(p.price !== null ? { offers: { "@type": "Offer", priceCurrency: "KES", price: p.price, availability: "https://schema.org/InStock", url: `${cfg.BASE_URL}/p/${p.slug}` } } : {}),
-    };
-    const head = [
-      `<title>${esc(title)}</title>`,
-      `<meta name="description" content="${esc(desc)}">`,
-      `<link rel="canonical" href="${cfg.BASE_URL}/p/${p.slug}">`,
-      `<meta property="og:title" content="${esc(title)}">`,
-      `<meta property="og:description" content="${esc(desc)}">`,
-      `<meta property="og:image" content="${esc(img)}">`,
-      `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-      // The storefront router only knows "/": start the app at "/?p=<slug>" (same route, the router ignores
-      // the query); the shop opens the product from it. Search engines keep the /p/<slug> canonical URL.
-      `<script>window.__JUHUDI_SLUG=${JSON.stringify(p.slug).replace(/</g, "\\u003c")};try{history.replaceState(null,"","/?p="+encodeURIComponent(window.__JUHUDI_SLUG))}catch(e){}</script>`,
-    ].join("");
-    const out = html
-      .replace(/<title>[^<]*<\/title>/, "")
-      .replace(/<meta name="description"[^>]*>/, "")
-      .replace(/<meta property="og:(title|description|image)"[^>]*>/g, "")
-      .replace("</head>", `${head}</head>`);
-    edgeCache(c, 60, 600);
-    return c.html(out);
+  /** Card data for templates/pages/_pcard.html.hbs. */
+  const card = (p: StoreProduct) => ({
+    slug: p.slug, name: p.name, category: p.category, isNew: p.isNew,
+    price: p.price, priced: p.price !== null,
+    img: p.thumb || p.image, contain: p.image.includes("/logike/"),
   });
+
+  /**
+   * Homepage: the built shop, plus a canonical address, absolute share-preview image and the business's
+   * structured data (from Admin → Site settings) in the <head>. The page body is untouched (the shop hydrates it).
+   */
+  app.get("/", async (c) => {
+    const html = await fs.readFile(path.join(cfg.siteDir, "index.html"), "utf8").catch(() => null);
+    if (!html) return c.text("Not found", 404);
+    const s = (await getCatalog(db)).settings;
+    const head = [
+      `<link rel="canonical" href="${cfg.BASE_URL}/">`,
+      `<meta property="og:url" content="${cfg.BASE_URL}/">`,
+      `<meta property="og:image" content="${cfg.BASE_URL}/products/chaff-cutter.jpeg">`,
+      ldScript(storeLd(s, cfg.BASE_URL), websiteLd(s, cfg.BASE_URL)),
+    ].join("");
+    edgeCache(c, 300, 86_400);
+    return c.html(html.replace(/<meta property="og:image"[^>]*>/, "").replace("</head>", `${head}</head>`));
+  });
+
+  /**
+   * Product page, rendered on the server: name, photo, price (or "Ask for price"), description, specifications
+   * and related products, readable by search engines and AI assistants without JavaScript. "Order online"
+   * opens the product in the shop (/?p=<slug>) to add it to the cart.
+   */
+  app.get("/p/:slug", async (c) => {
+    const { catalog, s, wa, data, siteLd } = await pageBase("product", `/p/${c.req.param("slug")}`);
+    const p = catalog.products.find((x) => x.slug === c.req.param("slug"));
+    if (!p) {
+      const html = await fs.readFile(path.join(cfg.siteDir, "index.html"), "utf8").catch(() => null);
+      return html ? c.html(html, 404) : c.notFound();
+    }
+    const url = `${cfg.BASE_URL}/p/${p.slug}`;
+    const catSlug = categorySlug(catalog, p.category);
+    const inCat = catalog.products.filter((x) => x.category === p.category);
+    const summary = productSummary(p, s);
+    const img = p.image ? abs(cfg.BASE_URL, p.image) : null;
+    const description = `${p.name}${p.price !== null ? ` for ${kes(p.price)}` : ""}. ${p.category} from ${s.business.name}, ${s.location.area}, ${s.location.city}. Call ${s.contact.callPhoneDisplay}.`;
+    const html = renderPage("product", {
+      ...data,
+      title: p.name,
+      description,
+      ogType: "product",
+      ogImage: img,
+      ld: ldScript(
+        ...siteLd,
+        productLd(p, s, cfg.BASE_URL, summary),
+        breadcrumbLd([["Home", `${cfg.BASE_URL}/`], [p.category, `${cfg.BASE_URL}/c/${catSlug}`], [p.name, url]]),
+      ),
+      p,
+      priced: p.price !== null,
+      oldPrice: p.price !== null && p.oldPrice !== null && p.oldPrice > p.price,
+      stock: stockText(p),
+      img: p.image || null,
+      contain: p.image.includes("/logike/"),
+      paras: summary.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean),
+      specs: Object.entries(p.specs ?? {}),
+      catSlug,
+      catCount: inCat.length,
+      related: inCat.filter((x) => x.slug !== p.slug).slice(0, 12).map(card),
+      waOrder: wa && `${wa}?text=${encodeURIComponent(p.price !== null ? `Hello ${s.business.name}, I would like to order: ${p.name} (${url})` : `Hello ${s.business.name}, what is the price and availability of: ${p.name}? (${url})`)}`,
+    });
+    edgeCache(c, 60, 600);
+    return c.html(html);
+  });
+  app.get("/p/:slug/", (c) => c.redirect(`/p/${c.req.param("slug")}`, 301));
+
+  /** Category page: every product in the category, with buying questions answered from the live settings. */
+  app.get("/c/:slug", async (c) => {
+    const { catalog, s, cats, data, siteLd } = await pageBase("category", `/c/${c.req.param("slug")}`);
+    const cat = findCategory(catalog, c.req.param("slug"));
+    const products = cat ? catalog.products.filter((x) => x.category === cat.name) : [];
+    if (!cat || !products.length) {
+      const html = await fs.readFile(path.join(cfg.siteDir, "index.html"), "utf8").catch(() => null);
+      return html ? c.html(html, 404) : c.notFound();
+    }
+    if (cat.slug !== c.req.param("slug")) return c.redirect(`/c/${cat.slug}`, 301);
+    const url = `${cfg.BASE_URL}/c/${cat.slug}`;
+    const i = s.installments;
+    const html = renderPage("category", {
+      ...data,
+      title: `${cat.name} in ${s.location.city}, ${s.location.country}`,
+      description: `${products.length} ${cat.name.toLowerCase()} from ${s.business.name}, ${s.location.area}, ${s.location.city}. Delivery across ${s.location.country}${i.enabled ? ", Lipa Mdogo Mdogo available" : ""}. Call ${s.contact.callPhoneDisplay}.`,
+      ogImage: products.find((x) => x.image)?.image ? abs(cfg.BASE_URL, products.find((x) => x.image)!.image) : null,
+      ld: ldScript(
+        ...siteLd,
+        {
+          "@type": "CollectionPage",
+          "@id": `${url}#page`,
+          name: cat.name,
+          url,
+          isPartOf: { "@id": `${cfg.BASE_URL}/#website` },
+          mainEntity: { "@type": "ItemList", numberOfItems: products.length, itemListElement: products.map((p, n) => ({ "@type": "ListItem", position: n + 1, url: `${cfg.BASE_URL}/p/${p.slug}`, name: p.name })) },
+        },
+        breadcrumbLd([["Home", `${cfg.BASE_URL}/`], [cat.name, url]]),
+      ),
+      cat,
+      count: products.length,
+      products: products.map(card),
+      others: cats.filter((x) => x.name !== cat.name),
+      freqText: [i.allowWeekly && "weekly", i.allowMonthly && "monthly"].filter(Boolean).join(" or ") || "regular",
+    });
+    edgeCache(c, 300, 86_400);
+    return c.html(html);
+  });
+  app.get("/c/:slug/", (c) => c.redirect(`/c/${c.req.param("slug")}`, 301));
 
   /* ---------------------------------------------------------------- static */
   app.get("/uploads/*", staticDir(cfg.uploadDir, "/uploads", { immutable: true }));

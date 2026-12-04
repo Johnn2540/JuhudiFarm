@@ -66,7 +66,7 @@ const N = CATALOG.products.length;
 const C = CATALOG.categories.length;
 const inCategory = (name: string) => CATALOG.products.filter((p) => p.category === name).length;
 
-let products: { id: string; uuid: string; slug: string; name: string; price: number | null }[] = [];
+let products: { id: string; uuid: string; slug: string; name: string; price: number | null; category: string }[] = [];
 
 before(async () => {
   await migrate(drizzle(client, { schema }), { migrationsFolder: "./drizzle" });
@@ -97,19 +97,91 @@ describe("storefront", () => {
     products = j.products;
   });
 
-  test("product page has product title and structured data", async () => {
+  test("product page is rendered on the server: title, heading, links and structured data, readable without JavaScript", async () => {
     const p = products.find((x) => x.price !== null)!;
     const res = await agent()(`/p/${p.slug}`);
     assert.equal(res.status, 200);
     const html = await res.text();
-    assert.match(html, new RegExp(`<title>${p.name.replace(/[()]/g, ".")} \\| Juhudi Farm</title>`));
-    assert.match(html, /application\/ld\+json/);
+    const name = p.name.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    assert.ok(html.includes(`<title>${name} | Juhudi Farm</title>`));
+    assert.ok(html.includes(`<h1>${name}</h1>`));
+    assert.ok(html.includes(`<link rel="canonical" href="${BASE}/p/${p.slug}">`));
+    assert.ok(html.includes('class="jx-header"') && html.includes('class="jx-foot"'));
+    assert.ok(html.includes(`href="/?p=${p.slug}"`), "Order online opens the product in the shop");
+    assert.match(html, /href="https:\/\/wa\.me\/254787769729\?text(=|&#x3D;)Hello/, "WhatsApp order link");
+    assert.ok(!html.includes('<script class="$tsr"'), "a page of its own, not the shop shell");
+    const ld = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)![1]!);
+    const types = (ld["@graph"] as { "@type": string }[]).map((x) => x["@type"]);
+    assert.deepEqual(types, ["Store", "WebSite", "Product", "BreadcrumbList"]);
+    const prod = ld["@graph"][2];
+    assert.equal(prod.offers.price, p.price);
+    assert.equal(prod.offers.priceCurrency, "KES");
+    assert.match(prod.image, /^http/);
+    const crumbs = ld["@graph"][3].itemListElement.map((x: { item: string }) => x.item);
+    assert.ok(crumbs[1].startsWith(`${BASE}/c/`), crumbs[1]);
   });
 
-  test("sitemap lists the homepage, the information pages and every product page", async () => {
+  test("unknown product and category addresses answer 404", async () => {
+    assert.equal((await agent()("/p/no-such-product")).status, 404);
+    assert.equal((await agent()("/c/no-such-category")).status, 404);
+  });
+
+  test("category page lists its products as links, with buying questions and other categories", async () => {
+    const res = await agent()("/c/chaff-cutters");
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes("<h1>Chaff Cutters</h1>"));
+    assert.ok(html.includes(`<link rel="canonical" href="${BASE}/c/chaff-cutters">`));
+    const mine = products.filter((x) => x.category === "Chaff Cutters");
+    assert.ok(mine.length > 0);
+    for (const p of mine) assert.ok(html.includes(`href="/p/${p.slug}"`), p.slug);
+    assert.ok(html.includes("Do you deliver?") && html.includes("Lipa Mdogo Mdogo"));
+    assert.ok(html.includes('href="/c/tractors"'), "links to other categories");
+    assert.match(html, /"@type":"CollectionPage"/);
+    // Trailing slash: one address per page.
+    assert.equal((await agent()("/c/chaff-cutters/")).status, 301);
+  });
+
+  test("homepage: canonical address, absolute share image and the business's structured data", async () => {
+    const html = await (await agent()("/")).text();
+    assert.ok(html.includes(`<link rel="canonical" href="${BASE}/">`));
+    assert.ok(html.includes(`<meta property="og:image" content="${BASE}/products/chaff-cutter.jpeg">`));
+    assert.equal((html.match(/property="og:image"/g) ?? []).length, 1);
+    const ld = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)![1]!);
+    const store = ld["@graph"][0];
+    assert.equal(store["@type"], "Store");
+    assert.equal(store.telephone, "+254787769729");
+    assert.equal(store.address.addressLocality, "Mlolongo");
+    assert.equal(store.address.addressCountry, "KE");
+    // The shop links to product and category pages (crawlable), not only to buttons.
+    assert.match(html, /<a href="\/p\/[a-z0-9-]+" class="jc-imgb"/);
+    assert.match(html, /<a href="\/c\/[a-z0-9-]+" class="jx-cat"/);
+  });
+
+  test("robots.txt welcomes AI search crawlers but keeps them out of the admin and the API", async () => {
+    const txt = await (await agent()("/robots.txt")).text();
+    for (const bot of ["OAI-SearchBot", "GPTBot", "PerplexityBot", "ClaudeBot", "Google-Extended"]) assert.ok(txt.includes(`User-agent: ${bot}`), bot);
+    assert.equal((txt.match(/Disallow: \/admin/g) ?? []).length, 2);
+    assert.equal((txt.match(/Disallow: \/api\//g) ?? []).length, 2);
+    assert.ok(txt.includes(`Sitemap: ${BASE}/sitemap.xml`));
+  });
+
+  test("llms.txt summarises the shop for AI assistants, with links to every category and product", async () => {
+    const res = await agent()("/llms.txt");
+    assert.match(res.headers.get("content-type")!, /text\/markdown/);
+    const md = await res.text();
+    assert.ok(md.startsWith("# Juhudi Farm\n"));
+    assert.ok(md.includes("0787 769 729") && md.includes("Mlolongo") && md.includes("Lipa Mdogo Mdogo"));
+    assert.ok(md.includes(`(${BASE}/c/tractors)`));
+    for (const p of products) assert.ok(md.includes(`(${BASE}/p/${p.slug})`), p.slug);
+  });
+
+  test("sitemap lists the homepage, the information pages, every category with products and every product page", async () => {
     const xml = await (await agent()("/sitemap.xml")).text();
-    assert.equal((xml.match(/<url>/g) ?? []).length, N + 4);
+    const cats = new Set(products.map((p) => p.category)).size;
+    assert.equal((xml.match(/<url>/g) ?? []).length, N + 4 + cats);
     for (const p of ["services", "terms", "privacy"]) assert.ok(xml.includes(`<loc>${BASE}/${p}</loc>`), p);
+    assert.ok(xml.includes(`<loc>${BASE}/c/chaff-cutters</loc>`));
   });
 
   test("information pages: services, terms and privacy render with the shop's header, footer and live settings", async () => {
@@ -130,7 +202,7 @@ describe("storefront", () => {
     const svc = await (await agent()("/services")).text();
     assert.match(svc, /At least 30% of the order/);
     assert.match(svc, /KSh 10,000/);
-    assert.ok(svc.includes('href="/?cat=Chaff%20Cutters"'));
+    assert.ok(svc.includes('href="/c/chaff-cutters"'), "category chips open the category pages");
     const terms = await (await agent()("/terms")).text();
     const nums = [...terms.matchAll(/<h2 id="[^"]+">(\d+)\./g)].map((m) => Number(m[1]));
     assert.deepEqual(nums, nums.map((_, i) => i + 1), "terms sections numbered in order");
@@ -623,5 +695,138 @@ describe("customer accounts and website orders", () => {
     const res = await agent()("/api/orders", { method: "POST", json: { items: [{ id: p.id, qty: 1 }], customer: { name: "Jane", phone: "0712345678" }, fulfilment: "pickup", channel: "whatsapp" } });
     assert.equal(res.status, 409);
     await admin("/api/admin/settings/contact", { method: "PUT", json: { ...contact, whatsappDisplay: "0787 769 729", whatsappE164: "+254787769729" } });
+  });
+  test("opening hours and map coordinates: 24/7 and Mlolongo by default, editable, hidden when cleared", async () => {
+    const admin = await signIn("admin@juhudi.test", "admin-password-123");
+    const ldOf = (html: string) => JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)![1]!)["@graph"][0];
+    // Defaults: open 24/7 at Google's Mlolongo pin.
+    let home = await (await agent()("/")).text();
+    assert.deepEqual(ldOf(home).geo, { "@type": "GeoCoordinates", latitude: -1.3887197, longitude: 36.9384886 });
+    assert.deepEqual(ldOf(home).openingHoursSpecification, [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "00:00", closes: "23:59" }]);
+    assert.ok(home.includes('"telephone":"+254787769729"'));
+
+    const settings = (await (await admin("/api/admin/settings")).json()) as { location: Record<string, unknown> };
+    assert.equal(settings.location.lat, -1.3887197);
+    // A location saved before coordinates existed picks up the default pin.
+    const { lat: _lat, lng: _lng, ...old } = settings.location;
+    assert.equal((await admin("/api/admin/settings/location", { method: "PUT", json: old })).status, 200);
+    assert.equal(((await (await admin("/api/admin/settings")).json()) as typeof settings).location.lng, 36.9384886);
+
+    // Cleared by the admin: nothing published.
+    await admin("/api/admin/settings/hours", { method: "PUT", json: { days: Array(7).fill(null), note: "" } });
+    await admin("/api/admin/settings/location", { method: "PUT", json: { ...settings.location, lat: null, lng: null } });
+    home = await (await agent()("/")).text();
+    assert.equal(ldOf(home).openingHoursSpecification, undefined);
+    assert.equal(ldOf(home).geo, undefined);
+    assert.ok(!(await (await agent()("/c/tractors")).text()).includes("jx-foot-hrs"));
+
+    // Bad values are refused.
+    const day = { opens: "08:00", closes: "17:30" };
+    assert.equal((await admin("/api/admin/settings/hours", { method: "PUT", json: { days: [day], note: "" } })).status, 400, "7 days");
+    assert.equal((await admin("/api/admin/settings/hours", { method: "PUT", json: { days: Array(7).fill({ opens: "18:00", closes: "08:00" }), note: "" } })).status, 400, "closes before opening");
+    assert.equal((await admin("/api/admin/settings/location", { method: "PUT", json: { ...settings.location, lat: -1.39, lng: null } })).status, 400, "both coordinates");
+
+    const days = [day, day, day, day, day, { opens: "09:00", closes: "14:00" }, null];
+    assert.equal((await admin("/api/admin/settings/hours", { method: "PUT", json: { days, note: "Closed on public holidays" } })).status, 200);
+    assert.equal((await admin("/api/admin/settings/location", { method: "PUT", json: { ...settings.location, lat: -1.3912, lng: 36.9358 } })).status, 200);
+
+    home = await (await agent()("/")).text();
+    const store = ldOf(home);
+    assert.deepEqual(store.geo, { "@type": "GeoCoordinates", latitude: -1.3912, longitude: 36.9358 });
+    assert.deepEqual(store.openingHoursSpecification, [
+      { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "17:30" },
+      { "@type": "OpeningHoursSpecification", dayOfWeek: ["Saturday"], opens: "09:00", closes: "14:00" },
+    ]);
+    const page = await (await agent()("/c/tractors")).text();
+    for (const line of ["Mon – Fri: 8:00 am – 5:30 pm", "Sat: 9:00 am – 2:00 pm", "Sun: Closed", "Closed on public holidays"]) assert.ok(page.includes(line), line);
+    const md = await (await agent()("/llms.txt")).text();
+    assert.match(md, /Opening hours \(East Africa Time\): Mon – Fri: 8:00 am – 5:30 pm; Sat: 9:00 am – 2:00 pm; Sun: Closed\. Closed on public holidays/);
+    assert.ok(md.includes("coordinates -1.3912, 36.9358"));
+
+    // Open around the clock: one plain line, and schema.org's 00:00–23:59 for every day.
+    await admin("/api/admin/settings/hours", { method: "PUT", json: { days: Array(7).fill({ opens: "00:00", closes: "23:59" }), note: "" } });
+    assert.ok((await (await agent()("/c/tractors")).text()).includes("Open 24 hours, 7 days a week"));
+    const h24 = ldOf(await (await agent()("/")).text()).openingHoursSpecification;
+    assert.deepEqual(h24, [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "00:00", closes: "23:59" }]);
+
+    // Back to the defaults for the other tests.
+    await admin("/api/admin/settings/location", { method: "PUT", json: settings.location });
+  });
+});
+
+describe("my account: staff and admins change their own details", () => {
+  const PW = "kevin-password-123";
+  let kevin: Awaited<ReturnType<typeof signIn>>;
+  let kevinId = "";
+
+  before(async () => {
+    resetRateLimits();
+    const admin = await signIn("admin@juhudi.test", "admin-password-123");
+    const res = await admin("/api/admin/users", { method: "POST", json: { name: "Kevin Staff", email: "kevin@juhudi.test", password: PW, role: "staff" } });
+    assert.equal(res.status, 201);
+    kevinId = ((await res.json()) as { id: string }).id;
+    kevin = await signIn("kevin@juhudi.test", PW);
+  });
+
+  test("shows their details and how they sign in", async () => {
+    const a = (await (await kevin("/api/admin/account")).json()) as { name: string; email: string; role: string; hasPassword: boolean; google: boolean };
+    assert.deepEqual([a.name, a.email, a.role, a.hasPassword, a.google], ["Kevin Staff", "kevin@juhudi.test", "staff", true, false]);
+    assert.equal((await agent()("/api/admin/account")).status, 401);
+  });
+
+  test("name and phone change without a password; a bad phone is refused", async () => {
+    const ok = await kevin("/api/admin/account", { method: "PATCH", json: { name: "Kevin Otieno", phone: "0722 333 444", email: "kevin@juhudi.test" } });
+    assert.equal(ok.status, 200);
+    const row = (await ok.json()) as { name: string; phone: string };
+    assert.deepEqual([row.name, row.phone], ["Kevin Otieno", "+254722333444"]);
+    assert.equal((await kevin("/api/admin/account", { method: "PATCH", json: { name: "Kevin Otieno", phone: "12345", email: "kevin@juhudi.test" } })).status, 400);
+  });
+
+  test("a new sign-in email needs the current password and must be free", async () => {
+    const body = { name: "Kevin Otieno", phone: null, email: "Kevin.O@Juhudi.test" };
+    assert.equal((await kevin("/api/admin/account", { method: "PATCH", json: body })).status, 400, "no password");
+    const wrong = await kevin("/api/admin/account", { method: "PATCH", json: { ...body, currentPassword: "not-my-password" } });
+    assert.equal(wrong.status, 400);
+    assert.match(((await wrong.json()) as { error: string }).error, /current password is not right/);
+    assert.equal((await kevin("/api/admin/account", { method: "PATCH", json: { ...body, email: "admin@juhudi.test", currentPassword: PW } })).status, 409, "taken");
+    const ok = await kevin("/api/admin/account", { method: "PATCH", json: { ...body, currentPassword: PW } });
+    assert.equal(ok.status, 200);
+    assert.equal(((await ok.json()) as { email: string }).email, "kevin.o@juhudi.test");
+    // Still signed in; the new email signs in, the old one no longer does.
+    assert.equal((await kevin("/api/admin/me")).status, 200);
+    await signIn("kevin.o@juhudi.test", PW);
+    assert.equal((await agent()("/api/auth/sign-in/email", { method: "POST", json: { email: "kevin@juhudi.test", password: PW } })).status, 401);
+    const [log] = await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "account.update"), eq(schema.auditLog.entityId, kevinId)));
+    assert.ok(log, "change is in the activity log");
+  });
+
+  test("a new password needs the current one and signs out other devices", async () => {
+    const phone = await signIn("kevin.o@juhudi.test", PW);
+    assert.equal((await kevin("/api/admin/account/password", { method: "POST", json: { currentPassword: "wrong-password", newPassword: "kevin-new-pass-456" } })).status, 400);
+    assert.equal((await kevin("/api/admin/account/password", { method: "POST", json: { currentPassword: PW, newPassword: "short" } })).status, 400);
+    assert.equal((await kevin("/api/admin/account/password", { method: "POST", json: { currentPassword: PW, newPassword: PW } })).status, 400, "same password");
+    assert.equal((await kevin("/api/admin/account/password", { method: "POST", json: { currentPassword: PW, newPassword: "kevin-new-pass-456" } })).status, 200);
+    assert.equal((await kevin("/api/admin/me")).status, 200, "this device stays signed in");
+    assert.equal((await phone("/api/admin/me")).status, 401, "other device signed out");
+    await signIn("kevin.o@juhudi.test", "kevin-new-pass-456");
+  });
+
+  test("admins change other people's email in Users, but their own only in My account", async () => {
+    resetRateLimits();
+    const admin = await signIn("admin@juhudi.test", "admin-password-123");
+    const [me] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, "admin@juhudi.test"));
+    assert.equal((await admin(`/api/admin/users/${me!.id}`, { method: "PATCH", json: { email: "boss@juhudi.test" } })).status, 400);
+    assert.equal((await admin(`/api/admin/users/${kevinId}`, { method: "PATCH", json: { email: "admin@juhudi.test" } })).status, 409);
+    assert.equal((await admin(`/api/admin/users/${kevinId}`, { method: "PATCH", json: { email: "not-an-email" } })).status, 400);
+    assert.equal((await admin(`/api/admin/users/${kevinId}`, { method: "PATCH", json: { email: "kevin@juhudi.test", name: "Kevin O." } })).status, 200);
+    const [k] = await db.select().from(schema.user).where(eq(schema.user.id, kevinId));
+    assert.deepEqual([k!.email, k!.name, k!.emailVerified], ["kevin@juhudi.test", "Kevin O.", true]);
+    // A customer's new email is not treated as verified (Google sign-in by the real owner takes over safely).
+    const [cust] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.role, "customer")).limit(1);
+    if (cust) {
+      assert.equal((await admin(`/api/admin/users/${cust.id}`, { method: "PATCH", json: { email: "renamed-customer@example.test" } })).status, 200);
+      const [c2] = await db.select({ v: schema.user.emailVerified }).from(schema.user).where(eq(schema.user.id, cust.id));
+      assert.equal(c2!.v, false);
+    }
   });
 });

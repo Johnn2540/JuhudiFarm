@@ -16,19 +16,23 @@ function JBuy({ p, size }) {
 }
 
 /* ---------- Product card ---------- */
+/** A plain left click (no Ctrl/Cmd/Shift/Alt): stay in the shop; other clicks open the link's own page. */
+const jplain = (ev) => !(ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button);
+/** Address of a product's own page (server-rendered for search engines; links to it open the quick view here). */
+const jpurl = (p) => (p.slug ? "/p/" + p.slug : "#shop");
 function JCard({ p }) {
   const { toggleWish, state } = y();
   const u = jui();
   const w = state.wishlist.includes(p.id);
   return h("article", { className: "jc" },
     h("div", { className: "jc-media" },
-      h("button", { type: "button", className: "jc-imgb", onClick: () => u.setQuick(p), "aria-label": "Quick view: " + p.name },
+      h("a", { href: jpurl(p), className: "jc-imgb", onClick: (ev) => { if (jplain(ev)) { ev.preventDefault(); u.setQuick(p); } }, "aria-label": "Quick view: " + p.name },
         h("img", { src: p.image, srcSet: jsrc(p.image, p.thumb), sizes: "(max-width: 599px) 50vw, (max-width: 839px) 33vw, (max-width: 1023px) 25vw, (max-width: 1199px) 20vw, 200px", alt: p.name, loading: "lazy", decoding: "async", width: 400, height: 400, className: p.image.includes("/logike/") ? "is-contain" : "" })),
       p.isNew && h("span", { className: "jc-tag" }, "New"),
       h("button", { type: "button", className: "jc-wish" + (w ? " is-on" : ""), "aria-label": w ? "Remove " + p.name + " from saved items" : "Save " + p.name, "aria-pressed": w, onClick: () => toggleWish(p) }, h(O, null))),
     h("div", { className: "jc-body" },
       h("span", { className: "jc-cat" }, p.category),
-      h("h3", { className: "jc-name" }, h("button", { type: "button", onClick: () => u.setQuick(p), title: p.name }, h("span", null, p.name))),
+      h("h3", { className: "jc-name" }, h("a", { href: jpurl(p), onClick: (ev) => { if (jplain(ev)) { ev.preventDefault(); u.setQuick(p); } }, title: p.name }, h("span", null, p.name))),
       h("p", { className: "jc-price" + (p.price == null ? " is-ask" : "") }, g(p.price)),
       h(JFrom, { p }),
       h(JBuy, { p })));
@@ -215,7 +219,7 @@ function JContact() {
 /* ---------- Footer ---------- */
 function JFooter() {
   const u = jui();
-  const goCat = (c) => (ev) => { ev.preventDefault(); u.setCat(c); setTimeout(() => jgo("shop"), 0); };
+  const goCat = (c) => (ev) => { if (!jplain(ev)) return; ev.preventDefault(); u.setCat(c); setTimeout(() => jgo("shop"), 0); };
   const goId = (id) => (ev) => { ev.preventDefault(); jgo(id); };
   const top = ["Tractors", "Chaff Cutters", "Water Pumps", "Generators", "Solar & Power", "Engines & Motors", "Dairy Equipment", "Irrigation"];
   return h("footer", { className: "jx-foot" },
@@ -224,7 +228,7 @@ function JFooter() {
         h("span", { className: "jx-brand" }, h("span", { className: "jx-logo-bg" }, h(JLogo, { w: 83, hh: 44 })), h(JBrand, { dark: true })),
         h("p", null, "Farm machinery and equipment for Kenyan farmers: tractors, chaff cutters, pumps, generators, solar and more."),
         h(JAsk, { className: "jx-btn jx-btn-wa", wa: "Chat on WhatsApp", call: ["Call ", JPHONE] })),
-      h("div", { className: "jx-foot-col" }, h("h3", null, "Shop"), h("ul", null, top.map((c) => h("li", { key: c }, h("a", { href: "#shop", onClick: goCat(c) }, c))))),
+      h("div", { className: "jx-foot-col" }, h("h3", null, "Shop"), h("ul", null, top.map((c) => h("li", { key: c }, h("a", { href: jcurl(c), onClick: goCat(c) }, c))))),
       h("div", { className: "jx-foot-col" }, h("h3", null, "Help"), h("ul", null,
         h("li", null, h("a", { href: "/services" }, "Our services")),
         h("li", null, h("a", { href: "#how", onClick: goId("how") }, "How to order")),
@@ -237,7 +241,10 @@ function JFooter() {
       h("div", { className: "jx-foot-con" }, h("h3", null, "Contact"), h("ul", { className: "jx-foot-c" },
         h("li", null, h(Fe, { "aria-hidden": true }), h("a", { href: JMAP, target: "_blank", rel: "noopener noreferrer" }, JADDR1, ", ", JADDR2)),
         h("li", null, h(z, { "aria-hidden": true }), h("a", { href: JTEL }, JPHONE)),
-        JHASWA && h("li", null, h(Ie, { "aria-hidden": true }), h("a", { href: jwa(), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp ", JWAPHONE))))),
+        JHASWA && h("li", null, h(Ie, { "aria-hidden": true }), h("a", { href: jwa(), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp ", JWAPHONE)),
+        jhours().length > 0 && h("li", { className: "jx-foot-hrs" },
+          h("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true }, h("circle", { cx: 12, cy: 12, r: 10 }), h("path", { d: "M12 6v6l4 2" })),
+          h("span", null, jhours().map((x) => h(l.Fragment, { key: x }, x, h("br", null))), JHOURS.note ? h("small", null, JHOURS.note) : null))))),
     h("div", { className: "jx-foot-bot" },
       h("div", { className: "jx-wrap jx-foot-bot-in" },
         h("p", null, "© ", new Date().getFullYear(), " ", JBIZ, ". All rights reserved."),

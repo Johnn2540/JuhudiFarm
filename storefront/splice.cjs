@@ -14,14 +14,20 @@ const A = fs.readFileSync(path.join(__dirname, "build", "partA.min.js"), "utf8")
 const B = fs.readFileSync(path.join(__dirname, "build", "partB.min.js"), "utf8");
 const catalog = JSON.parse(fs.readFileSync(CATALOG, "utf8"));
 
+/* Same slugs as the database seed (src/lib/slug.ts: slugify + uniqueSlug, in catalogue order), so the
+   pre-rendered shop links to the real /p/<slug> and /c/<slug> pages. */
+const slugify = (s) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80).replace(/-+$/g, "");
+const uniqueSlug = (s, taken) => { const base = slugify(s) || "item"; let x = base; for (let i = 2; taken.has(x); i++) x = base + "-" + i; taken.add(x); return x; };
+const taken = new Set(), catTaken = new Set();
+
 /* embedded data from catalog.json */
 const products = catalog.products.map((p) => {
-  const o = { id: p.legacyId, name: p.name, category: p.category, price: p.priceKes, stock: "ask", image: p.image.url.replace(/^\/products\/([\w-]+)\.jpe?g$/, "/products/$1.webp") };
+  const o = { id: p.legacyId, slug: uniqueSlug(p.name, taken), name: p.name, category: p.category, price: p.priceKes, stock: "ask", image: p.image.url.replace(/^\/products\/([\w-]+)\.jpe?g$/, "/products/$1.webp") };
   if (p.isNew) o.isNew = true;
   if (p.description) o.description = p.description;
   return o;
 });
-const categories = catalog.categories.map((c) => ({ name: c.name, icon: c.icon }));
+const categories = catalog.categories.map((c) => ({ name: c.name, icon: c.icon, slug: uniqueSlug(c.name, catTaken) }));
 
 const i0 = s.indexOf(",I=[");
 const i1 = s.indexOf("}]", i0) + 2;

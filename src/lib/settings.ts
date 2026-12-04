@@ -4,6 +4,17 @@
  */
 import { z } from "zod";
 
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Time as HH:MM, e.g. 08:00");
+
+/** Days in the order of the opening-hours setting. */
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+
+/**
+ * Showroom position until the admin sets an exact one: Google's pin for "Mlolongo" (the place the site's
+ * embedded map searches for). Applies to saved locations from before coordinates existed.
+ */
+export const DEFAULT_COORDS = { lat: -1.3887197, lng: 36.9384886 } as const;
+
 const phoneE164 = z.string().regex(/^\+2547\d{8}$|^\+2541\d{8}$/, "Kenyan number in +2547XXXXXXXX format");
 
 export const settingSchemas = {
@@ -25,6 +36,17 @@ export const settingSchemas = {
     city: z.string().min(2),
     country: z.string().min(2),
     mapUrl: z.string().url(),
+    /** Showroom position (decimal degrees) for Google Maps and search results; null = not set. */
+    lat: z.number().min(-90).max(90).nullable().default(DEFAULT_COORDS.lat),
+    lng: z.number().min(-180).max(180).nullable().default(DEFAULT_COORDS.lng),
+  }).refine((v) => (v.lat === null) === (v.lng === null), "Give both latitude and longitude, or neither"),
+  /** Showroom opening hours, Monday to Sunday (null = closed). Not shown anywhere while every day is null. */
+  hours: z.object({
+    days: z
+      .array(z.object({ opens: time, closes: time }).refine((d) => d.opens < d.closes, "Closing time must be after opening time").nullable())
+      .length(7),
+    /** Shown under the hours, e.g. "Closed on public holidays". */
+    note: z.string().trim().max(120).default(""),
   }),
   hero: z.object({
     title: z.string().min(5),
@@ -85,7 +107,10 @@ export const defaultSettings: { [K in SettingKey]: SettingValue<K> } = {
     city: "Nairobi",
     country: "Kenya",
     mapUrl: "https://www.google.com/maps/search/?api=1&query=Mlolongo%2C+Nairobi%2C+Kenya",
+    ...DEFAULT_COORDS,
   },
+  // Open 24 hours, 7 days a week (schema.org writes a full day as 00:00–23:59).
+  hours: { days: Array.from({ length: 7 }, () => ({ opens: "00:00", closes: "23:59" })), note: "" },
   hero: {
     title: "Farm machinery that works as hard as you do",
     subtitle:

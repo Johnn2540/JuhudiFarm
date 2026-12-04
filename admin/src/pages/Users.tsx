@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api, displayPhone, waLink, when, type Me, type Paged, type Role } from "../api";
 import { ResetLinkButton } from "../ResetLink";
-import { useRouter } from "../router";
+import { Link, useRouter } from "../router";
 import { Field, Loading, PageHead, Pager, useAction, useLoad } from "../ui";
 
 type U = { id: string; name: string; email: string; role: Role; phone: string | null; banned: boolean; createdAt: string; orders: number; methods: string[] };
@@ -46,9 +46,28 @@ export function Users({ me }: { me: Me }) {
             <tbody>
               {data.rows.map((u) => (
                 <tr key={u.id} className={u.banned ? "dim" : ""}>
-                  <td><b>{u.name}</b>{u.id === me.id && <span className="tag">You</span>}{u.banned && <span className="tag gray">Blocked</span>}<div className="muted small">since {when(u.createdAt)}</div></td>
+                  <td><b>{u.name}</b>{u.id !== me.id && <>{" "}<button type="button" className="linkbtn" disabled={busy} onClick={async () => {
+                    const n = prompt(`New name for ${u.name}:`, u.name);
+                    if (n === null || !n.trim() || n.trim() === u.name) return;
+                    if (await run(() => api.patch(`/api/admin/users/${u.id}`, { name: n.trim() }), "Name saved")) reload();
+                  }}>Rename</button></>}{u.id === me.id && <span className="tag">You</span>}{u.banned && <span className="tag gray">Blocked</span>}<div className="muted small">since {when(u.createdAt)}</div></td>
                   <td className="small">
-                    {u.email}
+                    {u.email}{" "}
+                    {u.id === me.id ? <Link to="/account" className="linkbtn">Change in My account</Link> : (
+                      <button
+                        type="button"
+                        className="linkbtn"
+                        disabled={busy}
+                        onClick={async () => {
+                          const e = prompt(`New sign-in email for ${u.name}. They will sign in with it from now on (and Google sign-in with this address opens this account), so check it carefully.`, u.email);
+                          if (e === null || !e.trim() || e.trim().toLowerCase() === u.email) return;
+                          if (!confirm(`Change ${u.name}'s sign-in email from ${u.email} to ${e.trim().toLowerCase()}?`)) return;
+                          if (await run(() => api.patch(`/api/admin/users/${u.id}`, { email: e.trim() }), "Email changed")) reload();
+                        }}
+                      >
+                        Change email
+                      </button>
+                    )}
                     <div>
                       {u.phone ? <><a href={`tel:${u.phone}`}>{displayPhone(u.phone)}</a> · <a href={waLink(u.phone)} target="_blank" rel="noreferrer">WhatsApp</a></> : <span className="muted">No phone</span>}
                       {" "}

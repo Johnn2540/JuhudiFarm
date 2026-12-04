@@ -65,7 +65,8 @@ h3 { font-size: 13px; margin: 18px 0 8px; font-weight: 700; text-transform: uppe
 .side nav a.on .ic { color: var(--a); opacity: 1; }
 .side nav a.on::before { content: ""; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--a); }
 .side-foot { padding: 14px; border-top: 1px solid rgba(255, 255, 255, .08); display: flex; flex-direction: column; gap: 12px; }
-.me { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.me { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; border-radius: 8px; }
+.me:hover b { text-decoration: underline; }
 .me-t { display: flex; flex-direction: column; min-width: 0; }
 .me b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .me small { color: rgba(255, 255, 255, .55); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -148,6 +149,10 @@ input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; padding: 0; a
 .check.block small { color: var(--ink2); font-weight: 400; font-size: 12.5px; }
 .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 10px; }
 .row .field { flex: 1 1 200px; }
+.hours-row { margin: 0; align-items: center; min-height: 64px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.hours-row .field { flex: 0 1 160px; }
+.hours-day { flex: 0 0 140px; }
+.hours-closed { flex: 1; }
 .inline-form { display: flex; gap: 10px; align-items: flex-end; margin-top: 14px; flex-wrap: wrap; }
 .inline-form .field { flex: 1 1 180px; }
 .spec-row { display: grid; grid-template-columns: 1fr 1.5fr 38px; gap: 8px; margin-bottom: 8px; }

@@ -11,6 +11,7 @@ import { Categories } from "./pages/Categories";
 import { Inquiries } from "./pages/Inquiries";
 import { Users } from "./pages/Users";
 import { Settings } from "./pages/Settings";
+import { Account } from "./pages/Account";
 import { Activity } from "./pages/Activity";
 import juhudiFarmLogo from "../../public/juhudi-agro-logo.webp";
 import { Icon, type IconName } from "./icons";
@@ -139,6 +140,7 @@ const NAV: { group: string; items: { to: string; label: string; icon: IconName; 
       { to: "/users", label: "Users", icon: "users", admin: true },
       { to: "/settings", label: "Site settings", icon: "settings" },
       { to: "/activity", label: "Activity log", icon: "activity", admin: true },
+      { to: "/account", label: "My account", icon: "user" },
     ],
   },
 ];
@@ -161,7 +163,7 @@ function Brand({ dark, size }: { dark?: boolean; size?: "lg" }) {
   );
 }
 
-function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
+function Shell({ me, onLogout, onMe }: { me: Me; onLogout: () => void; onMe: (me: Me) => void }) {
   const { path } = useRouter();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
@@ -184,6 +186,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
     ["/users", () => (isAdmin ? <Users me={me} /> : <NoAccess />)],
     ["/settings", () => <Settings canEdit={isAdmin} />],
     ["/activity", () => (isAdmin ? <Activity /> : <NoAccess />)],
+    ["/account", () => <Account onSaved={onMe} />],
   ];
   let page: React.ReactNode = <div className="state">Page not found. <Link to="/">Go to the dashboard</Link></div>;
   for (const [pattern, render] of routes) {
@@ -217,10 +220,10 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
           })}
         </nav>
         <div className="side-foot">
-          <div className="me">
+          <Link to="/account" className="me">
             <span className="avatar" aria-hidden="true">{initials(me.name)}</span>
             <span className="me-t"><b>{me.name}</b><small>{me.email}</small></span>
-          </div>
+          </Link>
           <button className="btn block ghost-dark" onClick={onLogout}><Icon name="logout" size={16} />Sign out</button>
         </div>
       </aside>
@@ -280,7 +283,7 @@ function App() {
   if (!me) return <Login google={s.google} wrongAccount={s.other} notice={s.error} onSignOut={signOut} onDone={(u) => setS({ me: u, google: s.google, other: null })} />;
   return (
     <Router>
-      <Shell me={me} onLogout={signOut} />
+      <Shell me={me} onLogout={signOut} onMe={(u) => setS((x) => (x ? { ...x, me: { ...x.me!, ...u } } : x))} />
     </Router>
   );
 }

@@ -74,7 +74,7 @@ with sync_playwright() as p:
 
     # checkout → website order → Google → back with "account_not_linked" → details and plan restored
     first = s.locator("article.jc", has=s.locator("button", has_text="Add to cart")).first
-    pname = first.locator(".jc-name button").text_content()
+    pname = first.locator(".jc-name a").text_content()
     first.get_by_role("button", name="Add to cart").click()
     s.get_by_role("button", name="Cart", exact=True).click()
     s.locator("aside.jx-drawer button", has_text="Checkout").click()

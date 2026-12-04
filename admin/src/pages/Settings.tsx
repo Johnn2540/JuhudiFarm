@@ -5,11 +5,24 @@ import { Field, Loading, PageHead, useAction, useLoad } from "../ui";
 type Settings = {
   business: { name: string; tagline: string };
   contact: { callPhoneDisplay: string; callPhoneE164: string; whatsappDisplay: string | null; whatsappE164: string | null; email: string | null };
-  location: { area: string; city: string; country: string; mapUrl: string };
+  location: { area: string; city: string; country: string; mapUrl: string; lat: number | null; lng: number | null };
+  hours: { days: (Day | null)[]; note: string };
   hero: { title: string; subtitle: string };
   featured: { productSlug: string | null };
   testimonials: { items: Testimonial[] };
   installments: { enabled: boolean; minDepositPercent: number; maxMonths: number; minOrderKes: number; allowWeekly: boolean; allowMonthly: boolean; terms: string };
+};
+
+type Day = { opens: string; closes: string };
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/** "-1.3912, 36.9358" (as Google Maps copies it) → [lat, lng]; "" → null; anything else → undefined. */
+const parseCoords = (s: string): [number, number] | null | undefined => {
+  if (!s.trim()) return null;
+  const m = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(s);
+  if (!m) return undefined;
+  const lat = Number(m[1]), lng = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : undefined;
 };
 
 type Testimonial = { name: string; place: string; machine: string; quote: string };
@@ -33,8 +46,13 @@ export function Settings({ canEdit }: { canEdit: boolean }) {
     }
   }, []);
   const [s, setS] = useState<Settings | null>(null);
+  const [coords, setCoords] = useState("");
   const { busy, run } = useAction();
-  useEffect(() => { if (data) setS(data); }, [data]);
+  useEffect(() => {
+    if (!data) return;
+    setS(data);
+    setCoords(data.location.lat !== null && data.location.lng !== null ? `${data.location.lat}, ${data.location.lng}` : "");
+  }, [data]);
   if (!s) return <Loading error={error} />;
   const save = async <K extends keyof Settings>(key: K, value: Settings[K]) => {
     if (await run(() => api.put(`/api/admin/settings/${key}`, value), "Saved. The shop shows the change on the next page load.")) reload();
@@ -50,12 +68,34 @@ export function Settings({ canEdit }: { canEdit: boolean }) {
         <Field label="Email (optional)"><input disabled={!canEdit} type="email" value={s.contact.email ?? ""} onChange={(e) => setS({ ...s, contact: { ...s.contact, email: e.target.value } })} /></Field>
         <div className="form-actions wide"><button className="btn primary" disabled={dis}>Save contact details</button></div>
       </form>
-      <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); void save("location", s.location); }}>
+      <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); const c = parseCoords(coords); if (c === undefined) return alert("Enter the coordinates as latitude, longitude, e.g. -1.3912, 36.9358, or leave them empty"); void save("location", { ...s.location, lat: c ? c[0] : null, lng: c ? c[1] : null }); }}>
         <h2 className="wide">Location</h2>
         <Field label="Area"><input disabled={!canEdit} required value={s.location.area} onChange={(e) => setS({ ...s, location: { ...s.location, area: e.target.value } })} /></Field>
         <Field label="City"><input disabled={!canEdit} required value={s.location.city} onChange={(e) => setS({ ...s, location: { ...s.location, city: e.target.value } })} /></Field>
         <Field label="Google Maps link" wide hint="Open your shop in Google Maps, tap Share, copy the link."><input disabled={!canEdit} type="url" required value={s.location.mapUrl} onChange={(e) => setS({ ...s, location: { ...s.location, mapUrl: e.target.value } })} /></Field>
+        <Field label="Map coordinates (optional)" wide hint="Helps Google show the showroom on the map. In Google Maps, right-click (or long-press) the showroom and tap the numbers at the top to copy them, e.g. -1.3912, 36.9358."><input disabled={!canEdit} inputMode="decimal" value={coords} onChange={(e) => setCoords(e.target.value)} placeholder="latitude, longitude" /></Field>
         <div className="form-actions wide"><button className="btn primary" disabled={dis}>Save location</button></div>
+      </form>
+      <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); void save("hours", { ...s.hours, note: s.hours.note.trim() }); }}>
+        <h2 className="wide">Opening hours</h2>
+        <p className="muted small wide">When customers can visit or call the showroom. Shown on the website and to Google. Leave every day closed to hide opening hours. For a day open 24 hours, use 00:00 to 23:59. <button type="button" className="btn small" disabled={!canEdit} onClick={() => setS({ ...s, hours: { ...s.hours, days: Array(7).fill({ opens: "00:00", closes: "23:59" }) } })}>Set 24/7</button></p>
+        {WEEKDAYS.map((name, i) => {
+          const d = s.hours.days[i] ?? null;
+          const setDay = (v: Day | null) => setS({ ...s, hours: { ...s.hours, days: s.hours.days.map((x, j) => (j === i ? v : x)) } });
+          return (
+            <div key={name} className="row wide hours-row">
+              <label className="check hours-day"><input type="checkbox" disabled={!canEdit} checked={!!d} onChange={(e) => setDay(e.target.checked ? (s.hours.days.slice(0, i).reverse().find(Boolean) ?? { opens: "08:00", closes: "17:00" }) : null)} /> {name}</label>
+              {d ? (
+                <>
+                  <Field label="Opens"><input type="time" disabled={!canEdit} required value={d.opens} onChange={(e) => setDay({ ...d, opens: e.target.value })} /></Field>
+                  <Field label="Closes"><input type="time" disabled={!canEdit} required min={d.opens} value={d.closes} onChange={(e) => setDay({ ...d, closes: e.target.value })} /></Field>
+                </>
+              ) : <span className="muted small hours-closed">Closed</span>}
+            </div>
+          );
+        })}
+        <Field label="Note (optional)" wide hint="e.g. Closed on public holidays"><input disabled={!canEdit} maxLength={120} value={s.hours.note} onChange={(e) => setS({ ...s, hours: { ...s.hours, note: e.target.value } })} /></Field>
+        <div className="form-actions wide"><button className="btn primary" disabled={dis}>Save opening hours</button></div>
       </form>
       <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); void (async () => { await save("business", s.business); await save("hero", s.hero); })(); }}>
         <h2 className="wide">Business & homepage</h2>

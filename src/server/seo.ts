@@ -1,0 +1,202 @@
+/**
+ * Search engines and AI assistants: structured data (schema.org JSON-LD), robots.txt and /llms.txt.
+ * Everything comes from the live catalogue and Admin → Site settings, so it never goes out of date.
+ */
+import { slugify } from "../lib/slug.ts";
+import type { StoreCatalog, StoreProduct } from "./services/catalog.ts";
+import type { Settings } from "./services/settings.ts";
+
+/** Crawlers of AI search and assistants. They read the HTML the server sends (most do not run JavaScript). */
+export const AI_CRAWLERS = ["OAI-SearchBot", "ChatGPT-User", "GPTBot", "PerplexityBot", "Perplexity-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "Google-Extended", "Applebot-Extended"];
+
+const PRIVATE = ["/admin", "/api/"];
+
+/**
+ * robots.txt. AI crawlers are named so they are clearly welcome (a named group replaces "*" for that crawler,
+ * so each group repeats the private paths).
+ */
+export function robotsTxt(baseUrl: string): string {
+  const deny = PRIVATE.map((p) => `Disallow: ${p}`).join("\n");
+  return [
+    `User-agent: *\n${deny}`,
+    `# AI search and assistants: welcome to read the shop\n${AI_CRAWLERS.map((b) => `User-agent: ${b}`).join("\n")}\nAllow: /\n${deny}`,
+    `Sitemap: ${baseUrl}/sitemap.xml`,
+  ].join("\n\n") + "\n";
+}
+
+/** "<script type=application/ld+json>" for one or more schema.org objects (safe inside HTML). */
+export function ldScript(...items: object[]): string {
+  const data = items.length === 1 ? { "@context": "https://schema.org", ...items[0] } : { "@context": "https://schema.org", "@graph": items };
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+}
+
+export const abs = (baseUrl: string, u: string) => (/^https?:\/\//.test(u) ? u : `${baseUrl}${u.startsWith("/") ? "" : "/"}${u}`);
+
+const DAY_LD = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** "08:00" → "8:00 am", "13:30" → "1:30 pm", "12:00" → "12:00 pm". */
+export function clock(t: string): string {
+  const [h, m] = t.split(":").map(Number) as [number, number];
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+
+/**
+ * Opening hours as lines for people (00:00–23:59 means open all day: schema.org's way of writing 24 hours), with days that share hours grouped:
+ * ["Mon – Fri: 8:00 am – 6:00 pm", "Sat: 9:00 am – 2:00 pm", "Sun: Closed"]. Empty while no hours are set.
+ */
+export function hoursLines(s: Settings): string[] {
+  const days = s.hours.days;
+  if (days.every((d) => d === null)) return [];
+  const allDay = (d: (typeof days)[number] | undefined) => !!d && d.opens === "00:00" && d.closes === "23:59";
+  if (days.every(allDay)) return ["Open 24 hours, 7 days a week"];
+  const key = (i: number) => (days[i] ? `${days[i]!.opens}-${days[i]!.closes}` : "closed");
+  const out: string[] = [];
+  for (let i = 0; i < 7; ) {
+    let j = i;
+    while (j + 1 < 7 && key(j + 1) === key(i)) j++;
+    const label = i === j ? DAY_SHORT[i] : `${DAY_SHORT[i]} – ${DAY_SHORT[j]}`;
+    const d = days[i];
+    out.push(`${label}: ${allDay(d) ? "Open 24 hours" : d ? `${clock(d.opens)} – ${clock(d.closes)}` : "Closed"}`);
+    i = j + 1;
+  }
+  return out;
+}
+
+/** schema.org opening hours: one entry per group of days with the same hours (closed days are left out). */
+function openingHoursLd(s: Settings) {
+  const groups = new Map<string, string[]>();
+  s.hours.days.forEach((d, i) => {
+    if (!d) return;
+    const k = `${d.opens}-${d.closes}`;
+    groups.set(k, [...(groups.get(k) ?? []), DAY_LD[i]!]);
+  });
+  return [...groups].map(([k, dayOfWeek]) => {
+    const [opens, closes] = k.split("-");
+    return { "@type": "OpeningHoursSpecification", dayOfWeek, opens, closes };
+  });
+}
+
+const countryCode = (c: string) => ({ kenya: "KE" })[c.trim().toLowerCase()] ?? c;
+
+/** The shop as a local business (Google's local results, maps and AI answers about "where to buy …"). */
+export function storeLd(s: Settings, baseUrl: string): object {
+  const sameAs = [s.location.mapUrl].filter((u) => !/google\.com\/maps\/search/.test(u)); // a search link is not the shop's own profile
+  return {
+    "@type": "Store",
+    "@id": `${baseUrl}/#store`,
+    name: s.business.name,
+    slogan: s.business.tagline,
+    description: `Farm machinery and equipment shop in ${s.location.area}, ${s.location.city}: tractors, chaff cutters, posho mills, water pumps, generators, solar kits and more, with delivery across ${s.location.country}.`,
+    url: `${baseUrl}/`,
+    logo: `${baseUrl}/juhudi-agro-logo.webp`,
+    image: `${baseUrl}/products/chaff-cutter.jpeg`,
+    telephone: s.contact.callPhoneE164,
+    ...(s.contact.email ? { email: s.contact.email } : {}),
+    address: { "@type": "PostalAddress", addressLocality: s.location.area, addressRegion: s.location.city, addressCountry: countryCode(s.location.country) },
+    ...(s.location.lat !== null && s.location.lng !== null ? { geo: { "@type": "GeoCoordinates", latitude: s.location.lat, longitude: s.location.lng } } : {}),
+    hasMap: s.location.mapUrl,
+    ...(hoursLines(s).length ? { openingHoursSpecification: openingHoursLd(s) } : {}),
+    areaServed: { "@type": "Country", name: s.location.country },
+    currenciesAccepted: "KES",
+    contactPoint: [
+      { "@type": "ContactPoint", contactType: "sales", telephone: s.contact.callPhoneE164, areaServed: countryCode(s.location.country), availableLanguage: ["en", "sw"] },
+      ...(s.contact.whatsappE164 && s.contact.whatsappE164 !== s.contact.callPhoneE164
+        ? [{ "@type": "ContactPoint", contactType: "WhatsApp orders", telephone: s.contact.whatsappE164, url: `https://wa.me/${s.contact.whatsappE164.replace(/^\+/, "")}` }]
+        : []),
+    ],
+    ...(sameAs.length ? { sameAs } : {}),
+  };
+}
+
+export function websiteLd(s: Settings, baseUrl: string): object {
+  return { "@type": "WebSite", "@id": `${baseUrl}/#website`, name: s.business.name, url: `${baseUrl}/`, inLanguage: "en-KE", publisher: { "@id": `${baseUrl}/#store` } };
+}
+
+export function breadcrumbLd(items: [name: string, url: string][]): object {
+  return { "@type": "BreadcrumbList", itemListElement: items.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) };
+}
+
+const AVAIL = { in: "InStock", low: "LimitedAvailability", out: "OutOfStock", ask: "BackOrder" } as const;
+
+export function productLd(p: StoreProduct, s: Settings, baseUrl: string, description: string): object {
+  const url = `${baseUrl}/p/${p.slug}`;
+  const props = Object.entries(p.specs ?? {}).map(([name, value]) => ({ "@type": "PropertyValue", name, value }));
+  return {
+    "@type": "Product",
+    "@id": `${url}#product`,
+    name: p.name,
+    url,
+    description,
+    ...(p.image ? { image: abs(baseUrl, p.image) } : {}),
+    category: p.category,
+    ...(props.length ? { additionalProperty: props } : {}),
+    // A price only when the shop shows one: never invent prices for "Ask for price" products.
+    ...(p.price !== null
+      ? { offers: { "@type": "Offer", priceCurrency: "KES", price: p.price, availability: `https://schema.org/${AVAIL[p.stock]}`, url, seller: { "@id": `${baseUrl}/#store` } } }
+      : {}),
+  };
+}
+
+/** The category a URL slug names (the category's own slug, or one made from its name). */
+export function findCategory(catalog: StoreCatalog, slug: string) {
+  return catalog.categories.find((c) => c.slug === slug) ?? catalog.categories.find((c) => slugify(c.name) === slug) ?? null;
+}
+
+export const categorySlug = (catalog: StoreCatalog, name: string) => catalog.categories.find((c) => c.name === name)?.slug ?? slugify(name);
+
+/** A plain description for products the admin has not written one for yet (facts only). */
+export function productSummary(p: StoreProduct, s: Settings): string {
+  if (p.description?.trim()) return p.description.trim();
+  return `${p.name}, available from ${s.business.name} in ${s.location.area}, ${s.location.city}. Ask us about it on ${s.contact.callPhoneDisplay}${s.contact.whatsappE164 ? " (calls and WhatsApp)" : ""}, see it at our showroom, or order online with delivery across ${s.location.country}.`;
+}
+
+const STOCK_TEXT = { in: "In stock", low: "Few left", out: "Out of stock", ask: "Available on order" } as const;
+export const stockText = (p: StoreProduct) => STOCK_TEXT[p.stock];
+
+/**
+ * /llms.txt: a short Markdown guide to the shop for AI assistants (https://llmstxt.org): who we are, how
+ * to order, and links to every category and product page.
+ */
+export function llmsTxt(catalog: StoreCatalog, baseUrl: string): string {
+  const s = catalog.settings;
+  const i = s.installments;
+  const kes = (n: number) => `KSh ${n.toLocaleString("en-KE")}`;
+  const byCat = new Map<string, StoreProduct[]>();
+  for (const p of catalog.products) byCat.set(p.category, [...(byCat.get(p.category) ?? []), p]);
+  const lines = [
+    `# ${s.business.name}`,
+    "",
+    `> ${s.business.name} sells farm machinery and equipment from its showroom in ${s.location.area}, ${s.location.city}, ${s.location.country}: tractors, chaff cutters, posho mills, water pumps, generators, solar kits and more. ${catalog.products.length} products in ${byCat.size} categories, with delivery to any county in ${s.location.country}.`,
+    "",
+    "## Contact and ordering",
+    "",
+    `- Phone: ${s.contact.callPhoneDisplay} (${s.contact.callPhoneE164})`,
+    ...(s.contact.whatsappE164 ? [`- WhatsApp orders (no account needed): ${s.contact.whatsappDisplay}, https://wa.me/${s.contact.whatsappE164.replace(/^\+/, "")}`] : []),
+    ...(s.contact.email ? [`- Email: ${s.contact.email}`] : []),
+    `- Showroom: ${s.location.area}, ${s.location.city}, ${s.location.country} (map: ${s.location.mapUrl}${s.location.lat !== null ? `; coordinates ${s.location.lat}, ${s.location.lng}` : ""})`,
+    ...(hoursLines(s).length ? [`- Opening hours (East Africa Time): ${hoursLines(s).join("; ")}${s.hours.note ? `. ${s.hours.note}` : ""}`] : []),
+    `- Website orders: add products to the cart at ${baseUrl}/ and check out with an account; every order gets an order number for tracking.`,
+    "- Prices: shown on the product page where available; otherwise ask for a quote by phone or WhatsApp.",
+    `- Delivery: to any county in ${s.location.country}; the cost depends on the location and the size of the machine and is confirmed before payment. Pickup from the showroom is also possible.`,
+    ...(i.enabled
+      ? [`- Lipa Mdogo Mdogo (pay in instalments): a deposit of at least ${i.minDepositPercent}%, then ${[i.allowWeekly && "weekly", i.allowMonthly && "monthly"].filter(Boolean).join(" or ")} payments over up to ${i.maxMonths} months, for orders from ${kes(i.minOrderKes)}. The machine is released once fully paid.`]
+      : []),
+    "",
+    "## Pages",
+    "",
+    `- [Services](${baseUrl}/services): advice, showroom, ordering, Lipa Mdogo Mdogo, delivery and pickup`,
+    `- [Terms of service](${baseUrl}/terms)`,
+    `- [Privacy policy](${baseUrl}/privacy)`,
+    "",
+    "## Categories",
+    "",
+    ...catalog.categories.filter((c) => byCat.get(c.name)?.length).map((c) => `- [${c.name}](${baseUrl}/c/${c.slug}): ${byCat.get(c.name)!.length} products`),
+  ];
+  for (const c of catalog.categories) {
+    const ps = byCat.get(c.name);
+    if (!ps?.length) continue;
+    lines.push("", `## ${c.name}`, "", ...ps.map((p) => `- [${p.name}](${baseUrl}/p/${p.slug}): ${p.price !== null ? kes(p.price) : "ask for price"}, ${stockText(p).toLowerCase()}`));
+  }
+  return lines.join("\n") + "\n";
+}

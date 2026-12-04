@@ -1,0 +1,54 @@
+<section class="jx-page-hero is-sm">
+  <div class="jx-wrap">
+    <nav class="jx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/c/{{catSlug}}">{{p.category}}</a><span aria-hidden="true">/</span><span aria-current="page">{{p.name}}</span></nav>
+    <h1>{{p.name}}</h1>
+    <p>{{p.category}} from {{s.business.name}}, {{s.location.area}}, {{s.location.city}}</p>
+  </div>
+</section>
+
+<section class="jx-sec jx-pp">
+  <div class="jx-wrap jx-pp-in">
+    <div class="jx-pp-img">{{#if img}}<img src="{{img}}" alt="{{p.name}}" width="640" height="640" fetchpriority="high"{{#if contain}} class="is-contain"{{/if}}>{{/if}}{{#if p.isNew}}<span class="jc-tag">New</span>{{/if}}</div>
+    <div class="jx-pp-buy">
+      <p class="jx-pp-price{{#unless priced}} is-ask{{/unless}}">{{#if priced}}{{kes p.price}}{{else}}Ask for price{{/if}}</p>
+      {{#if oldPrice}}<p class="jx-pp-old">Was <s>{{kes p.oldPrice}}</s></p>{{/if}}
+      <p class="jx-pp-stock is-{{p.stock}}">{{stock}}</p>
+      <div class="jx-pp-acts">
+        {{#if priced}}<a href="/?p={{p.slug}}" class="jx-btn jx-btn-a jx-btn-lg">Order online</a>{{/if}}
+        {{#if waOrder}}<a href="{{waOrder}}" target="_blank" rel="noopener noreferrer" class="jx-btn jx-btn-wa jx-btn-lg">{{#if priced}}Order on WhatsApp{{else}}Ask for price on WhatsApp{{/if}}</a>{{/if}}
+        <a href="tel:{{s.contact.callPhoneE164}}" class="jx-btn jx-btn-ol jx-btn-lg">Call {{s.contact.callPhoneDisplay}}</a>
+        {{#unless priced}}<a href="/?p={{p.slug}}" class="jx-btn jx-btn-p jx-btn-lg">Request a call back</a>{{/unless}}
+      </div>
+      <ul class="jx-ticks">
+        <li>See it at our showroom in {{s.location.area}}, {{s.location.city}}.</li>
+        <li>Delivery to any county in {{s.location.country}}, or pickup from the showroom.</li>
+        {{#if s.installments.enabled}}<li>Pay in full or with <a href="/services#lipa-mdogo-mdogo">Lipa Mdogo Mdogo</a>.</li>{{/if}}
+        <li>{{#if waUrl}}Order on WhatsApp with no account, or online.{{else}}Order online or by phone.{{/if}} You get an order number to track it.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="jx-sec jx-page-white" aria-labelledby="about-h">
+  <div class="jx-wrap">
+    <div class="jx-prose jx-pp-about">
+      <h2 id="about-h">About the {{p.name}}</h2>
+      {{#each paras}}<p>{{this}}</p>{{/each}}
+      {{#if specs.length}}
+      <h3>Specifications</h3>
+      <table class="jx-ptable"><tbody>{{#each specs}}<tr><th scope="row">{{this.[0]}}</th><td>{{this.[1]}}</td></tr>{{/each}}</tbody></table>
+      {{/if}}
+      <p>Not sure it fits your farm? {{#if waAdvice}}<a href="{{waAdvice}}" target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a>{{else}}Call us on <a href="tel:{{s.contact.callPhoneE164}}">{{s.contact.callPhoneDisplay}}</a>{{/if}} and we'll help you choose. More <a href="/c/{{catSlug}}">{{p.category}}</a>.</p>
+    </div>
+  </div>
+</section>
+
+{{#if related.length}}
+<section class="jx-sec" aria-labelledby="rel-h">
+  <div class="jx-wrap">
+    <div class="jx-sec-h"><h2 id="rel-h">More {{p.category}}</h2></div>
+    <div class="jx-grid">{{#each related}}{{> pcard}}{{/each}}</div>
+    <p class="jx-pp-more"><a href="/c/{{catSlug}}" class="jx-btn jx-btn-p">All {{catCount}} {{p.category}}</a></p>
+  </div>
+</section>
+{{/if}}

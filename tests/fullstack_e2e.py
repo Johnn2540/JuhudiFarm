@@ -94,12 +94,21 @@ with sync_playwright() as p:
     img_ok = card.locator("img").evaluate("i => i.complete && i.naturalWidth > 0")
     check("shop shows uploaded photo", img_ok)
 
-    # product link opens quick view
+    # the card links to the product's own page; a plain click opens the quick view instead
     slug = re.sub(r"[^a-z0-9]+", "-", PRODUCT.lower()).strip("-")
-    s.goto(BASE + "/p/" + slug, wait_until="networkidle")
+    check("card links to the product page", card.locator(".jc-name a").get_attribute("href") == "/p/" + slug)
+    card.locator(".jc-name a").click()
     s.wait_for_selector(".jx-qv", timeout=8000)
-    check("/p/slug opens the product", PRODUCT in s.locator(".jx-qv h2").text_content())
+    check("clicking a card opens the quick view (stays in the shop)", PRODUCT in s.locator(".jx-qv h2").text_content() and "/p/" not in s.url, s.url)
+    s.keyboard.press("Escape")
+    # product page (server-rendered for search engines), then "Order online" opens it in the shop
+    s.goto(BASE + "/p/" + slug, wait_until="networkidle")
+    check("/p/slug is the product's own page", PRODUCT in s.locator("main h1").text_content())
     check("/p/slug page title", PRODUCT in s.title())
+    check("/p/slug shows the admin price", "KSh 45,500" in s.locator(".jx-pp-price").text_content())
+    s.get_by_role("link", name="Order online").click()
+    s.wait_for_selector(".jx-qv", timeout=8000)
+    check("Order online opens the product in the shop", PRODUCT in s.locator(".jx-qv h2").text_content())
     check("shop stays on screen while a product is open (no router 404)", s.locator(".jx-app").count() == 1 and "Page not found" not in s.content())
     check("open product has a shareable address", "?p=" + slug in s.url, s.url)
     # call-back request

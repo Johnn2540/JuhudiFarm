@@ -12,7 +12,8 @@ import { normalizeKenyanPhone } from "../../lib/phone.ts";
 import { settingSchemas, type SettingKey } from "../../lib/settings.ts";
 import { uniqueSlug, slugify } from "../../lib/slug.ts";
 import type { AppUser, Role } from "../auth.ts";
-import { createResetLink, createStaffUser, setPassword } from "../auth.ts";
+import { changeEmail, checkPassword, createResetLink, createStaffUser, setPassword } from "../auth.ts";
+import { rateLimit } from "../rate-limit.ts";
 import type { Deps, Env } from "../app.ts";
 import { HttpError } from "../app.ts";
 import { audit } from "../services/audit.ts";
@@ -93,6 +94,72 @@ export function adminRoutes(deps: Deps) {
 
   /* ------------------------------------------------------------ dashboard */
   r.get("/me", (c) => c.json({ user: need(c, STAFF) }));
+
+  /* ------------------------------------------------- my account (any staff) */
+  /** The signed-in staff member's own details, and how they sign in. */
+  r.get("/account", async (c) => {
+    const u = need(c, STAFF);
+    const [row] = await db.select({ name: schema.user.name, email: schema.user.email, phone: schema.user.phone, role: schema.user.role }).from(schema.user).where(eq(schema.user.id, u.id));
+    const methods = (await db.select({ p: schema.account.providerId }).from(schema.account).where(eq(schema.account.userId, u.id))).map((m) => m.p);
+    return c.json({ ...row!, hasPassword: methods.includes("credential"), google: methods.includes("google") });
+  });
+
+  /** Confirms the current password before a change to how this account signs in (email or password). */
+  async function confirmPassword(userId: string, password: string | undefined) {
+    const ok = await checkPassword(auth, userId, password ?? "");
+    if (ok === null) throw new HttpError(400, "Your account signs in with Google only. Ask another admin to set a password for you first.");
+    if (!ok) throw new HttpError(400, "Your current password is not right.");
+  }
+
+  // Wrong current passwords count towards a per-visitor limit (no guessing from a signed-in browser).
+  r.use("/account", rateLimit({ windowMs: 10 * 60_000, max: 30, key: "account" }));
+  r.use("/account/*", rateLimit({ windowMs: 10 * 60_000, max: 30, key: "account" }));
+
+  /** Name, phone and sign-in email. A new email needs the current password. */
+  r.patch("/account", async (c) => {
+    const u = need(c, STAFF);
+    const body = z
+      .object({
+        name: z.string().trim().min(2, "Name is too short").max(80),
+        phone: z.string().trim().max(20).nullable(),
+        email: z.string().trim().email("Enter a valid email address").max(200),
+        currentPassword: z.string().max(200).optional(),
+      })
+      .parse(await c.req.json());
+    const phone = body.phone ? normalizeKenyanPhone(body.phone) : null;
+    if (body.phone && !phone) throw new HttpError(400, "Enter a valid Kenyan mobile number, e.g. 0712 345 678");
+    const [cur] = await db.select({ email: schema.user.email }).from(schema.user).where(eq(schema.user.id, u.id));
+    const email = body.email.toLowerCase();
+    const emailChanged = email !== cur!.email.toLowerCase();
+    if (emailChanged) {
+      await confirmPassword(u.id, body.currentPassword);
+      await changeEmail(db, u.id, email).catch((e: Error) => {
+        throw new HttpError(409, e.message);
+      });
+    }
+    const [row] = await db
+      .update(schema.user)
+      .set({ name: body.name, phone, updatedAt: new Date() })
+      .where(eq(schema.user.id, u.id))
+      .returning({ id: schema.user.id, name: schema.user.name, email: schema.user.email, phone: schema.user.phone, role: schema.user.role });
+    await audit(db, u.id, "account.update", "user", u.id, { name: body.name, phone, ...(emailChanged ? { email: { from: cur!.email, to: email } } : {}) });
+    return c.json(row);
+  });
+
+  /** New password (current one required). Signs the account out on every other device. */
+  r.post("/account/password", async (c) => {
+    const u = need(c, STAFF);
+    const { currentPassword, newPassword } = z
+      .object({ currentPassword: z.string().max(200), newPassword: z.string().min(10, "Use at least 10 characters").max(128) })
+      .parse(await c.req.json());
+    await confirmPassword(u.id, currentPassword);
+    if (newPassword === currentPassword) throw new HttpError(400, "Choose a password different from the current one.");
+    await setPassword(auth, u.id, newPassword);
+    const s = await auth.api.getSession({ headers: c.req.raw.headers });
+    await db.delete(schema.session).where(and(eq(schema.session.userId, u.id), s ? ne(schema.session.id, s.session.id) : undefined));
+    await audit(db, u.id, "account.password", "user", u.id);
+    return c.json({ ok: true });
+  });
 
   r.get("/stats", async (c) => {
     need(c, STAFF);
@@ -620,6 +687,7 @@ export function adminRoutes(deps: Deps) {
     const body = z
       .object({
         name: z.string().trim().min(2).max(80).optional(),
+        email: z.string().trim().email("Enter a valid email address").max(200).optional(),
         phone: z.string().trim().max(20).nullable().optional(),
         role: z.enum(["customer", "staff", "admin"]).optional(),
         banned: z.boolean().optional(),
@@ -632,7 +700,16 @@ export function adminRoutes(deps: Deps) {
       body.phone = ph;
     } else if (body.phone === "") body.phone = null;
     if (id === u.id && (body.role !== undefined || body.banned)) throw new HttpError(400, "You can't change your own role or block yourself");
-    const [row] = await db.update(schema.user).set(body).where(eq(schema.user.id, id)).returning({ id: schema.user.id, role: schema.user.role, banned: schema.user.banned });
+    const { email, ...rest } = body;
+    // Your own sign-in email changes in My account, where your password is checked.
+    if (email !== undefined && id === u.id) throw new HttpError(400, "Change your own email in My account.");
+    if (email !== undefined)
+      await changeEmail(db, id, email).catch((e: Error) => {
+        throw new HttpError(e.message === "User not found" ? 404 : 409, e.message);
+      });
+    const [row] = Object.keys(rest).length
+      ? await db.update(schema.user).set({ ...rest, updatedAt: new Date() }).where(eq(schema.user.id, id)).returning({ id: schema.user.id, role: schema.user.role, banned: schema.user.banned })
+      : await db.select({ id: schema.user.id, role: schema.user.role, banned: schema.user.banned }).from(schema.user).where(eq(schema.user.id, id));
     if (!row) throw new HttpError(404, "User not found");
     if (body.banned) await db.delete(schema.session).where(eq(schema.session.userId, id)); // sign them out everywhere
     await audit(db, u.id, "user.update", "user", id, body);

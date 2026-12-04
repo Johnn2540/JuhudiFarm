@@ -18,7 +18,7 @@
 import { randomBytes } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, like, ne, sql } from "drizzle-orm";
 import * as schema from "../db/schema.ts";
 import type { AnyDb } from "../db/types.ts";
 import type { Config } from "./config.ts";
@@ -170,4 +170,29 @@ export async function createResetLink(auth: Auth, db: AnyDb, baseUrl: string, us
   await ctx.internalAdapter.createVerificationValue({ identifier: `reset-password:${token}`, value: userId, expiresAt });
   // The token sits after "#", so it never reaches server logs or link previews.
   return { url: `${baseUrl.replace(/\/$/, "")}/#reset=${token}`, expiresAt };
+}
+
+/** Checks a user's current password: true/false, or null when the account has no password login (Google only). */
+export async function checkPassword(auth: Auth, userId: string, password: string): Promise<boolean | null> {
+  const ctx = await auth.$context;
+  const credential = (await ctx.internalAdapter.findAccounts(userId)).find((a) => a.providerId === "credential");
+  if (!credential?.password) return null;
+  return ctx.password.verify({ hash: credential.password, password });
+}
+
+/**
+ * Changes a user's sign-in email (lower-cased; refused if another account uses it). Google sign-in with the
+ * new address will open this account, so staff and admin addresses count as verified (an admin or the
+ * password holder chose them, as with createStaffUser); a customer's does not, so the real owner signing in
+ * with Google later replaces whatever password was set (see the account hook above).
+ */
+export async function changeEmail(db: AnyDb, userId: string, email: string): Promise<string> {
+  const next = email.trim().toLowerCase();
+  const [u] = await db.select({ email: schema.user.email, role: schema.user.role }).from(schema.user).where(eq(schema.user.id, userId));
+  if (!u) throw new Error("User not found");
+  if (u.email === next) return next;
+  const [taken] = await db.select({ id: schema.user.id }).from(schema.user).where(and(sql`lower(${schema.user.email}) = ${next}`, ne(schema.user.id, userId)));
+  if (taken) throw new Error(`Another account already uses ${next}`);
+  await db.update(schema.user).set({ email: next, emailVerified: u.role !== "customer", updatedAt: new Date() }).where(eq(schema.user.id, userId));
+  return next;
 }
