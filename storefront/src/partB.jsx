@@ -231,6 +231,7 @@ function JFooter() {
       h("div", { className: "jx-foot-col" }, h("h3", null, "Shop"), h("ul", null, top.map((c) => h("li", { key: c }, h("a", { href: jcurl(c), onClick: goCat(c) }, c))))),
       h("div", { className: "jx-foot-col" }, h("h3", null, "Help"), h("ul", null,
         h("li", null, h("a", { href: "/services" }, "Our services")),
+        h("li", null, h("a", { href: "/guides" }, "Buying guides")),
         h("li", null, h("a", { href: "#how", onClick: goId("how") }, "How to order")),
         h("li", null, h("a", { href: "#about", onClick: goId("about") }, "Why Juhudi")),
         h("li", null, h("a", { href: "#contact", onClick: goId("contact") }, "Contact us")),

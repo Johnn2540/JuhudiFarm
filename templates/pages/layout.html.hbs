@@ -44,6 +44,7 @@
       <a href="/">Home</a>
       <a href="/#shop"{{#if (eq page "category")}} aria-current="page"{{/if}}>Shop</a>
       <a href="/services"{{#if (eq page "services")}} aria-current="page"{{/if}}>Services</a>
+      {{#if hasGuides}}<a href="/guides"{{#if (eq page "guides")}} aria-current="page"{{/if}}{{#if (eq page "guide")}} aria-current="page"{{/if}}>Buying guides</a>{{/if}}
       <a href="/#how">How to order</a>
       <a href="/#contact">Contact</a>
       {{#if waUrl}}<a href="{{waUrl}}" target="_blank" rel="noopener noreferrer" class="jx-navbar-wa"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>Order on WhatsApp: {{s.contact.whatsappDisplay}}</a>{{/if}}
@@ -63,6 +64,7 @@
     <div class="jx-foot-col"><h3>Shop</h3><ul>{{#each footCats}}<li><a href="/c/{{this.slug}}">{{this.name}}</a></li>{{/each}}</ul></div>
     <div class="jx-foot-col"><h3>Help</h3><ul>
       <li><a href="/services">Our services</a></li>
+      {{#if hasGuides}}<li><a href="/guides">Buying guides</a></li>{{/if}}
       <li><a href="/#how">How to order</a></li>
       {{#if s.installments.enabled}}<li><a href="/services#lipa-mdogo-mdogo">Lipa Mdogo Mdogo</a></li>{{/if}}
       <li><a href="/services#delivery">Delivery &amp; pickup</a></li>

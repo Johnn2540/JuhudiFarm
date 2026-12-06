@@ -386,3 +386,18 @@ input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; padding: 0; a
   .qp { min-width: 0; }
   .qp input[inputmode] { width: 120px; }
 }
+
+/* Buying guides editor */
+textarea.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13.5px; line-height: 1.55; }
+.guide-prev-h { font-size: 26px; margin: 4px 0 12px; }
+.guide-prev { max-width: 760px; font-size: 15px; line-height: 1.65; }
+.guide-prev h2 { font-size: 19px; margin: 22px 0 6px; padding: 0; border: 0; }
+.guide-prev h3 { font-size: 16px; margin: 16px 0 4px; }
+.guide-prev p { margin: 8px 0; }
+.guide-prev ul { list-style: disc; padding-left: 22px; }
+.guide-prev ol { list-style: decimal; padding-left: 22px; }
+.guide-prev li { margin: 5px 0; }
+.guide-prev a { color: var(--p, #1f2263); text-decoration: underline; }
+.guide-prev blockquote { margin: 12px 0; padding: 8px 14px; border-left: 4px solid var(--a, #f5a623); background: #f7f7fb; }
+code.feed-url { display: inline-block; margin: 6px 0; padding: 4px 8px; background: #f1f2f7; border-radius: 6px; font-size: 13px; user-select: all; overflow-wrap: anywhere; }
+.cat-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 16px; margin: 4px 0; }

@@ -18,6 +18,12 @@
 
 <section class="jx-sec jx-page-white" aria-labelledby="faq-h">
   <div class="jx-wrap">
+    {{#if guides.length}}
+    <aside class="jx-guide-tip" aria-label="Buying guides">
+      <b>Not sure which to choose?</b>
+      <ul>{{#each guides}}<li><a href="/guides/{{this.slug}}">{{this.title}}</a></li>{{/each}}</ul>
+    </aside>
+    {{/if}}
     <div class="jx-prose jx-faq">
       <h2 id="faq-h">Buying {{cat.name}} from {{s.business.name}}</h2>
       <h3>Where can I see them?</h3>

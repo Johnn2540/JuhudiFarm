@@ -39,6 +39,7 @@
       <table class="jx-ptable"><tbody>{{#each specs}}<tr><th scope="row">{{this.[0]}}</th><td>{{this.[1]}}</td></tr>{{/each}}</tbody></table>
       {{/if}}
       <p>Not sure it fits your farm? {{#if waAdvice}}<a href="{{waAdvice}}" target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a>{{else}}Call us on <a href="tel:{{s.contact.callPhoneE164}}">{{s.contact.callPhoneDisplay}}</a>{{/if}} and we'll help you choose. More <a href="/c/{{catSlug}}">{{p.category}}</a>.</p>
+      {{#each guides}}<p class="jx-guide-rd">Buying guide: <a href="/guides/{{this.slug}}">{{this.title}}</a></p>{{/each}}
     </div>
   </div>
 </section>

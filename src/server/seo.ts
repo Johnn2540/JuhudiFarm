@@ -169,7 +169,7 @@ export const stockText = (p: StoreProduct) => STOCK_TEXT[p.stock];
  * /llms.txt: a short Markdown guide to the shop for AI assistants (https://llmstxt.org): who we are, how
  * to order, and links to every category and product page.
  */
-export function llmsTxt(catalog: StoreCatalog, baseUrl: string): string {
+export function llmsTxt(catalog: StoreCatalog, baseUrl: string, guides: { slug: string; title: string; description: string }[] = []): string {
   const s = catalog.settings;
   const i = s.installments;
   const kes = (n: number) => `KSh ${n.toLocaleString("en-KE")}`;
@@ -200,6 +200,9 @@ export function llmsTxt(catalog: StoreCatalog, baseUrl: string): string {
     `- [Terms of service](${baseUrl}/terms)`,
     `- [Privacy policy](${baseUrl}/privacy)`,
     "",
+    ...(guides.length
+      ? ["## Buying guides", "", ...guides.map((g) => `- [${g.title}](${baseUrl}/guides/${g.slug}): ${g.description}`), ""]
+      : []),
     "## Categories",
     "",
     ...catalog.categories.filter((c) => byCat.get(c.name)?.length).map((c) => `- [${c.name}](${baseUrl}/c/${c.slug}): ${byCat.get(c.name)!.length} products`),
@@ -210,4 +213,50 @@ export function llmsTxt(catalog: StoreCatalog, baseUrl: string): string {
     lines.push("", `## ${c.name}`, "", ...ps.map((p) => `- [${p.name}](${baseUrl}/p/${p.slug}): ${p.price !== null ? kes(p.price) : "ask for price"}, ${stockText(p).toLowerCase()}`));
   }
   return lines.join("\n") + "\n";
+}
+
+const xml = (v: string) =>
+  v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const GOOGLE_AVAIL = { in: "in_stock", low: "in_stock", out: "out_of_stock", ask: "backorder" } as const;
+
+/**
+ * Google Merchant Center product feed (RSS 2.0 with the g: namespace): every product with a price shown in
+ * the shop and a photo, so they can appear free in Google Shopping. "Ask for price" products are left out:
+ * Google needs a price, and the shop never publishes hidden ones. Prices and stock match the product pages.
+ */
+export function merchantFeed(catalog: StoreCatalog, baseUrl: string, now = new Date()): string {
+  const s = catalog.settings;
+  const ready = new Date(now.getTime() + 3 * 3600_000 + s.search.orderLeadDays * 86_400_000).toISOString().slice(0, 10);
+  const tag = (k: string, v: string | number) => `<g:${k}>${xml(String(v))}</g:${k}>`;
+  const items = catalog.products
+    .filter((p) => p.price !== null && p.price > 0 && p.image)
+    .map((p) => {
+      const sale = p.oldPrice !== null && p.oldPrice > p.price!;
+      const desc = productSummary(p, s).replace(/\s+/g, " ").slice(0, 4990);
+      return [
+        "<item>",
+        tag("id", p.uuid),
+        tag("title", p.name.slice(0, 150)),
+        tag("description", desc),
+        tag("link", `${baseUrl}/p/${p.slug}`),
+        tag("image_link", abs(baseUrl, p.image)),
+        tag("availability", GOOGLE_AVAIL[p.stock]),
+        ...(p.stock === "ask" ? [tag("availability_date", `${ready}T09:00+0300`)] : []),
+        tag("price", `${(sale ? p.oldPrice! : p.price!).toFixed(2)} KES`),
+        ...(sale ? [tag("sale_price", `${p.price!.toFixed(2)} KES`)] : []),
+        tag("condition", "new"),
+        tag("identifier_exists", "no"),
+        tag("product_type", p.category),
+        "</item>",
+      ].join("");
+    });
+  return [
+    `<?xml version="1.0" encoding="UTF-8"?>`,
+    `<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>`,
+    `<title>${xml(s.business.name)}</title><link>${xml(baseUrl)}/</link>`,
+    `<description>${xml(`Farm machinery and equipment from ${s.business.name}, ${s.location.area}, ${s.location.city}, ${s.location.country}`)}</description>`,
+    ...items,
+    `</channel></rss>`,
+    "",
+  ].join("\n");
 }

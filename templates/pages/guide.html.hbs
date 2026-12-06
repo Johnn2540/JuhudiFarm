@@ -1,0 +1,46 @@
+<section class="jx-page-hero is-sm">
+  <div class="jx-wrap">
+    <nav class="jx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/guides">Buying guides</a><span aria-hidden="true">/</span><span aria-current="page">{{g.title}}</span></nav>
+    <h1>{{g.title}}</h1>
+    <p>{{g.description}}</p>
+    <p class="jx-guide-by">By {{s.business.name}}, {{s.location.area}}, {{s.location.city}} · Updated <time datetime="{{g.updatedIso}}">{{g.updated}}</time></p>
+  </div>
+</section>
+
+<section class="jx-sec jx-page-white">
+  <div class="jx-wrap">
+    <article class="jx-prose jx-guide">
+      {{#if toc.length}}
+      <nav class="jx-guide-toc" aria-label="In this guide"><b>In this guide</b><ul>{{#each toc}}<li><a href="#{{this.id}}">{{this.text}}</a></li>{{/each}}</ul></nav>
+      {{/if}}
+      {{{body}}}
+      <aside class="jx-guide-ask">
+        <b>Need help choosing?</b>
+        <p>Tell us about your farm and we'll recommend the right machine. See it at our showroom in {{s.location.area}}, with delivery across {{s.location.country}}{{#if s.installments.enabled}} and Lipa Mdogo Mdogo available{{/if}}.</p>
+        <div class="jx-page-hero-a">
+          {{#if waAsk}}<a href="{{waAsk}}" target="_blank" rel="noopener noreferrer" class="jx-btn jx-btn-wa">Ask on WhatsApp</a>{{/if}}
+          <a href="tel:{{s.contact.callPhoneE164}}" class="jx-btn jx-btn-ol">Call {{s.contact.callPhoneDisplay}}</a>
+        </div>
+      </aside>
+    </article>
+  </div>
+</section>
+
+{{#if products.length}}
+<section class="jx-sec" aria-labelledby="mach-h">
+  <div class="jx-wrap">
+    <div class="jx-sec-h"><h2 id="mach-h">Machines for this job</h2></div>
+    <div class="jx-grid">{{#each products}}{{> pcard}}{{/each}}</div>
+    <p class="jx-pp-more">{{#each gcats}}<a href="/c/{{this.slug}}" class="jx-btn jx-btn-p">All {{this.n}} {{this.name}}</a> {{/each}}</p>
+  </div>
+</section>
+{{/if}}
+
+{{#if others.length}}
+<section class="jx-sec jx-page-white" aria-labelledby="more-h">
+  <div class="jx-wrap">
+    <div class="jx-sec-h"><h2 id="more-h">More buying guides</h2></div>
+    <ul class="jx-guide-list">{{#each others}}<li class="jx-guide-card"><h3><a href="/guides/{{this.slug}}">{{this.title}}</a></h3><p>{{this.description}}</p></li>{{/each}}</ul>
+  </div>
+</section>
+{{/if}}

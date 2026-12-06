@@ -20,6 +20,9 @@ import { audit } from "../services/audit.ts";
 import { invalidateCatalog } from "../services/catalog.ts";
 import { PlanUpdate, STATUS_LABEL, TRANSITIONS, changeStatus, customerUpdateText, deleteOrder, getOrderDetail, recordPayment, setDeliveryFee, updateItemPrices, updatePlan } from "../services/orders.ts";
 import { getSettings, putSetting } from "../services/settings.ts";
+import { getGuides, saveGuides, todayKe } from "../services/guides.ts";
+import { GuideSchema } from "../../lib/guides.ts";
+import { renderMarkdown } from "../markdown.ts";
 import { dueInstallments, eatDate, summarise } from "../services/installments.ts";
 import { removeProductImage, storeProductImage } from "../storage.ts";
 import { render } from "../templates.ts";
@@ -751,6 +754,46 @@ export function adminRoutes(deps: Deps) {
 
 If you didn't ask for this, ignore this message.`;
     return c.json({ url: link.url, expiresAt: link.expiresAt, name: who!.name, phone: who!.phone, whatsappText: text });
+  });
+
+  /* -------------------------------------------------------- buying guides */
+  const GuideInput = GuideSchema.omit({ updated: true });
+
+  r.get("/guides", async (c) => {
+    need(c, STAFF);
+    return c.json(await getGuides(db));
+  });
+
+  /** Create or replace the guide at :slug (the body's slug may differ: that renames it). New guides go first. */
+  r.put("/guides/:slug", async (c) => {
+    const u = need(c, STAFF);
+    const at = c.req.param("slug");
+    const g = { ...GuideInput.parse(await c.req.json()), updated: todayKe() };
+    const list = [...(await getGuides(db))];
+    const i = list.findIndex((x) => x.slug === at);
+    if (g.slug !== at && list.some((x) => x.slug === g.slug)) throw new HttpError(409, "Another guide already uses that web address");
+    if (i >= 0) list[i] = g;
+    else list.unshift(g);
+    await saveGuides(db, list, u.id);
+    await audit(db, u.id, i >= 0 ? "guide.update" : "guide.create", "guide", g.slug, { title: g.title, published: g.published, ...(g.slug !== at && i >= 0 ? { renamedFrom: at } : {}) });
+    return c.json(g, i >= 0 ? 200 : 201);
+  });
+
+  r.delete("/guides/:slug", async (c) => {
+    const u = need(c, STAFF);
+    const list = await getGuides(db);
+    const g = list.find((x) => x.slug === c.req.param("slug"));
+    if (!g) throw new HttpError(404, "Guide not found");
+    await saveGuides(db, list.filter((x) => x !== g), u.id);
+    await audit(db, u.id, "guide.delete", "guide", g.slug, { title: g.title });
+    return c.json({ ok: true });
+  });
+
+  /** The guide text as it will look on the website (for the editor's preview). */
+  r.post("/guides/preview", async (c) => {
+    need(c, STAFF);
+    const { body } = z.object({ body: z.string().max(30_000) }).parse(await c.req.json());
+    return c.json({ html: renderMarkdown(body).html });
   });
 
   /* ------------------------------------------------------------- settings */

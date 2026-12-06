@@ -19,7 +19,10 @@ import type { Config } from "./config.ts";
 import type { Storage } from "./storage.ts";
 import { UploadError } from "./storage.ts";
 import { getCatalog, type StoreProduct } from "./services/catalog.ts";
-import { abs, breadcrumbLd, categorySlug, findCategory, hoursLines, ldScript, llmsTxt, productLd, productSummary, robotsTxt, stockText, storeLd, verifyMeta, websiteLd } from "./seo.ts";
+import { abs, breadcrumbLd, categorySlug, findCategory, hoursLines, ldScript, llmsTxt, merchantFeed, productLd, productSummary, robotsTxt, stockText, storeLd, verifyMeta, websiteLd } from "./seo.ts";
+import { publishedGuides } from "./services/guides.ts";
+import { renderMarkdown } from "./markdown.ts";
+import type { Guide } from "../lib/guides.ts";
 import { getSettings } from "./services/settings.ts";
 import { OrderError, PlaceOrderInput, STATUS_LABEL, placeOrder } from "./services/orders.ts";
 import { summarise } from "./services/installments.ts";
@@ -271,17 +274,26 @@ export function createApp(deps: Deps) {
   app.get("/llms.txt", async (c) => {
     edgeCache(c, 300, 86_400);
     c.header("Content-Type", "text/markdown; charset=utf-8");
-    return c.body(llmsTxt(await getCatalog(db), cfg.BASE_URL));
+    return c.body(llmsTxt(await getCatalog(db), cfg.BASE_URL, await publishedGuides(db)));
+  });
+  /** Google Merchant Center product feed (add this address in Merchant Center → Products → Feeds). */
+  app.get("/merchant-feed.xml", async (c) => {
+    c.header("Content-Type", "application/xml; charset=utf-8");
+    edgeCache(c, 3600, 86_400);
+    return c.body(merchantFeed(await getCatalog(db), cfg.BASE_URL));
   });
   app.get("/sitemap.xml", async (c) => {
     const catalog = await getCatalog(db);
     const rows = await db.select({ slug: schema.products.slug, updatedAt: schema.products.updatedAt }).from(schema.products).where(eq(schema.products.isActive, true));
     const changed = new Map(rows.map((r) => [r.slug, r.updatedAt.toISOString().slice(0, 10)]));
+    const guides = await publishedGuides(db);
     const used = new Set(catalog.products.map((p) => p.category));
     const urls = [
       `<url><loc>${cfg.BASE_URL}/</loc><changefreq>daily</changefreq></url>`,
       ...Object.keys(PAGES).map((p) => `<url><loc>${cfg.BASE_URL}/${p}</loc><changefreq>monthly</changefreq></url>`),
       ...catalog.categories.filter((x) => used.has(x.name)).map((x) => `<url><loc>${cfg.BASE_URL}/c/${x.slug}</loc><changefreq>weekly</changefreq></url>`),
+      ...(guides.length ? [`<url><loc>${cfg.BASE_URL}/guides</loc><changefreq>weekly</changefreq></url>`] : []),
+      ...guides.map((g) => `<url><loc>${cfg.BASE_URL}/guides/${g.slug}</loc><lastmod>${g.updated}</lastmod></url>`),
       ...catalog.products.map((p) => `<url><loc>${cfg.BASE_URL}/p/${p.slug}</loc>${changed.has(p.slug) ? `<lastmod>${changed.get(p.slug)}</lastmod>` : ""}</url>`),
     ];
     c.header("Content-Type", "application/xml");
@@ -311,6 +323,7 @@ export function createApp(deps: Deps) {
       cats,
       hours: hoursLines(s),
       verifyMeta: verifyMeta(s),
+      hasGuides: (await publishedGuides(db)).length > 0,
       footCats: FOOTER_CATS.map((name) => cats.find((x) => x.name === name)).filter(Boolean),
     };
     return { catalog, s, cats, wa, data, siteLd: [storeLd(s, cfg.BASE_URL), websiteLd(s, cfg.BASE_URL)] };
@@ -418,6 +431,7 @@ export function createApp(deps: Deps) {
       specs: Object.entries(p.specs ?? {}),
       catSlug,
       catCount: inCat.length,
+      guides: (await publishedGuides(db)).filter((g) => g.categories.includes(catSlug)).map(guideLink),
       related: inCat.filter((x) => x.slug !== p.slug).slice(0, 12).map(card),
       waOrder: wa && `${wa}?text=${encodeURIComponent(p.price !== null ? `Hello ${s.business.name}, I would like to order: ${p.name} (${url})` : `Hello ${s.business.name}, what is the price and availability of: ${p.name}? (${url})`)}`,
     });
@@ -457,6 +471,7 @@ export function createApp(deps: Deps) {
       ),
       cat,
       count: products.length,
+      guides: (await publishedGuides(db)).filter((g) => g.categories.includes(cat.slug)).map(guideLink),
       products: products.map(card),
       others: cats.filter((x) => x.name !== cat.name),
       freqText: [i.allowWeekly && "weekly", i.allowMonthly && "monthly"].filter(Boolean).join(" or ") || "regular",
@@ -466,6 +481,88 @@ export function createApp(deps: Deps) {
   });
   app.get("/c/:slug/", (c) => c.redirect(`/c/${c.req.param("slug")}`, 301));
 
+  /** Buying guides: articles that answer farmers' questions before they buy, each with matching products. */
+  app.get("/guides", async (c) => {
+    const { s, data, siteLd } = await pageBase("guides", "/guides");
+    const guides = await publishedGuides(db);
+    if (!guides.length) return c.redirect("/", 302);
+    const url = `${cfg.BASE_URL}/guides`;
+    const html = renderPage("guides", {
+      ...data,
+      title: "Buying guides for farm machinery",
+      description: `Plain advice from ${s.business.name} on choosing chaff cutters, water pumps, generators, posho mills and more for your farm or business in ${s.location.country}.`,
+      ld: ldScript(
+        ...siteLd,
+        {
+          "@type": "CollectionPage",
+          "@id": `${url}#page`,
+          name: "Buying guides",
+          url,
+          isPartOf: { "@id": `${cfg.BASE_URL}/#website` },
+          mainEntity: { "@type": "ItemList", itemListElement: guides.map((g, n) => ({ "@type": "ListItem", position: n + 1, url: `${url}/${g.slug}`, name: g.title })) },
+        },
+        breadcrumbLd([["Home", `${cfg.BASE_URL}/`], ["Buying guides", url]]),
+      ),
+      guides: guides.map(guideLink),
+    });
+    edgeCache(c, 300, 86_400);
+    return c.html(html);
+  });
+  app.get("/guides/", (c) => c.redirect("/guides", 301));
+
+  app.get("/guides/:slug", async (c) => {
+    const slug = c.req.param("slug");
+    const { catalog, s, cats, wa, data, siteLd } = await pageBase("guide", `/guides/${slug}`);
+    const guides = await publishedGuides(db);
+    const g = guides.find((x) => x.slug === slug);
+    if (!g) {
+      const html = await fs.readFile(path.join(cfg.siteDir, "index.html"), "utf8").catch(() => null);
+      return html ? c.html(html, 404) : c.notFound();
+    }
+    const url = `${cfg.BASE_URL}/guides/${g.slug}`;
+    const { html: body, headings } = renderMarkdown(g.body);
+    const gcats = g.categories.map((slug) => cats.find((x) => x.slug === slug)).filter((x): x is (typeof cats)[number] => !!x);
+    // Machines for this job: featured and priced ones first, from the guide's categories.
+    const pool = catalog.products.filter((p) => gcats.some((x) => x.name === p.category));
+    const picks = [...pool].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || Number(b.price !== null) - Number(a.price !== null)).slice(0, 8);
+    const img = picks.find((p) => p.image)?.image;
+    const html = renderPage("guide", {
+      ...data,
+      title: g.title,
+      description: g.description,
+      ogType: "article",
+      ogImage: img ? abs(cfg.BASE_URL, img) : null,
+      ld: ldScript(
+        ...siteLd,
+        {
+          "@type": "Article",
+          "@id": `${url}#article`,
+          headline: g.title.slice(0, 110),
+          description: g.description,
+          url,
+          mainEntityOfPage: url,
+          dateModified: g.updated,
+          inLanguage: "en-KE",
+          ...(img ? { image: abs(cfg.BASE_URL, img) } : {}),
+          author: { "@id": `${cfg.BASE_URL}/#store` },
+          publisher: { "@id": `${cfg.BASE_URL}/#store` },
+          ...(gcats.length ? { about: gcats.map((x) => ({ "@type": "Thing", name: x.name, url: `${cfg.BASE_URL}/c/${x.slug}` })) } : {}),
+        },
+        breadcrumbLd([["Home", `${cfg.BASE_URL}/`], ["Buying guides", `${cfg.BASE_URL}/guides`], [g.title, url]]),
+      ),
+      g: guideLink(g),
+      body,
+      toc: headings.length >= 3 ? headings : [],
+      gcats,
+      products: picks.map(card),
+      others: guides.filter((x) => x.slug !== g.slug).map(guideLink),
+      waAsk: wa && `${wa}?text=${encodeURIComponent(`Hello ${s.business.name}, I read your guide "${g.title}" and I need advice. This is what I need: `)}`,
+    });
+    edgeCache(c, 300, 86_400);
+    return c.html(html);
+  });
+  app.get("/guides/:slug/", (c) => c.redirect(`/guides/${c.req.param("slug")}`, 301));
+
   /* ---------------------------------------------------------------- static */
   app.get("/uploads/*", staticDir(cfg.uploadDir, "/uploads", { immutable: true }));
   app.get("/admin", (c) => c.redirect("/admin/"));
@@ -474,6 +571,15 @@ export function createApp(deps: Deps) {
 
   return app;
 }
+
+/** What templates need to link to a guide. */
+const guideLink = (g: Guide) => ({
+  slug: g.slug,
+  title: g.title,
+  description: g.description,
+  updated: new Date(`${g.updated}T00:00:00+03:00`).toLocaleDateString("en-KE", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" }),
+  updatedIso: g.updated,
+});
 
 /** Same "Shop" links as the shop's own footer (storefront JFooter). */
 const FOOTER_CATS = ["Tractors", "Chaff Cutters", "Water Pumps", "Generators", "Solar & Power", "Engines & Motors", "Dairy Equipment", "Irrigation"];

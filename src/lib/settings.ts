@@ -63,6 +63,11 @@ export const settingSchemas = {
   search: z.object({
     googleVerification: verificationCode.default(""),
     bingVerification: verificationCode.default(""),
+    /**
+     * Google Shopping feed: products marked "Available on order" are listed as back-order, ready this many
+     * days after ordering (Google needs a date for that).
+     */
+    orderLeadDays: z.number().int().min(1).max(60).default(7),
   }),
   hero: z.object({
     title: z.string().min(5),
@@ -127,7 +132,7 @@ export const defaultSettings: { [K in SettingKey]: SettingValue<K> } = {
   },
   // Open 24 hours, 7 days a week (schema.org writes a full day as 00:00–23:59).
   hours: { days: Array.from({ length: 7 }, () => ({ opens: "00:00", closes: "23:59" })), note: "" },
-  search: { googleVerification: "", bingVerification: "" },
+  search: { googleVerification: "", bingVerification: "", orderLeadDays: 7 },
   hero: {
     title: "Farm machinery that works as hard as you do",
     subtitle:

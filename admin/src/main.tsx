@@ -12,6 +12,7 @@ import { Inquiries } from "./pages/Inquiries";
 import { Users } from "./pages/Users";
 import { Settings } from "./pages/Settings";
 import { Account } from "./pages/Account";
+import { GuideEdit, Guides } from "./pages/Guides";
 import { Activity } from "./pages/Activity";
 import juhudiFarmLogo from "../../public/juhudi-agro-logo.webp";
 import { Icon, type IconName } from "./icons";
@@ -132,6 +133,7 @@ const NAV: { group: string; items: { to: string; label: string; icon: IconName; 
     items: [
       { to: "/products", label: "Products", icon: "products" },
       { to: "/categories", label: "Categories", icon: "categories" },
+      { to: "/guides", label: "Buying guides", icon: "book" },
     ],
   },
   {
@@ -182,6 +184,9 @@ function Shell({ me, onLogout, onMe }: { me: Me; onLogout: () => void; onMe: (me
     ["/products/new", () => <ProductEdit />],
     ["/products/:id", (p) => <ProductEdit id={p.id!} />],
     ["/categories", () => <Categories />],
+    ["/guides", () => <Guides />],
+    ["/guides/new", () => <GuideEdit />],
+    ["/guides/:slug", (p) => <GuideEdit slug={p.slug!} />],
     ["/inquiries", () => <Inquiries me={me} />],
     ["/users", () => (isAdmin ? <Users me={me} /> : <NoAccess />)],
     ["/settings", () => <Settings canEdit={isAdmin} />],

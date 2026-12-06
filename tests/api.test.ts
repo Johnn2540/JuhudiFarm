@@ -179,7 +179,8 @@ describe("storefront", () => {
   test("sitemap lists the homepage, the information pages, every category with products and every product page", async () => {
     const xml = await (await agent()("/sitemap.xml")).text();
     const cats = new Set(products.map((p) => p.category)).size;
-    assert.equal((xml.match(/<url>/g) ?? []).length, N + 4 + cats);
+    assert.equal((xml.match(/<url>/g) ?? []).length, N + 4 + cats + 1 + 4, "+ /guides and the 4 built-in guides");
+    assert.ok(xml.includes(`<loc>${BASE}/guides/how-to-choose-a-chaff-cutter</loc><lastmod>`));
     for (const p of ["services", "terms", "privacy"]) assert.ok(xml.includes(`<loc>${BASE}/${p}</loc>`), p);
     assert.ok(xml.includes(`<loc>${BASE}/c/chaff-cutters</loc>`));
   });
@@ -210,6 +211,61 @@ describe("storefront", () => {
     assert.match(privacy, /Data Protection Act, 2019/);
     assert.match(privacy, /api-services-user-data-policy/);
     assert.equal((await agent()("/terms/")).headers.get("location"), "/terms");
+  });
+
+  test("Google Shopping feed: priced products with photos, prices and stock as on the product pages", async () => {
+    const res = await agent()("/merchant-feed.xml");
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type")!, /application\/xml/);
+    const xml = await res.text();
+    assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+    assert.ok(xml.includes('xmlns:g="http://base.google.com/ns/1.0"'));
+    const items = xml.match(/<item>.*?<\/item>/g) ?? [];
+    const priced = products.filter((p) => p.price !== null && p.price > 0);
+    assert.ok(items.length > 0 && items.length <= priced.length, `${items.length} items`);
+    for (const p of products.filter((x) => x.price === null)) assert.ok(!xml.includes(`/p/${p.slug}<`), `no ask-for-price product: ${p.slug}`);
+    const p = priced.find((x) => xml.includes(`<g:link>${BASE}/p/${x.slug}</g:link>`))!;
+    const item = items.find((x) => x.includes(`<g:link>${BASE}/p/${p.slug}</g:link>`))!;
+    assert.ok(item.includes(`<g:id>${p.uuid}</g:id>`));
+    assert.ok(item.includes(`<g:price>${p.price!.toFixed(2)} KES</g:price>`) || item.includes(`<g:sale_price>${p.price!.toFixed(2)} KES</g:sale_price>`));
+    assert.match(item, /<g:image_link>http:\/\/127\.0\.0\.1:8080\/[^<]+<\/g:image_link>/);
+    assert.match(item, /<g:availability>(in_stock|out_of_stock|backorder)<\/g:availability>/);
+    if (item.includes("backorder")) assert.match(item, /<g:availability_date>\d{4}-\d{2}-\d{2}T09:00\+0300<\/g:availability_date>/);
+    assert.ok(item.includes("<g:condition>new</g:condition>") && item.includes("<g:identifier_exists>no</g:identifier_exists>"));
+    assert.ok(!/&(?!amp;|lt;|gt;|quot;|apos;)/.test(xml), "every & escaped");
+  });
+
+  test("buying guides: list, article with matching products, links from category and product pages, llms.txt", async () => {
+    const list = await agent()("/guides");
+    assert.equal(list.status, 200);
+    const lh = await list.text();
+    assert.ok(lh.includes("<title>Buying guides for farm machinery | Juhudi Farm</title>"));
+    for (const slug of ["how-to-choose-a-chaff-cutter", "how-to-choose-a-water-pump", "what-size-generator-do-i-need", "starting-a-posho-mill-business"]) assert.ok(lh.includes(`href="/guides/${slug}"`), slug);
+
+    const res = await agent()("/guides/how-to-choose-a-chaff-cutter");
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes("<title>How to choose a chaff cutter for your dairy farm | Juhudi Farm</title>"));
+    assert.ok(html.includes(`<link rel="canonical" href="${BASE}/guides/how-to-choose-a-chaff-cutter">`));
+    assert.equal((html.match(/<h1>/g) ?? []).length, 1);
+    assert.ok(html.includes('<h2 id="1-choose-the-power-source">1. Choose the power source</h2>'));
+    assert.ok(html.includes("<strong>Electric</strong>") && html.includes('<a href="/c/chaff-cutters">chaff cutters</a>'));
+    assert.ok(html.includes('class="jx-guide-toc"'), "table of contents");
+    const ld = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)![1]!)["@graph"];
+    const art = ld.find((x: { "@type": string }) => x["@type"] === "Article");
+    assert.equal(art.headline, "How to choose a chaff cutter for your dairy farm");
+    assert.equal(art.publisher["@id"], `${BASE}/#store`);
+    const chaff = products.filter((p) => p.category === "Chaff Cutters");
+    assert.ok(chaff.some((p) => html.includes(`href="/p/${p.slug}"`)), "shows chaff cutters");
+    assert.ok(html.includes('href="/guides/how-to-choose-a-water-pump"'), "links other guides");
+    assert.ok(!/\{\{|\[object Object\]|undefined/.test(html), "template left-overs");
+
+    assert.ok((await (await agent()("/c/chaff-cutters")).text()).includes('href="/guides/how-to-choose-a-chaff-cutter"'), "category links its guide");
+    assert.ok((await (await agent()(`/p/${chaff[0]!.slug}`)).text()).includes('href="/guides/how-to-choose-a-chaff-cutter"'), "product links its guide");
+    assert.ok((await (await agent()("/services")).text()).includes('href="/guides"'), "nav and footer link the guides");
+    assert.ok((await (await agent()("/llms.txt")).text()).includes(`[How to choose a chaff cutter for your dairy farm](${BASE}/guides/how-to-choose-a-chaff-cutter)`));
+    assert.equal((await agent()("/guides/no-such-guide")).status, 404);
+    assert.equal((await agent()("/guides/how-to-choose-a-chaff-cutter/")).headers.get("location"), "/guides/how-to-choose-a-chaff-cutter");
   });
 
   test("terms number their sections correctly when Lipa Mdogo Mdogo is switched off", async () => {
@@ -761,7 +817,7 @@ describe("customer accounts and website orders", () => {
     // The whole tag Google shows is accepted; only the code is kept.
     const r = await admin("/api/admin/settings/search", { method: "PUT", json: { googleVerification: ' <meta name="google-site-verification" content="AbC-12_xyz" /> ', bingVerification: "1F2E3D4C" } });
     assert.equal(r.status, 200);
-    assert.deepEqual(await r.json(), { googleVerification: "AbC-12_xyz", bingVerification: "1F2E3D4C" });
+    assert.deepEqual(await r.json(), { googleVerification: "AbC-12_xyz", bingVerification: "1F2E3D4C", orderLeadDays: 7 });
     for (const u of ["/", "/services", "/c/tractors"]) {
       const html = await get(u);
       const head = html.slice(0, html.indexOf("</head>"));
@@ -776,6 +832,47 @@ describe("customer accounts and website orders", () => {
 
     await admin("/api/admin/settings/search", { method: "PUT", json: { googleVerification: "", bingVerification: "" } });
     assert.ok(!(await get("/services")).includes("google-site-verification"), "removed when cleared");
+  });
+});
+
+describe("admin: buying guides", () => {
+  const body = "Intro paragraph about **pumps**.\n\n## Section one\n\n- item [pumps](/c/water-pumps)\n- [bad](javascript:alert(1)) <script>alert(1)</script>\n\nEnd.";
+  const guide = { slug: "test-guide-on-pumps", title: "A test guide on pumps", description: "A test guide about choosing pumps, long enough for the summary rule.", body: body + " ".repeat(1) + "x".repeat(60), categories: ["water-pumps"], published: true };
+
+  test("staff create, preview, edit, rename, unpublish and delete a guide; text is made safe", async () => {
+    const staff = await signIn("staff@juhudi.test", "staff-password-123");
+    assert.equal((await agent()("/api/admin/guides")).status, 401);
+    const list0 = (await (await staff("/api/admin/guides")).json()) as { slug: string }[];
+    assert.equal(list0.length, 4, "the built-in guides");
+
+    const created = await staff(`/api/admin/guides/${guide.slug}`, { method: "PUT", json: guide });
+    assert.equal(created.status, 201, await created.clone().text());
+    assert.match(((await created.json()) as { updated: string }).updated, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(((await (await staff("/api/admin/guides")).json()) as { slug: string }[])[0]!.slug, guide.slug, "new guides first");
+
+    const page = await (await agent()(`/guides/${guide.slug}`)).text();
+    assert.ok(page.includes("<strong>pumps</strong>") && page.includes('<a href="/c/water-pumps">pumps</a>'));
+    assert.ok(!page.includes("<script>alert(1)") && page.includes("&lt;script&gt;alert(1)&lt;/script&gt;"), "HTML escaped");
+    assert.ok(!page.includes('href="javascript:'), "unsafe links stay text");
+
+    const prev = (await (await staff("/api/admin/guides/preview", { method: "POST", json: { body: "## Hi\n\n**x** <b>y</b>" } })).json()) as { html: string };
+    assert.equal(prev.html, '<h2 id="hi">Hi</h2>\n<p><strong>x</strong> &lt;b&gt;y&lt;/b&gt;</p>');
+
+    // Bad input refused.
+    assert.equal((await staff(`/api/admin/guides/${guide.slug}`, { method: "PUT", json: { ...guide, description: "too short" } })).status, 400);
+    assert.equal((await staff(`/api/admin/guides/${guide.slug}`, { method: "PUT", json: { ...guide, slug: "Bad Slug!" } })).status, 400);
+    assert.equal((await staff(`/api/admin/guides/${guide.slug}`, { method: "PUT", json: { ...guide, slug: "how-to-choose-a-water-pump" } })).status, 409, "slug taken");
+
+    // Rename + unpublish: hidden from the site, sitemap and lists.
+    const renamed = { ...guide, slug: "test-guide-renamed", published: false };
+    assert.equal((await staff(`/api/admin/guides/${guide.slug}`, { method: "PUT", json: renamed })).status, 200);
+    assert.equal((await agent()(`/guides/${guide.slug}`)).status, 404);
+    assert.equal((await agent()("/guides/test-guide-renamed")).status, 404, "draft hidden");
+    assert.ok(!(await (await agent()("/sitemap.xml")).text()).includes("test-guide"));
+
+    assert.equal((await staff("/api/admin/guides/test-guide-renamed", { method: "DELETE" })).status, 200);
+    assert.equal(((await (await staff("/api/admin/guides")).json()) as unknown[]).length, 4);
+    assert.equal((await staff("/api/admin/guides/test-guide-renamed", { method: "DELETE" })).status, 404);
   });
 });
 

@@ -1,0 +1,22 @@
+<section class="jx-page-hero is-sm">
+  <div class="jx-wrap">
+    <nav class="jx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Buying guides</span></nav>
+    <h1>Buying guides</h1>
+    <p>Plain advice to help you choose the right machine for your farm or business, from the team at {{s.business.name}}, {{s.location.area}}.</p>
+  </div>
+</section>
+
+<section class="jx-sec">
+  <div class="jx-wrap">
+    <ul class="jx-guide-list">
+      {{#each guides}}
+      <li class="jx-guide-card">
+        <h2><a href="/guides/{{this.slug}}">{{this.title}}</a></h2>
+        <p>{{this.description}}</p>
+        <span class="jx-guide-meta">Updated <time datetime="{{this.updatedIso}}">{{this.updated}}</time></span>
+      </li>
+      {{/each}}
+    </ul>
+    <p class="jx-pp-more">Can't find your question? {{#if waAdvice}}<a href="{{waAdvice}}" target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a> or call{{else}}Call{{/if}} <a href="tel:{{s.contact.callPhoneE164}}">{{s.contact.callPhoneDisplay}}</a>.</p>
+  </div>
+</section>
