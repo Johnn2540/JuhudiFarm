@@ -8,6 +8,7 @@ type Settings = {
   location: { area: string; city: string; country: string; mapUrl: string; lat: number | null; lng: number | null };
   hours: { days: (Day | null)[]; note: string };
   hero: { title: string; subtitle: string };
+  search: { googleVerification: string; bingVerification: string };
   featured: { productSlug: string | null };
   testimonials: { items: Testimonial[] };
   installments: { enabled: boolean; minDepositPercent: number; maxMonths: number; minOrderKes: number; allowWeekly: boolean; allowMonthly: boolean; terms: string };
@@ -104,6 +105,16 @@ export function Settings({ canEdit }: { canEdit: boolean }) {
         <Field label="Homepage headline" wide><input disabled={!canEdit} required value={s.hero.title} onChange={(e) => setS({ ...s, hero: { ...s.hero, title: e.target.value } })} /></Field>
         <Field label="Homepage text" wide><textarea disabled={!canEdit} rows={3} required value={s.hero.subtitle} onChange={(e) => setS({ ...s, hero: { ...s.hero, subtitle: e.target.value } })} /></Field>
         <div className="form-actions wide"><button className="btn primary" disabled={dis}>Save</button></div>
+      </form>
+      <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); void save("search", s.search); }}>
+        <h2 className="wide">Google &amp; Bing search</h2>
+        <p className="muted small wide">
+          Proves to Google and Bing that this website is yours, so you can see how people find it and ask them to list your pages.
+          In <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer">Google Search Console ↗</a>, add a <b>URL prefix</b> property for <b>{location.origin}</b>, choose <b>HTML tag</b>, copy the tag, paste it below and save, then click <b>Verify</b> in Google. Afterwards, under <b>Sitemaps</b>, submit <b>sitemap.xml</b>.
+        </p>
+        <Field label="Google Search Console code" hint="Paste the whole meta tag or just the code inside content=&quot;…&quot;."><input disabled={!canEdit} maxLength={300} placeholder='<meta name="google-site-verification" …>' value={s.search.googleVerification} onChange={(e) => setS({ ...s, search: { ...s.search, googleVerification: e.target.value } })} /></Field>
+        <Field label="Bing Webmaster Tools code (optional)" hint={<>Bing also powers ChatGPT and Copilot search. In <a href="https://www.bing.com/webmasters" target="_blank" rel="noreferrer">Bing Webmaster Tools ↗</a> you can simply import your site from Google Search Console instead.</>}><input disabled={!canEdit} maxLength={300} placeholder='<meta name="msvalidate.01" …>' value={s.search.bingVerification} onChange={(e) => setS({ ...s, search: { ...s.search, bingVerification: e.target.value } })} /></Field>
+        <div className="form-actions wide"><button className="btn primary" disabled={dis}>Save search codes</button></div>
       </form>
       <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); void save("installments", s.installments); }}>
         <h2 className="wide">Lipa Mdogo Mdogo (pay in small amounts)</h2>

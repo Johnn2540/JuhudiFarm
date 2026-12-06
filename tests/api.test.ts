@@ -752,6 +752,31 @@ describe("customer accounts and website orders", () => {
     // Back to the defaults for the other tests.
     await admin("/api/admin/settings/location", { method: "PUT", json: settings.location });
   });
+
+  test("Google Search Console and Bing ownership codes go into every page's <head>", async () => {
+    const admin = await signIn("admin@juhudi.test", "admin-password-123");
+    const get = async (u: string) => (await agent()(u)).text();
+    assert.ok(!(await get("/")).includes("google-site-verification"), "nothing while unset");
+
+    // The whole tag Google shows is accepted; only the code is kept.
+    const r = await admin("/api/admin/settings/search", { method: "PUT", json: { googleVerification: ' <meta name="google-site-verification" content="AbC-12_xyz" /> ', bingVerification: "1F2E3D4C" } });
+    assert.equal(r.status, 200);
+    assert.deepEqual(await r.json(), { googleVerification: "AbC-12_xyz", bingVerification: "1F2E3D4C" });
+    for (const u of ["/", "/services", "/c/tractors"]) {
+      const html = await get(u);
+      const head = html.slice(0, html.indexOf("</head>"));
+      assert.ok(head.includes('<meta name="google-site-verification" content="AbC-12_xyz">'), u);
+      assert.ok(head.includes('<meta name="msvalidate.01" content="1F2E3D4C">'), u);
+    }
+
+    // Anything that could break out of the tag is refused.
+    for (const bad of ['x"><script>alert(1)</script>', "a b"]) {
+      assert.equal((await admin("/api/admin/settings/search", { method: "PUT", json: { googleVerification: bad, bingVerification: "" } })).status, 400, bad);
+    }
+
+    await admin("/api/admin/settings/search", { method: "PUT", json: { googleVerification: "", bingVerification: "" } });
+    assert.ok(!(await get("/services")).includes("google-site-verification"), "removed when cleared");
+  });
 });
 
 describe("my account: staff and admins change their own details", () => {

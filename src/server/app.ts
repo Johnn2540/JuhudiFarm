@@ -19,7 +19,7 @@ import type { Config } from "./config.ts";
 import type { Storage } from "./storage.ts";
 import { UploadError } from "./storage.ts";
 import { getCatalog, type StoreProduct } from "./services/catalog.ts";
-import { abs, breadcrumbLd, categorySlug, findCategory, hoursLines, ldScript, llmsTxt, productLd, productSummary, robotsTxt, stockText, storeLd, websiteLd } from "./seo.ts";
+import { abs, breadcrumbLd, categorySlug, findCategory, hoursLines, ldScript, llmsTxt, productLd, productSummary, robotsTxt, stockText, storeLd, verifyMeta, websiteLd } from "./seo.ts";
 import { getSettings } from "./services/settings.ts";
 import { OrderError, PlaceOrderInput, STATUS_LABEL, placeOrder } from "./services/orders.ts";
 import { summarise } from "./services/installments.ts";
@@ -310,6 +310,7 @@ export function createApp(deps: Deps) {
       waDiffers: !!s.contact.whatsappE164 && s.contact.whatsappE164 !== s.contact.callPhoneE164,
       cats,
       hours: hoursLines(s),
+      verifyMeta: verifyMeta(s),
       footCats: FOOTER_CATS.map((name) => cats.find((x) => x.name === name)).filter(Boolean),
     };
     return { catalog, s, cats, wa, data, siteLd: [storeLd(s, cfg.BASE_URL), websiteLd(s, cfg.BASE_URL)] };
@@ -369,6 +370,7 @@ export function createApp(deps: Deps) {
     const s = (await getCatalog(db)).settings;
     const head = [
       `<link rel="canonical" href="${cfg.BASE_URL}/">`,
+      verifyMeta(s),
       `<meta property="og:url" content="${cfg.BASE_URL}/">`,
       `<meta property="og:image" content="${cfg.BASE_URL}/products/chaff-cutter.jpeg">`,
       ldScript(storeLd(s, cfg.BASE_URL), websiteLd(s, cfg.BASE_URL)),

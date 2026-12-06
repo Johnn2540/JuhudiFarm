@@ -24,6 +24,17 @@ export function robotsTxt(baseUrl: string): string {
   ].join("\n\n") + "\n";
 }
 
+/**
+ * Search Console / Bing Webmaster ownership tags from Admin → Site settings ("" while none are set).
+ * The codes are limited to letters, digits, "_" and "-" by the settings schema, so they are safe in HTML.
+ */
+export function verifyMeta(s: Settings): string {
+  return [
+    s.search.googleVerification && `<meta name="google-site-verification" content="${s.search.googleVerification}">`,
+    s.search.bingVerification && `<meta name="msvalidate.01" content="${s.search.bingVerification}">`,
+  ].filter(Boolean).join("");
+}
+
 /** "<script type=application/ld+json>" for one or more schema.org objects (safe inside HTML). */
 export function ldScript(...items: object[]): string {
   const data = items.length === 1 ? { "@context": "https://schema.org", ...items[0] } : { "@context": "https://schema.org", "@graph": items };

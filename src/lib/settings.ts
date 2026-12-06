@@ -17,6 +17,17 @@ export const DEFAULT_COORDS = { lat: -1.3887197, lng: 36.9384886 } as const;
 
 const phoneE164 = z.string().regex(/^\+2547\d{8}$|^\+2541\d{8}$/, "Kenyan number in +2547XXXXXXXX format");
 
+/**
+ * A search engine's site-ownership code. Accepts the bare code or the whole tag the engine shows
+ * (<meta name="google-site-verification" content="CODE" />) and keeps only the code.
+ */
+const verificationCode = z
+  .string()
+  .trim()
+  .max(300)
+  .transform((v) => v.match(/content\s*=\s*["']([^"']*)["']/i)?.[1]?.trim() ?? v)
+  .pipe(z.string().regex(/^[A-Za-z0-9_\-]*$/, "Paste the code (or the whole meta tag) exactly as the search engine shows it").max(120));
+
 export const settingSchemas = {
   business: z.object({
     name: z.string().min(2),
@@ -47,6 +58,11 @@ export const settingSchemas = {
       .length(7),
     /** Shown under the hours, e.g. "Closed on public holidays". */
     note: z.string().trim().max(120).default(""),
+  }),
+  /** Ownership codes for Google Search Console and Bing Webmaster Tools; added to every page's <head> while set. */
+  search: z.object({
+    googleVerification: verificationCode.default(""),
+    bingVerification: verificationCode.default(""),
   }),
   hero: z.object({
     title: z.string().min(5),
@@ -111,6 +127,7 @@ export const defaultSettings: { [K in SettingKey]: SettingValue<K> } = {
   },
   // Open 24 hours, 7 days a week (schema.org writes a full day as 00:00–23:59).
   hours: { days: Array.from({ length: 7 }, () => ({ opens: "00:00", closes: "23:59" })), note: "" },
+  search: { googleVerification: "", bingVerification: "" },
   hero: {
     title: "Farm machinery that works as hard as you do",
     subtitle:
