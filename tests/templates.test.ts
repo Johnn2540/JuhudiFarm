@@ -67,8 +67,12 @@ test("invoice escapes HTML and shows the balance", () => {
     payments: [{ createdAt: new Date(), method: "Cash", reference: "", amountKes: 1000 }],
     paidKes: 1000,
     balanceKes: 44500,
+    state: "part",
+    website: "juhudifarm.co.ke",
   });
   assert.ok(!html.includes("<script>alert(1)</script>"), "customer input is escaped");
-  assert.match(html, /Balance due<\/span><span>KSh 44,500/);
+  assert.match(html, /Balance due<\/span><span class="num">KSh 44,500/);
+  assert.match(html, /Part paid/);
+  assert.match(html, /How to pay/);
   assert.match(html, /Lipa Mdogo Mdogo plan/);
 });

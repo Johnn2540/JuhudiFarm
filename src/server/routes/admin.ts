@@ -269,8 +269,13 @@ export function adminRoutes(deps: Deps) {
     const s = await getSettings(db);
     const paid = o.payments.filter((p) => p.status === "succeeded");
     const paidKes = paid.reduce((sum, p) => sum + p.amountKes, 0);
+    const state = o.status === "cancelled" ? "cancelled" : paidKes >= o.totalKes && o.totalKes > 0 ? "paid" : paidKes > 0 ? "part" : "unpaid";
     const html = render("print/invoice.html", {
       business: s.business.name,
+      tagline: s.business.tagline,
+      website: new URL(cfg.BASE_URL).host.replace(/^www\./, ""),
+      state,
+      printedAt: new Date(),
       contact: s.contact,
       location: s.location,
       order: o,
