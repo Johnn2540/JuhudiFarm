@@ -91,7 +91,7 @@ function openingHoursLd(s: Settings) {
 const countryCode = (c: string) => ({ kenya: "KE" })[c.trim().toLowerCase()] ?? c;
 
 /** The shop as a local business (Google's local results, maps and AI answers about "where to buy …"). */
-export function storeLd(s: Settings, baseUrl: string): object {
+export function storeLd(s: Settings, baseUrl: string, cats: { name: string; slug: string }[] = []): object {
   const sameAs = [s.location.mapUrl].filter((u) => !/google\.com\/maps\/search/.test(u)); // a search link is not the shop's own profile
   return {
     "@type": "Store",
@@ -117,6 +117,9 @@ export function storeLd(s: Settings, baseUrl: string): object {
         : []),
     ],
     ...(sameAs.length ? { sameAs } : {}),
+    ...(cats.length
+      ? { hasOfferCatalog: { "@type": "OfferCatalog", name: `${s.business.name} products`, itemListElement: cats.map((c) => ({ "@type": "OfferCatalog", name: c.name, url: `${baseUrl}/c/${c.slug}` })) } }
+      : {}),
   };
 }
 
@@ -133,6 +136,7 @@ const AVAIL = { in: "InStock", low: "LimitedAvailability", out: "OutOfStock", as
 export function productLd(p: StoreProduct, s: Settings, baseUrl: string, description: string): object {
   const url = `${baseUrl}/p/${p.slug}`;
   const props = Object.entries(p.specs ?? {}).map(([name, value]) => ({ "@type": "PropertyValue", name, value }));
+  const brand = Object.entries(p.specs ?? {}).find(([k]) => /^(brand|make|manufacturer)$/i.test(k.trim()))?.[1]?.trim();
   return {
     "@type": "Product",
     "@id": `${url}#product`,
@@ -141,10 +145,11 @@ export function productLd(p: StoreProduct, s: Settings, baseUrl: string, descrip
     description,
     ...(p.image ? { image: abs(baseUrl, p.image) } : {}),
     category: p.category,
+    ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
     ...(props.length ? { additionalProperty: props } : {}),
     // A price only when the shop shows one: never invent prices for "Ask for price" products.
     ...(p.price !== null
-      ? { offers: { "@type": "Offer", priceCurrency: "KES", price: p.price, availability: `https://schema.org/${AVAIL[p.stock]}`, url, seller: { "@id": `${baseUrl}/#store` } } }
+      ? { offers: { "@type": "Offer", priceCurrency: "KES", price: p.price, availability: `https://schema.org/${AVAIL[p.stock]}`, itemCondition: "https://schema.org/NewCondition", url, seller: { "@id": `${baseUrl}/#store` } } }
       : {}),
   };
 }
@@ -159,7 +164,7 @@ export const categorySlug = (catalog: StoreCatalog, name: string) => catalog.cat
 /** A plain description for products the admin has not written one for yet (facts only). */
 export function productSummary(p: StoreProduct, s: Settings): string {
   if (p.description?.trim()) return p.description.trim();
-  return `${p.name}, available from ${s.business.name} in ${s.location.area}, ${s.location.city}. Ask us about it on ${s.contact.callPhoneDisplay}${s.contact.whatsappE164 ? " (calls and WhatsApp)" : ""}, see it at our showroom, or order online with delivery across ${s.location.country}.`;
+  return `${p.name}, available from ${s.business.name} in ${s.location.area}, ${s.location.city}. Ask us about it on ${s.contact.callPhoneDisplay}${s.contact.whatsappE164 ? " (calls and WhatsApp)" : ""}, visit our showroom, or order online with delivery across ${s.location.country}.`;
 }
 
 const STOCK_TEXT = { in: "In stock", low: "Few left", out: "Out of stock", ask: "Available on order" } as const;
@@ -199,13 +204,14 @@ export function llmsTxt(catalog: StoreCatalog, baseUrl: string, guides: { slug: 
     `- [Services](${baseUrl}/services): advice, showroom, ordering, Lipa Mdogo Mdogo, delivery and pickup`,
     `- [Terms of service](${baseUrl}/terms)`,
     `- [Privacy policy](${baseUrl}/privacy)`,
+    `- [Full details for AI assistants](${baseUrl}/llms-full.txt): every product with its description and specifications, and the buying guides in full`,
     "",
     ...(guides.length
       ? ["## Buying guides", "", ...guides.map((g) => `- [${g.title}](${baseUrl}/guides/${g.slug}): ${g.description}`), ""]
       : []),
     "## Categories",
     "",
-    ...catalog.categories.filter((c) => byCat.get(c.name)?.length).map((c) => `- [${c.name}](${baseUrl}/c/${c.slug}): ${byCat.get(c.name)!.length} products`),
+    ...catalog.categories.filter((c) => byCat.get(c.name)?.length).map((c) => `- [${c.name}](${baseUrl}/c/${c.slug}): ${byCat.get(c.name)!.length} ${byCat.get(c.name)!.length === 1 ? "product" : "products"}`),
   ];
   for (const c of catalog.categories) {
     const ps = byCat.get(c.name);
@@ -259,4 +265,30 @@ export function merchantFeed(catalog: StoreCatalog, baseUrl: string, now = new D
     `</channel></rss>`,
     "",
   ].join("\n");
+}
+
+/**
+ * /llms-full.txt: everything in /llms.txt, plus each product's description and specifications and the full text
+ * of the buying guides, so an AI assistant can answer detailed questions from one file.
+ */
+export function llmsFullTxt(catalog: StoreCatalog, baseUrl: string, guides: { slug: string; title: string; description: string; body: string }[] = []): string {
+  const s = catalog.settings;
+  const kes = (n: number) => `KSh ${n.toLocaleString("en-KE")}`;
+  const head = llmsTxt(catalog, baseUrl, guides).split("\n## Categories")[0]!.trimEnd();
+  const lines = [head, ""];
+  for (const c of catalog.categories) {
+    const ps = catalog.products.filter((p) => p.category === c.name);
+    if (!ps.length) continue;
+    lines.push(`## ${c.name}`, "", `Category page: ${baseUrl}/c/${c.slug}`, "");
+    for (const p of ps) {
+      lines.push(`### ${p.name}`, "", `- Page: ${baseUrl}/p/${p.slug}`, `- Price: ${p.price !== null ? kes(p.price) : "ask for price"}${p.price !== null && p.oldPrice !== null && p.oldPrice > p.price ? ` (was ${kes(p.oldPrice)})` : ""}`, `- Availability: ${stockText(p).toLowerCase()}`);
+      for (const [k, v] of Object.entries(p.specs ?? {})) lines.push(`- ${k}: ${v}`);
+      lines.push("", productSummary(p, s), "");
+    }
+  }
+  if (guides.length) {
+    lines.push("## Buying guides in full", "");
+    for (const g of guides) lines.push(`### ${g.title}`, "", `Page: ${baseUrl}/guides/${g.slug}`, "", g.body.trim().replace(/^(#{2,3}) /gm, "#### "), "");
+  }
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
 }

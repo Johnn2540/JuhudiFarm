@@ -44,6 +44,20 @@
   </div>
 </section>
 
+{{#if faq.length}}
+<section class="jx-sec" aria-labelledby="faq-h">
+  <div class="jx-wrap">
+    <div class="jx-prose jx-faq">
+      <h2 id="faq-h">Questions about the {{p.name}}</h2>
+      {{#each faq}}
+      <h3>{{this.q}}</h3>
+      <p>{{{this.html}}}</p>
+      {{/each}}
+    </div>
+  </div>
+</section>
+{{/if}}
+
 {{#if related.length}}
 <section class="jx-sec" aria-labelledby="rel-h">
   <div class="jx-wrap">

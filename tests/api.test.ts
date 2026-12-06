@@ -23,6 +23,7 @@ import { createAuth, createStaffUser } from "../src/server/auth.ts";
 import { createApp } from "../src/server/app.ts";
 import { resetRateLimits } from "../src/server/rate-limit.ts";
 import { invalidateCatalog } from "../src/server/services/catalog.ts";
+import { indexNowEnabled, indexNowKey, submitIndexNow } from "../src/server/indexnow.ts";
 
 const BASE = "http://127.0.0.1:8080";
 const client = new PGlite({ extensions: { pg_trgm, pgcrypto } });
@@ -103,7 +104,7 @@ describe("storefront", () => {
     assert.equal(res.status, 200);
     const html = await res.text();
     const name = p.name.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-    assert.ok(html.includes(`<title>${name} | Juhudi Farm</title>`));
+    assert.ok(html.includes(`<title>${name} Price in Kenya | Juhudi Farm</title>`));
     assert.ok(html.includes(`<h1>${name}</h1>`));
     assert.ok(html.includes(`<link rel="canonical" href="${BASE}/p/${p.slug}">`));
     assert.ok(html.includes('class="jx-header"') && html.includes('class="jx-foot"'));
@@ -112,10 +113,20 @@ describe("storefront", () => {
     assert.ok(!html.includes('<script class="$tsr"'), "a page of its own, not the shop shell");
     const ld = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)![1]!);
     const types = (ld["@graph"] as { "@type": string }[]).map((x) => x["@type"]);
-    assert.deepEqual(types, ["Store", "WebSite", "Product", "BreadcrumbList"]);
+    assert.deepEqual(types, ["Store", "WebSite", "Product", "BreadcrumbList", "FAQPage"]);
     const prod = ld["@graph"][2];
     assert.equal(prod.offers.price, p.price);
     assert.equal(prod.offers.priceCurrency, "KES");
+    assert.equal(prod.offers.itemCondition, "https://schema.org/NewCondition");
+    assert.ok(ld["@graph"][0].hasOfferCatalog.itemListElement.some((x: { url: string }) => x.url === `${BASE}/c/chaff-cutters`), "the shop lists its categories");
+    // Questions and answers: visible on the page and in the structured data, with the real price.
+    const faq = ld["@graph"][4].mainEntity as { name: string; acceptedAnswer: { text: string } }[];
+    assert.equal(faq[0]!.name, `How much is the ${p.name} in Kenya?`);
+    assert.ok(faq[0]!.acceptedAnswer.text.includes(`KSh ${p.price!.toLocaleString("en-KE")}`), faq[0]!.acceptedAnswer.text);
+    assert.ok(faq.some((f) => f.name.startsWith("Do you deliver")));
+    assert.ok(html.includes(`Questions about the ${name}`));
+    assert.ok(!faq.some((f) => /<|&amp;/.test(f.acceptedAnswer.text)), "plain text answers in structured data");
+    assert.ok(html.includes('<meta property="og:locale" content="en_KE">'));
     assert.match(prod.image, /^http/);
     const crumbs = ld["@graph"][3].itemListElement.map((x: { item: string }) => x.item);
     assert.ok(crumbs[1].startsWith(`${BASE}/c/`), crumbs[1]);
@@ -138,6 +149,12 @@ describe("storefront", () => {
     assert.ok(html.includes("Do you deliver?") && html.includes("Lipa Mdogo Mdogo"));
     assert.ok(html.includes('href="/c/tractors"'), "links to other categories");
     assert.match(html, /"@type":"CollectionPage"/);
+    assert.match(html, /<title>Chaff Cutters for Sale in Kenya: Prices in Nairobi \| Juhudi Farm<\/title>/);
+    const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)![1]!)["@graph"] as { "@type": string; mainEntity: { name: string; acceptedAnswer: { text: string } }[] }[];
+    const faq = graph.find((x) => x["@type"] === "FAQPage")!.mainEntity;
+    const prices = mine.filter((x) => x.price !== null).map((x) => x.price!);
+    if (prices.length) assert.ok(faq[0]!.acceptedAnswer.text.includes(`KSh ${Math.min(...prices).toLocaleString("en-KE")}`), "price range answer");
+    assert.ok(faq.some((f) => f.name === "Do you deliver?"));
     // Trailing slash: one address per page.
     assert.equal((await agent()("/c/chaff-cutters/")).status, 301);
   });
@@ -182,7 +199,45 @@ describe("storefront", () => {
     assert.equal((xml.match(/<url>/g) ?? []).length, N + 4 + cats + 1 + 4, "+ /guides and the 4 built-in guides");
     assert.ok(xml.includes(`<loc>${BASE}/guides/how-to-choose-a-chaff-cutter</loc><lastmod>`));
     for (const p of ["services", "terms", "privacy"]) assert.ok(xml.includes(`<loc>${BASE}/${p}</loc>`), p);
-    assert.ok(xml.includes(`<loc>${BASE}/c/chaff-cutters</loc>`));
+    assert.ok(xml.includes(`<loc>${BASE}/c/chaff-cutters</loc><lastmod>`), "categories carry the date their newest product changed");
+    assert.ok(xml.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
+    assert.match(xml, new RegExp(`<loc>${BASE}/p/[a-z0-9-]+</loc>(<lastmod>[^<]+</lastmod>)?<image:image><image:loc>https?://`), "product photos for Google Images");
+  });
+
+  test("llms-full.txt gives AI assistants every product's details and the buying guides in full", async () => {
+    const res = await agent()("/llms-full.txt");
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type")!, /text\/markdown/);
+    const md = await res.text();
+    assert.ok(md.startsWith("# Juhudi Farm\n"));
+    assert.ok(md.includes("## Buying guides in full") && md.includes("### How to choose a chaff cutter for your dairy farm"));
+    const p = products.find((x) => x.price !== null)!;
+    assert.ok(md.includes(`### ${p.name}\n\n- Page: ${BASE}/p/${p.slug}\n- Price: KSh ${p.price!.toLocaleString("en-KE")}`), p.slug);
+    assert.ok(!/\n\n\n/.test(md));
+    assert.ok((await (await agent()("/llms.txt")).text()).includes(`(${BASE}/llms-full.txt)`));
+  });
+
+  test("IndexNow: ownership key file, and only the live site submits pages", async () => {
+    const key = indexNowKey(cfg);
+    assert.match(key, /^[0-9a-f]{32}$/);
+    const res = await agent()(`/${key}.txt`);
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), key);
+    assert.equal(indexNowEnabled(cfg), false, "tests and local copies never submit");
+    assert.equal(indexNowEnabled({ NODE_ENV: "production", BASE_URL: "https://juhudi-farm-abc.vercel.app" }), false, "nor preview deployments");
+    const live = { NODE_ENV: "production" as const, BASE_URL: "https://www.juhudifarm.co.ke", BETTER_AUTH_SECRET: "x".repeat(40) };
+    let sent: { url: string; body: { host: string; key: string; keyLocation: string; urlList: string[] } } | null = null;
+    const fake = (async (url: string, init: RequestInit) => {
+      sent = { url, body: JSON.parse(init.body as string) };
+      return new Response(null, { status: 202 });
+    }) as unknown as typeof fetch;
+    const r = await submitIndexNow(live, ["https://www.juhudifarm.co.ke/p/a", "https://www.juhudifarm.co.ke/p/a", "https://evil.example/p/b"], fake);
+    assert.deepEqual(r, { sent: 1, status: 202 });
+    assert.equal(sent!.url, "https://api.indexnow.org/indexnow");
+    assert.deepEqual(sent!.body.urlList, ["https://www.juhudifarm.co.ke/p/a"], "deduplicated, own site only");
+    assert.equal(sent!.body.keyLocation, `https://www.juhudifarm.co.ke/${indexNowKey(live)}.txt`);
+    const down = (async () => { throw new Error("offline"); }) as unknown as typeof fetch;
+    assert.equal((await submitIndexNow(live, ["https://www.juhudifarm.co.ke/"], down)).sent, 0, "never throws");
   });
 
   test("information pages: services, terms and privacy render with the shop's header, footer and live settings", async () => {

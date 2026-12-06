@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-KE">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,7 +13,14 @@
 <meta property="og:title" content="{{title}} | {{s.business.name}}">
 <meta property="og:description" content="{{description}}">
 <meta property="og:image" content="{{#if ogImage}}{{ogImage}}{{else}}{{baseUrl}}/products/chaff-cutter.jpeg{{/if}}">
+<meta property="og:locale" content="en_KE">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{title}} | {{s.business.name}}">
+<meta name="twitter:description" content="{{description}}">
+<meta name="geo.region" content="KE">
+<meta name="geo.placename" content="{{s.location.area}}, {{s.location.city}}">
+{{#if s.location.lat}}<meta name="geo.position" content="{{s.location.lat}};{{s.location.lng}}">{{/if}}
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="Shop guide for AI assistants">
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="/fonts/roboto-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
 <link rel="stylesheet" href="{{{cssHref}}}">

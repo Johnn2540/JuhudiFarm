@@ -17,10 +17,11 @@ import { rateLimit } from "../rate-limit.ts";
 import type { Deps, Env } from "../app.ts";
 import { HttpError } from "../app.ts";
 import { audit } from "../services/audit.ts";
-import { invalidateCatalog } from "../services/catalog.ts";
+import { getCatalog, invalidateCatalog } from "../services/catalog.ts";
+import { submitIndexNow } from "../indexnow.ts";
 import { PlanUpdate, STATUS_LABEL, TRANSITIONS, changeStatus, customerUpdateText, deleteOrder, getOrderDetail, recordPayment, setDeliveryFee, updateItemPrices, updatePlan } from "../services/orders.ts";
 import { getSettings, putSetting } from "../services/settings.ts";
-import { getGuides, saveGuides, todayKe } from "../services/guides.ts";
+import { getGuides, publishedGuides, saveGuides, todayKe } from "../services/guides.ts";
 import { GuideSchema } from "../../lib/guides.ts";
 import { renderMarkdown } from "../markdown.ts";
 import { dueInstallments, eatDate, summarise } from "../services/installments.ts";
@@ -93,6 +94,8 @@ const uniqueViolation = (e: unknown, constraint: string) => String((e as { cause
 
 export function adminRoutes(deps: Deps) {
   const { db, auth, storage, cfg } = deps;
+  /** Tell search engines a page changed (live site only; never fails the request). */
+  const tellSearchEngines = (...paths: string[]) => submitIndexNow(cfg, paths.map((x) => `${cfg.BASE_URL}${x}`));
   const r = new Hono<Env>();
 
   /* ------------------------------------------------------------ dashboard */
@@ -463,6 +466,7 @@ export function adminRoutes(deps: Deps) {
       const [p] = await db.insert(schema.products).values({ ...body, slug, sku: body.sku || null }).returning({ id: schema.products.id, slug: schema.products.slug });
       invalidateCatalog();
       await audit(db, u.id, "product.create", "product", p!.id, body);
+      await tellSearchEngines(`/p/${p!.slug}`);
       return c.json(p, 201);
     } catch (e) {
       if (uniqueViolation(e, "products_sku_uq")) throw new HttpError(409, "Another product already uses this SKU");
@@ -484,6 +488,7 @@ export function adminRoutes(deps: Deps) {
       if (!p) throw new HttpError(404, "Product not found");
       invalidateCatalog();
       await audit(db, u.id, "product.update", "product", id, body);
+      await tellSearchEngines(`/p/${p.slug}`);
       return c.json(p);
     } catch (e) {
       if (uniqueViolation(e, "products_slug_uq")) throw new HttpError(409, "That web address (slug) is already used by another product");
@@ -495,10 +500,11 @@ export function adminRoutes(deps: Deps) {
   /** "Delete" archives the product so past orders keep their history. */
   r.delete("/products/:id", async (c) => {
     const u = need(c, STAFF);
-    const [p] = await db.update(schema.products).set({ isActive: false, isFeatured: false }).where(eq(schema.products.id, c.req.param("id"))).returning({ id: schema.products.id });
+    const [p] = await db.update(schema.products).set({ isActive: false, isFeatured: false }).where(eq(schema.products.id, c.req.param("id"))).returning({ id: schema.products.id, slug: schema.products.slug });
     if (!p) throw new HttpError(404, "Product not found");
     invalidateCatalog();
     await audit(db, u.id, "product.archive", "product", p.id);
+    await tellSearchEngines(`/p/${p.slug}`);
     return c.json({ ok: true });
   });
 
@@ -781,6 +787,7 @@ If you didn't ask for this, ignore this message.`;
     else list.unshift(g);
     await saveGuides(db, list, u.id);
     await audit(db, u.id, i >= 0 ? "guide.update" : "guide.create", "guide", g.slug, { title: g.title, published: g.published, ...(g.slug !== at && i >= 0 ? { renamedFrom: at } : {}) });
+    await tellSearchEngines(`/guides/${g.slug}`, "/guides", ...(g.slug !== at ? [`/guides/${at}`] : []));
     return c.json(g, i >= 0 ? 200 : 201);
   });
 
@@ -791,7 +798,28 @@ If you didn't ask for this, ignore this message.`;
     if (!g) throw new HttpError(404, "Guide not found");
     await saveGuides(db, list.filter((x) => x !== g), u.id);
     await audit(db, u.id, "guide.delete", "guide", g.slug, { title: g.title });
+    await tellSearchEngines(`/guides/${g.slug}`, "/guides");
     return c.json({ ok: true });
+  });
+
+  /**
+   * Search engines (IndexNow): tell Bing and others about every page of the shop at once, e.g. after a big
+   * price update or when first setting up. Saving a product or guide already tells them about that page.
+   */
+  r.post("/seo/indexnow", async (c) => {
+    const u = need(c, ADMIN);
+    const catalog = await getCatalog(db);
+    const used = new Set(catalog.products.map((p) => p.category));
+    const guides = await publishedGuides(db);
+    const paths = [
+      "/", "/services", "/terms", "/privacy", "/llms.txt",
+      ...catalog.categories.filter((x) => used.has(x.name)).map((x) => `/c/${x.slug}`),
+      ...(guides.length ? ["/guides", ...guides.map((g) => `/guides/${g.slug}`)] : []),
+      ...catalog.products.map((p) => `/p/${p.slug}`),
+    ];
+    const result = await submitIndexNow(cfg, paths.map((x) => `${cfg.BASE_URL}${x}`));
+    await audit(db, u.id, "seo.indexnow", "site", "all", result);
+    return c.json(result);
   });
 
   /** The guide text as it will look on the website (for the editor's preview). */

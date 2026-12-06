@@ -120,8 +120,18 @@ export function Settings({ canEdit }: { canEdit: boolean }) {
           <br /><code className="feed-url">{location.origin}/merchant-feed.xml</code>
           <br />It lists every product that shows a price and has a photo, and updates itself when you change prices or stock. “Ask for price” products are left out.
         </p>
-        <Field label="Days to get an “Available on order” product ready" hint="Google shows “Available on order” products as back-order, ready this many days after ordering. Mark machines you have in the showroom as “In stock” in Products."><input disabled={!canEdit} type="number" min={1} max={60} required value={s.search.orderLeadDays} onChange={(e) => setS({ ...s, search: { ...s.search, orderLeadDays: Number(e.target.value) } })} /></Field>
+        <Field label="Days to get an “Available on order” product ready" hint="Google shows “Available on order” products as back-order, ready this many days after ordering, and their product pages say “usually ready in about this many days”. Mark machines you have in the showroom as “In stock” in Products."><input disabled={!canEdit} type="number" min={1} max={60} required value={s.search.orderLeadDays} onChange={(e) => setS({ ...s, search: { ...s.search, orderLeadDays: Number(e.target.value) } })} /></Field>
         <div className="form-actions wide"><button className="btn primary" disabled={dis}>Save search settings</button></div>
+        <h3 className="wide">Bing, ChatGPT search and Copilot (IndexNow)</h3>
+        <p className="muted small wide">
+          When you save or remove a product or buying guide, the website tells Bing and other search engines straight away, so the change shows in Bing, ChatGPT search and Copilot within days instead of weeks. After a big change, such as updating many prices, tell them about every page at once:
+        </p>
+        <div className="form-actions wide">
+          <button type="button" className="btn" disabled={dis} onClick={async () => {
+            const r = await run(() => api.post<{ sent: number; status: number | null; skipped?: string }>("/api/admin/seo/indexnow", {}));
+            if (r) alert(r.skipped ?? (r.sent ? `Sent ${r.sent} pages to Bing and other search engines.` : `The search engines did not accept the list (code ${r.status}). Try again later.`));
+          }}>Send every page to search engines</button>
+        </div>
       </form>
       <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); void save("installments", s.installments); }}>
         <h2 className="wide">Lipa Mdogo Mdogo (pay in small amounts)</h2>

@@ -26,19 +26,10 @@
     {{/if}}
     <div class="jx-prose jx-faq">
       <h2 id="faq-h">Buying {{cat.name}} from {{s.business.name}}</h2>
-      <h3>Where can I see them?</h3>
-      <p>At our showroom in {{s.location.area}}, {{s.location.city}} (<a href="{{s.location.mapUrl}}" target="_blank" rel="noopener noreferrer">map</a>). Call {{s.contact.callPhoneDisplay}} before you come so we can have the machine ready.</p>
-      {{#if hours.length}}<p>Opening hours: {{#each hours}}{{this}}{{#unless @last}}; {{/unless}}{{/each}}.{{#if s.hours.note}} {{s.hours.note}}{{/if}}</p>{{/if}}
-      <h3>How do I order?</h3>
-      <p>{{#if waUrl}}On WhatsApp ({{s.contact.whatsappDisplay}}) with no account needed, {{/if}}on this website with an account, or by phone. You get an order number straight away to track your order.</p>
-      <h3>Do you deliver?</h3>
-      <p>Yes, to any county in {{s.location.country}}. The cost depends on where you are and the size of the machine, and we confirm it with you before you pay. You can also collect from the showroom. <a href="/services#delivery">Delivery &amp; pickup</a></p>
-      {{#if s.installments.enabled}}
-      <h3>Can I pay in instalments?</h3>
-      <p>Yes, with Lipa Mdogo Mdogo: pay a deposit of at least {{s.installments.minDepositPercent}}%, then the balance in small {{freqText}} payments over up to {{s.installments.maxMonths}} months, for orders from {{kes s.installments.minOrderKes}}. <a href="/services#lipa-mdogo-mdogo">How it works</a></p>
-      {{/if}}
-      <h3>A product says "Ask for price". How do I get the price?</h3>
-      <p>Call us on {{s.contact.callPhoneDisplay}}{{#if waUrl}} or send a WhatsApp message{{/if}}, or open the product and ask for a price or a call back. We'll reply with the current price.</p>
+      {{#each faq}}
+      <h3>{{this.q}}</h3>
+      <p>{{{this.html}}}</p>
+      {{/each}}
     </div>
   </div>
 </section>

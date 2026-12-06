@@ -19,9 +19,11 @@ import type { Config } from "./config.ts";
 import type { Storage } from "./storage.ts";
 import { UploadError } from "./storage.ts";
 import { getCatalog, type StoreProduct } from "./services/catalog.ts";
-import { abs, breadcrumbLd, categorySlug, findCategory, hoursLines, ldScript, llmsTxt, merchantFeed, productLd, productSummary, robotsTxt, stockText, storeLd, verifyMeta, websiteLd } from "./seo.ts";
+import { abs, breadcrumbLd, categorySlug, findCategory, hoursLines, ldScript, llmsFullTxt, llmsTxt, merchantFeed, productLd, productSummary, robotsTxt, stockText, storeLd, verifyMeta, websiteLd } from "./seo.ts";
 import { publishedGuides } from "./services/guides.ts";
 import { renderMarkdown } from "./markdown.ts";
+import { categoryFaq, faqLd, productFaq } from "./faq.ts";
+import { indexNowKey } from "./indexnow.ts";
 import type { Guide } from "../lib/guides.ts";
 import { getSettings } from "./services/settings.ts";
 import { OrderError, PlaceOrderInput, STATUS_LABEL, placeOrder } from "./services/orders.ts";
@@ -276,6 +278,17 @@ export function createApp(deps: Deps) {
     c.header("Content-Type", "text/markdown; charset=utf-8");
     return c.body(llmsTxt(await getCatalog(db), cfg.BASE_URL, await publishedGuides(db)));
   });
+  app.get("/llms-full.txt", async (c) => {
+    edgeCache(c, 300, 86_400);
+    c.header("Content-Type", "text/markdown; charset=utf-8");
+    return c.body(llmsFullTxt(await getCatalog(db), cfg.BASE_URL, await publishedGuides(db)));
+  });
+  /** IndexNow ownership key (see indexnow.ts). */
+  const nowKey = indexNowKey(cfg);
+  app.get(`/${nowKey}.txt`, (c) => {
+    c.header("Content-Type", "text/plain; charset=utf-8");
+    return c.body(nowKey);
+  });
   /** Google Merchant Center product feed (add this address in Merchant Center → Products → Feeds). */
   app.get("/merchant-feed.xml", async (c) => {
     c.header("Content-Type", "application/xml; charset=utf-8");
@@ -288,17 +301,26 @@ export function createApp(deps: Deps) {
     const changed = new Map(rows.map((r) => [r.slug, r.updatedAt.toISOString().slice(0, 10)]));
     const guides = await publishedGuides(db);
     const used = new Set(catalog.products.map((p) => p.category));
+    // A category changed when its newest product did.
+    const catChanged = new Map<string, string>();
+    for (const p of catalog.products) {
+      const d = changed.get(p.slug);
+      if (d && d > (catChanged.get(p.category) ?? "")) catChanged.set(p.category, d);
+    }
+    const newest = [...catChanged.values()].sort().at(-1);
+    const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const image = (p: StoreProduct) => (p.image ? `<image:image><image:loc>${esc(abs(cfg.BASE_URL, p.image))}</image:loc></image:image>` : "");
     const urls = [
-      `<url><loc>${cfg.BASE_URL}/</loc><changefreq>daily</changefreq></url>`,
+      `<url><loc>${cfg.BASE_URL}/</loc>${newest ? `<lastmod>${newest}</lastmod>` : ""}<changefreq>daily</changefreq></url>`,
       ...Object.keys(PAGES).map((p) => `<url><loc>${cfg.BASE_URL}/${p}</loc><changefreq>monthly</changefreq></url>`),
-      ...catalog.categories.filter((x) => used.has(x.name)).map((x) => `<url><loc>${cfg.BASE_URL}/c/${x.slug}</loc><changefreq>weekly</changefreq></url>`),
+      ...catalog.categories.filter((x) => used.has(x.name)).map((x) => `<url><loc>${cfg.BASE_URL}/c/${x.slug}</loc>${catChanged.has(x.name) ? `<lastmod>${catChanged.get(x.name)}</lastmod>` : ""}<changefreq>weekly</changefreq></url>`),
       ...(guides.length ? [`<url><loc>${cfg.BASE_URL}/guides</loc><changefreq>weekly</changefreq></url>`] : []),
       ...guides.map((g) => `<url><loc>${cfg.BASE_URL}/guides/${g.slug}</loc><lastmod>${g.updated}</lastmod></url>`),
-      ...catalog.products.map((p) => `<url><loc>${cfg.BASE_URL}/p/${p.slug}</loc>${changed.has(p.slug) ? `<lastmod>${changed.get(p.slug)}</lastmod>` : ""}</url>`),
+      ...catalog.products.map((p) => `<url><loc>${cfg.BASE_URL}/p/${p.slug}</loc>${changed.has(p.slug) ? `<lastmod>${changed.get(p.slug)}</lastmod>` : ""}${image(p)}</url>`),
     ];
     c.header("Content-Type", "application/xml");
     edgeCache(c, 300, 86_400);
-    return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`);
+    return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join("")}</urlset>`);
   });
 
   /** What every server-rendered page (layout.html.hbs) needs: settings, contacts, footer categories, business structured data. */
@@ -326,7 +348,7 @@ export function createApp(deps: Deps) {
       hasGuides: (await publishedGuides(db)).length > 0,
       footCats: FOOTER_CATS.map((name) => cats.find((x) => x.name === name)).filter(Boolean),
     };
-    return { catalog, s, cats, wa, data, siteLd: [storeLd(s, cfg.BASE_URL), websiteLd(s, cfg.BASE_URL)] };
+    return { catalog, s, cats, wa, data, siteLd: [storeLd(s, cfg.BASE_URL, cats), websiteLd(s, cfg.BASE_URL)] };
   }
 
   /**
@@ -380,13 +402,15 @@ export function createApp(deps: Deps) {
   app.get("/", async (c) => {
     const html = await fs.readFile(path.join(cfg.siteDir, "index.html"), "utf8").catch(() => null);
     if (!html) return c.text("Not found", 404);
-    const s = (await getCatalog(db)).settings;
+    const catalog = await getCatalog(db);
+    const s = catalog.settings;
+    const used = new Set(catalog.products.map((p) => p.category));
     const head = [
       `<link rel="canonical" href="${cfg.BASE_URL}/">`,
       verifyMeta(s),
       `<meta property="og:url" content="${cfg.BASE_URL}/">`,
       `<meta property="og:image" content="${cfg.BASE_URL}/products/chaff-cutter.jpeg">`,
-      ldScript(storeLd(s, cfg.BASE_URL), websiteLd(s, cfg.BASE_URL)),
+      ldScript(storeLd(s, cfg.BASE_URL, catalog.categories.filter((x) => used.has(x.name))), websiteLd(s, cfg.BASE_URL)),
     ].join("");
     edgeCache(c, 300, 86_400);
     return c.html(html.replace(/<meta property="og:image"[^>]*>/, "").replace("</head>", `${head}</head>`));
@@ -409,10 +433,15 @@ export function createApp(deps: Deps) {
     const inCat = catalog.products.filter((x) => x.category === p.category);
     const summary = productSummary(p, s);
     const img = p.image ? abs(cfg.BASE_URL, p.image) : null;
-    const description = `${p.name}${p.price !== null ? ` for ${kes(p.price)}` : ""}. ${p.category} from ${s.business.name}, ${s.location.area}, ${s.location.city}. Call ${s.contact.callPhoneDisplay}.`;
+    const where = `${s.location.area}, ${s.location.city}`;
+    const description =
+      p.price !== null
+        ? `${p.name} for ${kes(p.price)} at ${s.business.name}, ${where}. ${stockText(p)}, delivery across ${s.location.country}${s.installments.enabled && p.price >= s.installments.minOrderKes ? ", Lipa Mdogo Mdogo available" : ""}. Call ${s.contact.callPhoneDisplay}.`
+        : `${p.name} in ${s.location.country}: ask ${s.business.name}, ${where}, for today's price. ${stockText(p)}, delivery across ${s.location.country}. Call ${s.contact.callPhoneDisplay}.`;
+    const faq = productFaq(p, s, catSlug);
     const html = renderPage("product", {
       ...data,
-      title: p.name,
+      title: p.price !== null ? `${p.name} Price in ${s.location.country}` : `${p.name} in ${s.location.country}`,
       description,
       ogType: "product",
       ogImage: img,
@@ -420,7 +449,9 @@ export function createApp(deps: Deps) {
         ...siteLd,
         productLd(p, s, cfg.BASE_URL, summary),
         breadcrumbLd([["Home", `${cfg.BASE_URL}/`], [p.category, `${cfg.BASE_URL}/c/${catSlug}`], [p.name, url]]),
+        faqLd(url, faq),
       ),
+      faq,
       p,
       priced: p.price !== null,
       oldPrice: p.price !== null && p.oldPrice !== null && p.oldPrice > p.price,
@@ -452,10 +483,13 @@ export function createApp(deps: Deps) {
     if (cat.slug !== c.req.param("slug")) return c.redirect(`/c/${cat.slug}`, 301);
     const url = `${cfg.BASE_URL}/c/${cat.slug}`;
     const i = s.installments;
+    const guides = (await publishedGuides(db)).filter((g) => g.categories.includes(cat.slug));
+    const faq = categoryFaq(cat, products, s, guides);
+    const prices = products.filter((x) => x.price !== null).map((x) => x.price!);
     const html = renderPage("category", {
       ...data,
-      title: `${cat.name} in ${s.location.city}, ${s.location.country}`,
-      description: `${products.length} ${cat.name.toLowerCase()} from ${s.business.name}, ${s.location.area}, ${s.location.city}. Delivery across ${s.location.country}${i.enabled ? ", Lipa Mdogo Mdogo available" : ""}. Call ${s.contact.callPhoneDisplay}.`,
+      title: `${cat.name} for Sale in ${s.location.country}: Prices in ${s.location.city}`,
+      description: `${products.length} ${cat.name.toLowerCase()}${prices.length ? ` from ${kes(Math.min(...prices))}` : ""} at ${s.business.name}, ${s.location.area}, ${s.location.city}. Delivery across ${s.location.country}${i.enabled ? ", Lipa Mdogo Mdogo available" : ""}. Call ${s.contact.callPhoneDisplay}.`,
       ogImage: products.find((x) => x.image)?.image ? abs(cfg.BASE_URL, products.find((x) => x.image)!.image) : null,
       ld: ldScript(
         ...siteLd,
@@ -468,13 +502,14 @@ export function createApp(deps: Deps) {
           mainEntity: { "@type": "ItemList", numberOfItems: products.length, itemListElement: products.map((p, n) => ({ "@type": "ListItem", position: n + 1, url: `${cfg.BASE_URL}/p/${p.slug}`, name: p.name })) },
         },
         breadcrumbLd([["Home", `${cfg.BASE_URL}/`], [cat.name, url]]),
+        faqLd(url, faq),
       ),
       cat,
       count: products.length,
-      guides: (await publishedGuides(db)).filter((g) => g.categories.includes(cat.slug)).map(guideLink),
+      faq,
+      guides: guides.map(guideLink),
       products: products.map(card),
       others: cats.filter((x) => x.name !== cat.name),
-      freqText: [i.allowWeekly && "weekly", i.allowMonthly && "monthly"].filter(Boolean).join(" or ") || "regular",
     });
     edgeCache(c, 300, 86_400);
     return c.html(html);
