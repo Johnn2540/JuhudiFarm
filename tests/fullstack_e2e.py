@@ -29,6 +29,14 @@ def png(path):
     return path
 
 
+def big_png(path):
+    # bigger than the hosting's ~4.5 MB request limit, so the admin must shrink it before upload
+    import os
+    from PIL import Image
+    Image.frombytes("RGB", (1800, 1200), os.urandom(1800 * 1200 * 3)).save(path, "PNG")
+    return path
+
+
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome")
     logs = []
@@ -60,6 +68,9 @@ with sync_playwright() as p:
     check("products list shows catalogue", a.locator("table tbody tr").count() >= 20)
     a.get_by_role("link", name="Add product").click()
     a.wait_for_selector("text=Fill in the details")
+    big = big_png(f"{SHOTS}/e2e-photo-big.png")
+    import os
+    check("big test photo is over 4.5 MB", os.path.getsize(big) > 4_700_000, str(os.path.getsize(big)))
     a.fill("input[placeholder='e.g. 10HP Diesel Chaff Cutter']", PRODUCT)
     a.locator("select").first.select_option(label="Water Pumps")
     a.fill("input[placeholder='e.g. 70000']", "45,500")
@@ -68,14 +79,30 @@ with sync_playwright() as p:
     a.fill("input[placeholder='e.g. Engine']", "Power")
     a.fill("input[placeholder='e.g. 10 HP diesel']", "2 HP solar")
     a.get_by_label("Mark as “New”").check()
-    a.get_by_role("button", name="Create product").click()
-    a.wait_for_selector("text=Photos", timeout=10000)
-    check("product created → editor with photos", "/admin/products/" in a.url)
+    # photos chosen on the Add product form, before the product exists
     with a.expect_file_chooser() as fc:
         a.locator(".dropzone").click()
-    fc.value.set_files(png(f"{SHOTS}/e2e-photo.png"))
-    a.wait_for_selector(".images figure", timeout=15000)
-    check("photo uploaded and shown", a.locator(".images figure img").count() == 1)
+    # Playwright can't see multipart blob bodies, so record each uploaded file's size inside the page
+    a.evaluate("""() => { const f = window.fetch; window.__up = []; window.fetch = (u, o) => {
+      if (o && o.body instanceof FormData) for (const v of o.body.getAll('file')) window.__up.push(v.size);
+      return f(u, o); }; }""")
+    fc.value.set_files([big, png(f"{SHOTS}/e2e-photo.png")])
+    a.wait_for_selector(".images figure:nth-child(2)", timeout=5000)
+    check("add form previews 2 chosen photos", a.locator(".images figure img").count() == 2)
+    a.locator(".images figure").nth(1).get_by_role("button", name="Make main").click()
+    check("add form: make main reorders", a.locator(".images figure").first.locator("img").get_attribute("alt") == "e2e-photo.png")
+    a.locator(".images").scroll_into_view_if_needed()
+    a.screenshot(path=f"{SHOTS}/fs_admin_add_with_photos.png")
+    a.get_by_role("button", name="Create product with 2 photos").click()
+    a.wait_for_url(re.compile(r"/admin/products/[0-9a-f-]{36}$"), timeout=30000)  # not /products/new
+    a.wait_for_selector("text=Edit: " + PRODUCT, timeout=10000)
+    a.wait_for_selector(".images figure:nth-child(2) img[src*='/']", timeout=30000)
+    check("product created → editor with photos", "/admin/products/" in a.url)
+    check("both photos uploaded with the product", a.locator(".images figure img").count() == 2)
+    check("no upload error shown", a.locator("text=didn't upload").count() == 0)
+    uploads = a.evaluate("() => window.__up.slice()")
+    check("one photo per upload request, each under 4.5 MB (big one shrunk)", len(uploads) == 2 and max(uploads) < 4_500_000, str(uploads))
+    check("editor shows the uploaded photos, not previews", a.locator(".images img[src^='blob:']").count() == 0)
     a.screenshot(path=f"{SHOTS}/fs_admin_product.png")
 
     # ---------------------------------------------------------- storefront
@@ -91,8 +118,13 @@ with sync_playwright() as p:
     card = s.locator("#shop .jc", has_text=PRODUCT)
     check("new product appears in the shop", card.count() == 1)
     check("shop shows admin price", "KSh 45,500" in (card.locator(".jc-price").text_content() or ""))
-    img_ok = card.locator("img").evaluate("i => i.complete && i.naturalWidth > 0")
-    check("shop shows uploaded photo", img_ok)
+    card.locator("img").scroll_into_view_if_needed()
+    try:
+        card.locator("img").evaluate("i => i.complete && i.naturalWidth > 0 || new Promise((ok, no) => { i.onload = ok; i.onerror = no; setTimeout(no, 8000); })")
+        img_ok = True
+    except Exception as e:
+        img_ok = False
+    check("shop shows uploaded photo", img_ok, str(card.locator("img").evaluate("i => [i.src, i.complete, i.naturalWidth]")))
 
     # the card links to the product's own page; a plain click opens the quick view instead
     slug = re.sub(r"[^a-z0-9]+", "-", PRODUCT.lower()).strip("-")

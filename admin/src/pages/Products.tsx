@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, kes, type Category, type Paged, type Product } from "../api";
 import { Link, useRouter } from "../router";
 import { Field, Loading, PageHead, Pager, useAction, useLoad, useToast } from "../ui";
@@ -160,7 +160,10 @@ export function ProductEdit({ id }: { id?: string }) {
   const cats = useLoad(() => api.get<Category[]>("/api/admin/categories"), []);
   const prod = useLoad(() => (id ? api.get<Product>(`/api/admin/products/${id}`) : Promise.resolve(null)), [id]);
   const [f, setF] = useState<Form>(emptyForm);
+  const [pending, setPending] = useState<File[]>([]);
+  const [saving, setSaving] = useState("");
   const { busy, run } = useAction();
+  const toast = useToast();
   useEffect(() => {
     if (prod.data) setF(toForm(prod.data));
   }, [prod.data]);
@@ -188,8 +191,20 @@ export function ProductEdit({ id }: { id?: string }) {
     if (id) {
       if (await run(() => api.patch(`/api/admin/products/${id}`, body), "Product saved")) prod.reload();
     } else {
-      const r = await run(() => api.post<{ id: string }>("/api/admin/products", body), "Product created. Now add photos.");
-      if (r) go(`/products/${r.id}`);
+      const r = await run(() => api.post<{ id: string }>("/api/admin/products", body), pending.length ? undefined : "Product created. You can add photos below.");
+      if (!r) return;
+      if (pending.length) {
+        try {
+          setSaving(`Uploading photo 1 of ${pending.length}…`);
+          await uploadPhotos(r.id, pending, (done) => setSaving(`Uploading photo ${Math.min(done + 1, pending.length)} of ${pending.length}…`));
+          toast(`Product created with ${photos(pending.length)}`);
+        } catch (err) {
+          toast(`Product created, but a photo didn't upload (${(err as Error).message}). Add it again below.`, "err");
+        } finally {
+          setSaving("");
+        }
+      }
+      go(`/products/${r.id}`);
     }
   };
 
@@ -197,7 +212,7 @@ export function ProductEdit({ id }: { id?: string }) {
     <>
       <PageHead
         title={id ? `Edit: ${prod.data!.name}` : "Add product"}
-        sub={id ? <>Shop page: <a href={`/p/${prod.data!.slug}`} target="_blank" rel="noreferrer">/p/{prod.data!.slug} ↗</a></> : "Fill in the details, save, then add photos."}
+        sub={id ? <>Shop page: <a href={`/p/${prod.data!.slug}`} target="_blank" rel="noreferrer">/p/{prod.data!.slug} ↗</a></> : "Fill in the details and add photos, then create the product."}
         actions={<Link to="/products" className="btn">← All products</Link>}
       />
       <form className="card form-grid" onSubmit={save}>
@@ -210,6 +225,7 @@ export function ProductEdit({ id }: { id?: string }) {
           </select>
         </Field>
         <Field label="SKU / model number"><input value={f.sku} onChange={(e) => set("sku", e.target.value)} maxLength={60} /></Field>
+        {!id && <><h2>Photos</h2><PendingPhotos files={pending} onChange={setPending} disabled={busy || !!saving} /></>}
         <h2>Price</h2>
         <div className="price-box wide">
           <Field label="Price (KSh)" hint="Leave empty if you don't have a price yet: customers will be asked to call or WhatsApp you."><input inputMode="numeric" value={f.priceKes} onChange={(e) => set("priceKes", e.target.value)} placeholder="e.g. 70000" /></Field>
@@ -253,7 +269,7 @@ export function ProductEdit({ id }: { id?: string }) {
           {id && prod.data!.isActive && (
             <button type="button" className="btn danger" disabled={busy} onClick={async () => { if (confirm("Archive this product? It disappears from the shop but stays in past orders.")) if (await run(() => api.del(`/api/admin/products/${id}`), "Product archived")) prod.reload(); }}>Archive</button>
           )}
-          <button className="btn primary" disabled={busy}>{busy ? "Saving…" : id ? "Save changes" : "Create product"}</button>
+          <button className="btn primary" disabled={busy || !!saving}>{saving || (busy ? "Saving…" : id ? "Save changes" : pending.length ? `Create product with ${photos(pending.length)}` : "Create product")}</button>
         </div>
       </form>
       {id && <Images product={prod.data!} onChange={prod.reload} />}
@@ -261,16 +277,90 @@ export function ProductEdit({ id }: { id?: string }) {
   );
 }
 
+const imagesOnly = (files: FileList | File[]) => [...files].filter((x) => x.type.startsWith("image/"));
+const photos = (n: number) => `${n} photo${n === 1 ? "" : "s"}`;
+
+/**
+ * Phone photos are often bigger than the hosting's ~4.5 MB request limit, so large ones are scaled down
+ * (longest side 2400px, JPEG) before upload. The server optimises them again either way.
+ */
+async function shrink(file: File): Promise<File> {
+  if (file.size <= 3_500_000 || file.type === "image/gif" || file.type === "image/svg+xml") return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * k);
+    canvas.height = Math.round(bmp.height * k);
+    canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.88));
+    return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
+  } catch {
+    return file;
+  }
+}
+
+/** Uploads one photo per request (keeps each request small). Stops at the first failure and throws it. */
+async function uploadPhotos(productId: string, files: File[], onEach?: (done: number) => void) {
+  for (let i = 0; i < files.length; i++) {
+    const form = new FormData();
+    form.append("file", await shrink(files[i]!));
+    await api.post(`/api/admin/products/${productId}/images`, form);
+    onEach?.(i + 1);
+  }
+}
+
+/** Photos chosen on the "Add product" form, before the product exists: previewed here, uploaded on create. */
+function PendingPhotos({ files, onChange, disabled }: { files: File[]; onChange: (f: File[]) => void; disabled: boolean }) {
+  const [drag, setDrag] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const urls = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
+  const add = (list: FileList | File[]) => onChange([...files, ...imagesOnly(list)].slice(0, 10));
+  return (
+    <div className="field wide">
+      <div className="images">
+        {files.map((f, i) => (
+          <figure key={urls[i]} className={i === 0 ? "main" : ""}>
+            <img src={urls[i]} alt={f.name} />
+            <figcaption>
+              {i === 0 ? <span className="tag">Main photo</span> : <button type="button" className="btn small" disabled={disabled} onClick={() => onChange([f, ...files.filter((_, j) => j !== i)])}>Make main</button>}
+              <button type="button" className="btn small danger" disabled={disabled} onClick={() => onChange(files.filter((_, j) => j !== i))}>Remove</button>
+            </figcaption>
+          </figure>
+        ))}
+        {files.length < 10 && (
+          <button
+            type="button"
+            className={`dropzone${drag ? " drag" : ""}`}
+            disabled={disabled}
+            onClick={() => input.current?.click()}
+            onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files); }}
+          >
+            ＋<br />Add photos<br /><small>click or drag here</small>
+          </button>
+        )}
+        <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} />
+      </div>
+      <span className="field-h">Optional, up to 10. The first photo is the main one shown in the shop. They upload when you create the product; you can add more later.</span>
+    </div>
+  );
+}
+
 function Images({ product, onChange }: { product: Product; onChange: () => void }) {
   const { busy, run } = useAction();
   const [drag, setDrag] = useState(false);
+  const [prog, setProg] = useState({ done: 0, of: 0 });
   const input = useRef<HTMLInputElement>(null);
   const upload = async (files: FileList | File[]) => {
-    const list = [...files].filter((x) => x.type.startsWith("image/"));
+    const list = imagesOnly(files).slice(0, 10);
     if (!list.length) return;
-    const form = new FormData();
-    for (const file of list.slice(0, 10)) form.append("file", file);
-    if (await run(() => api.post(`/api/admin/products/${product.id}/images`, form), `${list.length} photo${list.length > 1 ? "s" : ""} uploaded`)) onChange();
+    setProg({ done: 0, of: list.length });
+    await run(() => uploadPhotos(product.id, list, (done) => setProg({ done, of: list.length })), `${photos(list.length)} uploaded`);
+    onChange();
   };
   return (
     <section className="card">
@@ -295,7 +385,7 @@ function Images({ product, onChange }: { product: Product; onChange: () => void 
           onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); void upload(e.dataTransfer.files); }}
         >
-          {busy ? "Uploading…" : <>＋<br />Add photos<br /><small>click or drag here</small></>}
+          {busy ? (prog.of > 1 ? `Uploading ${Math.min(prog.done + 1, prog.of)} of ${prog.of}…` : "Uploading…") : <>＋<br />Add photos<br /><small>click or drag here</small></>}
         </button>
         <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) void upload(e.target.files); e.target.value = ""; }} />
       </div>
