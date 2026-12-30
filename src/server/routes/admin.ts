@@ -11,6 +11,7 @@ import { parseCsv, toCsv } from "../../lib/csv.ts";
 import { normalizeKenyanPhone } from "../../lib/phone.ts";
 import { settingSchemas, type SettingKey } from "../../lib/settings.ts";
 import { uniqueSlug, slugify } from "../../lib/slug.ts";
+import { parseWhatsAppOrder } from "../../lib/whatsapp-order.ts";
 import type { AppUser, Role } from "../auth.ts";
 import { changeEmail, checkPassword, createResetLink, createStaffUser, setPassword } from "../auth.ts";
 import { rateLimit } from "../rate-limit.ts";
@@ -19,14 +20,14 @@ import { HttpError } from "../app.ts";
 import { audit } from "../services/audit.ts";
 import { getCatalog, invalidateCatalog } from "../services/catalog.ts";
 import { submitIndexNow } from "../indexnow.ts";
-import { PlanUpdate, STATUS_LABEL, TRANSITIONS, changeStatus, customerUpdateText, deleteOrder, getOrderDetail, recordPayment, setDeliveryFee, updateItemPrices, updatePlan } from "../services/orders.ts";
+import { KENYA_COUNTIES, PlaceOrderInput, PlanUpdate, STATUS_LABEL, StaffOrderExtras, TRANSITIONS, changeStatus, customerUpdateText, deleteOrder, getOrderDetail, openOrdersForPhone, placeOrder, recordPayment, setDeliveryFee, updateItemPrices, updatePlan } from "../services/orders.ts";
+import { renderInvoice, whatsappInvoiceText } from "../services/invoice.ts";
 import { getSettings, putSetting } from "../services/settings.ts";
 import { getGuides, publishedGuides, saveGuides, todayKe } from "../services/guides.ts";
 import { GuideSchema } from "../../lib/guides.ts";
 import { renderMarkdown } from "../markdown.ts";
 import { dueInstallments, eatDate, summarise } from "../services/installments.ts";
 import { removeProductImage, storeProductImage } from "../storage.ts";
-import { render } from "../templates.ts";
 
 const STAFF: Role[] = ["staff", "admin"];
 const ADMIN: Role[] = ["admin"];
@@ -231,8 +232,8 @@ export function adminRoutes(deps: Deps) {
       conds.push(or(ilike(schema.orders.ref, `%${q}%`), ilike(schema.orders.customerName, `%${q}%`), phone ? eq(schema.orders.customerPhone, phone) : ilike(schema.orders.customerPhone, `%${q}%`)));
     }
     const source = c.req.query("source");
-    if (source === "whatsapp") conds.push(eq(schema.orders.source, "whatsapp"));
-    if (source === "web") conds.push(eq(schema.orders.source, "web"));
+    const known = schema.orderSource.enumValues.find((v) => v === source);
+    if (known) conds.push(eq(schema.orders.source, known));
     const where = conds.length ? and(...conds) : undefined;
     const rows = await db
       .select({ o: schema.orders, customerEmail: schema.user.email })
@@ -244,6 +245,55 @@ export function adminRoutes(deps: Deps) {
       .offset(offset);
     const [total] = await db.select({ n: count() }).from(schema.orders).where(where);
     return c.json({ rows: rows.map((r) => ({ ...r.o, customerEmail: r.customerEmail })), total: total!.n, page: p, pageSize });
+  });
+
+  /** Everything the "New order" form needs. */
+  r.get("/order-form", async (c) => {
+    need(c, STAFF);
+    const products = await db
+      .select({ id: schema.products.id, name: schema.products.name, priceKes: schema.products.priceKes })
+      .from(schema.products)
+      .where(eq(schema.products.isActive, true))
+      .orderBy(asc(schema.products.name));
+    return c.json({ products, counties: KENYA_COUNTIES, installments: (await getSettings(db)).installments });
+  });
+
+  /** Staff enter an order received on WhatsApp, by phone or at the showroom. */
+  r.post("/orders", async (c) => {
+    const u = need(c, STAFF);
+    const body = await c.req.json();
+    const input = PlaceOrderInput.parse(body);
+    const extras = StaffOrderExtras.parse(body);
+    const { order } = await placeOrder(db, input, null, (await getSettings(db)).installments, { ...extras, actorId: u.id, canSetPrices: ADMIN.includes(u.role) });
+    await audit(db, u.id, "order.create", "order", order.id, { ref: order.ref, source: order.source, totalKes: order.totalKes });
+    return c.json(order, 201);
+  });
+
+  /** Open orders from a phone number: shown while staff type, so an order is not entered twice. */
+  r.get("/orders/open", async (c) => {
+    need(c, STAFF);
+    const phone = normalizeKenyanPhone(c.req.query("phone") ?? "");
+    return c.json(phone ? await openOrdersForPhone(db, phone) : []);
+  });
+
+  /** Reads a pasted WhatsApp order message for the "New order" form. Saves nothing. */
+  r.post("/orders/parse", async (c) => {
+    need(c, STAFF);
+    const { text } = z.object({ text: z.string().trim().min(1, "Paste the message first").max(20_000) }).parse(await c.req.json());
+    const m = parseWhatsAppOrder(text);
+    const [existing] = m.ref ? await db.select({ id: schema.orders.id, ref: schema.orders.ref }).from(schema.orders).where(eq(schema.orders.ref, m.ref)) : [];
+    if (!m.items.length && !existing) throw new HttpError(400, "No order found in this text. Paste the whole message sent from the shop, or fill in the form below.");
+    const norm = (t: string) => t.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
+    const products = await db.select({ id: schema.products.id, name: schema.products.name, priceKes: schema.products.priceKes }).from(schema.products).where(eq(schema.products.isActive, true));
+    const items = m.items.map((i) => {
+      let found = products.filter((p) => norm(p.name) === norm(i.name));
+      if (found.length > 1) found = found.filter((p) => p.priceKes === i.unitPriceKes);
+      // The shop's price is used, never the message's: customers can edit the text before sending it.
+      const p = found.length === 1 ? found[0]! : null;
+      return { name: i.name, qty: i.qty, productId: p?.id ?? null, priceKes: p?.priceKes ?? null, messagePriceKes: i.unitPriceKes };
+    });
+    const county = KENYA_COUNTIES.find((x) => norm(x) === norm(m.county)) ?? "";
+    return c.json({ ...m, county, items, existing: existing ?? null });
   });
 
   r.get("/orders/:id", async (c) => {
@@ -261,6 +311,8 @@ export function adminRoutes(deps: Deps) {
       mpesaEnabled: false,
       /** Ready-made WhatsApp message to the customer about the order's current status (templates/whatsapp/status/). */
       whatsappUpdate: customerUpdateText(o, { businessName: s.business.name, callPhone: s.contact.callPhoneDisplay, location: `${s.location.area}, ${s.location.city}` }),
+      /** WhatsApp message with the customer's private invoice link (templates/whatsapp/invoice.hbs). */
+      whatsappInvoice: whatsappInvoiceText(o, s, cfg),
     });
   });
 
@@ -269,26 +321,7 @@ export function adminRoutes(deps: Deps) {
     need(c, STAFF);
     const o = await getOrderDetail(db, c.req.param("id"));
     if (!o) throw new HttpError(404, "Order not found");
-    const s = await getSettings(db);
-    const paid = o.payments.filter((p) => p.status === "succeeded");
-    const paidKes = paid.reduce((sum, p) => sum + p.amountKes, 0);
-    const state = o.status === "cancelled" ? "cancelled" : paidKes >= o.totalKes && o.totalKes > 0 ? "paid" : paidKes > 0 ? "part" : "unpaid";
-    const html = render("print/invoice.html", {
-      business: s.business.name,
-      tagline: s.business.tagline,
-      website: new URL(cfg.BASE_URL).host.replace(/^www\./, ""),
-      state,
-      printedAt: new Date(),
-      contact: s.contact,
-      location: s.location,
-      order: o,
-      items: o.items.map((i) => ({ name: i.productName, qty: i.qty, unitPriceKes: i.unitPriceKes, lineTotalKes: i.lineTotalKes })),
-      plan: o.installments.length ? summarise(o.installments) : null,
-      payments: paid.map((p) => ({ ...p, method: p.method === "mpesa" ? "M-Pesa" : p.method === "bank" ? "Bank" : "Cash" })),
-      paidKes,
-      balanceKes: Math.max(0, o.totalKes - paidKes),
-    });
-    return c.html(html);
+    return c.html(renderInvoice(o, await getSettings(db), cfg));
   });
 
   r.post("/orders/:id/status", async (c) => {

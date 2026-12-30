@@ -28,6 +28,7 @@ import type { Guide } from "../lib/guides.ts";
 import { getSettings } from "./services/settings.ts";
 import { OrderError, PlaceOrderInput, STATUS_LABEL, placeOrder } from "./services/orders.ts";
 import { summarise } from "./services/installments.ts";
+import { orderForInvoiceLink, renderInvoice } from "./services/invoice.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { rateLimit } from "./rate-limit.ts";
 import { render, renderPage } from "./templates.ts";
@@ -599,6 +600,16 @@ export function createApp(deps: Deps) {
   app.get("/guides/:slug/", (c) => c.redirect(`/guides/${c.req.param("slug")}`, 301));
 
   /* ---------------------------------------------------------------- static */
+  /** The customer's private invoice link, sent by staff on WhatsApp. No sign-in: the key in the link is the proof. */
+  app.get("/i/:ref/:key", rateLimit({ windowMs: 60_000, max: 60, key: "invoice" }), async (c) => {
+    c.header("Cache-Control", "private, no-store");
+    c.header("X-Robots-Tag", "noindex, nofollow");
+    const o = await orderForInvoiceLink(db, cfg, c.req.param("ref") ?? "", c.req.param("key") ?? "");
+    if (!o) return c.text("This invoice link is not valid. Please ask us for a new one.", 404);
+    if (o.status === "cancelled") return c.text(`Order ${o.ref} was cancelled. Please do not pay for it. Contact us if you have a question.`, 410);
+    return c.html(renderInvoice(o, await getSettings(db), cfg));
+  });
+
   app.get("/uploads/*", staticDir(cfg.uploadDir, "/uploads", { immutable: true }));
   app.get("/admin", (c) => c.redirect("/admin/"));
   app.get("/admin/*", staticDir(cfg.adminDir, "/admin", { spa: true, hashedAssets: true }));

@@ -8,7 +8,8 @@ Edit the wording here — no code changes needed. Restart the server after editi
 | `whatsapp/order.hbs` | Text the customer sends with "Order on WhatsApp" (opens WhatsApp to the shop's number) | `business`, `location`, `email` (when signed in), `order`, `items`, `plan` |
 | `whatsapp/status/<status>.hbs` | Admin → order → "Message customer on WhatsApp" | `business`, `callPhone`, `location`, `order`, `items`, `plan`, `paidKes`, `balanceKes` |
 | `whatsapp/payment-reminder.hbs` | Not used by the app yet (kept for instalment reminders) | `business`, `customerName`, `ref`, `dueKes`, `dueDate`, `overdue`, `callPhone` |
-| `print/invoice.html.hbs` | Admin → order → Print invoice | `business`, `contact`, `location`, `order`, `items`, `plan`, `payments`, `paidKes` |
+| `whatsapp/invoice.hbs` | Admin → order → "Send invoice" / "Send receipt" | `business`, `callPhone`, `order`, `paidKes`, `balanceKes`, `dueNowKes`, `invoiceUrl` |
+| `print/invoice.html.hbs` | Admin → order → Print invoice, and the customer's invoice link | `business`, `contact`, `location`, `order`, `items`, `plan`, `payments`, `paidKes` |
 
 `order` has: `ref`, `customerName`, `customerPhone`, `fulfilment` ("delivery"/"pickup"), `county`, `town`, `notes`,
 `subtotalKes`, `deliveryFeeKes`, `totalKes`, `paymentPlan`, `planCount`, `planFrequency`, `planDepositPercent`, `createdAt`.

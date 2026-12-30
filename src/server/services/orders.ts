@@ -1,12 +1,13 @@
 /**
- * Orders: placing (from the website), status workflow, delivery fee, payments.
- * Prices always come from the database, never from the browser.
+ * Orders: placing (from the website, or entered by staff), status workflow, delivery fee, payments.
+ * Prices always come from the database, never from the customer's browser.
  */
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import * as schema from "../../db/schema.ts";
 import type { AnyDb } from "../../db/types.ts";
 import { makeOrderRef } from "../../lib/order-ref.ts";
+import { ORDER_REF } from "../../lib/whatsapp-order.ts";
 import { normalizeKenyanPhone } from "../../lib/phone.ts";
 import { render } from "../templates.ts";
 import { PlanChoice, allocatePayments, buildSchedule, eatDate, planSchedule, rescheduleForTotal, summarise, validatePlan, writeSchedule, type InstallmentSettings, type Tx } from "./installments.ts";
@@ -47,6 +48,20 @@ export const PlaceOrderInput = z
   });
 export type PlaceOrderInput = z.infer<typeof PlaceOrderInput>;
 
+/** Extra fields for an order entered by staff (the rest is checked by PlaceOrderInput). */
+export const StaffOrderExtras = z.object({
+  source: z.enum(["whatsapp", "phone", "walk_in"]),
+  items: z
+    .array(z.object({ id: z.string(), unitPriceKes: z.number().int().min(1).max(20_000_000).optional() }))
+    .refine((v) => new Set(v.map((i) => i.id)).size === v.length, "Each product can only be listed once; change its quantity instead"),
+  deliveryFeeKes: z.number().int().min(0).max(1_000_000).optional(),
+  /** Order number the customer already has (from a WhatsApp message whose order never reached the server). */
+  ref: z.string().regex(ORDER_REF, "This is not a valid order number").optional(),
+});
+/** canSetPrices: admins may agree any price; other staff only price products that have no price in the shop. */
+export type StaffOrder = z.infer<typeof StaffOrderExtras> & { actorId: string; canSetPrices: boolean };
+const SOURCE_NOTE = { whatsapp: "WhatsApp order entered by staff", phone: "Phone order entered by staff", walk_in: "Showroom order entered by staff" };
+
 export class OrderError extends Error {
   constructor(message: string, public status = 400, public details?: unknown) {
     super(message);
@@ -55,14 +70,16 @@ export class OrderError extends Error {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function placeOrder(db: AnyDb, input: PlaceOrderInput, userId: string | null, installmentRules: InstallmentSettings) {
+export async function placeOrder(db: AnyDb, input: PlaceOrderInput, userId: string | null, installmentRules: InstallmentSettings, staff?: StaffOrder) {
   const phone = normalizeKenyanPhone(input.customer.phone)!;
 
-  // Abuse guard: at most 5 web orders per phone per hour.
-  const [recent] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(schema.orders)
-    .where(and(eq(schema.orders.customerPhone, phone), gte(schema.orders.createdAt, new Date(Date.now() - 3600_000))));
+  // Abuse guard: at most 5 web orders per phone per hour (staff are not limited).
+  const [recent] = staff
+    ? []
+    : await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(schema.orders)
+        .where(and(eq(schema.orders.customerPhone, phone), gte(schema.orders.createdAt, new Date(Date.now() - 3600_000))));
   if ((recent?.n ?? 0) >= 5) throw new OrderError("Too many orders from this phone number. Please call us to complete your order.", 429);
 
   // Merge duplicate lines.
@@ -81,30 +98,42 @@ export async function placeOrder(db: AnyDb, input: PlaceOrderInput, userId: stri
   }
   const unavailable = ids.filter((i) => !byKey.has(i));
   if (unavailable.length) throw new OrderError("Some items are no longer available. Please review your cart.", 409, { unavailable });
-  const noPrice = ids.filter((i) => byKey.get(i)!.priceKes === null || byKey.get(i)!.hidePrice);
-  if (noPrice.length) throw new OrderError("Some items have no online price. Please call us for a quote.", 409, { priceOnRequest: noPrice });
+  const agreed = new Map(staff?.items.map((i) => [i.id, i.unitPriceKes]));
+  const priceOf = (i: string): number | null => {
+    const p = byKey.get(i)!;
+    if (!staff) return p.hidePrice ? null : p.priceKes;
+    const a = agreed.get(i);
+    if (a !== undefined && p.priceKes !== null && a !== p.priceKes && !staff.canSetPrices) throw new OrderError(`Only an admin can change the price of ${p.name} (${kesText(p.priceKes)}).`, 403);
+    return a ?? p.priceKes;
+  };
+  const noPrice = ids.filter((i) => priceOf(i) === null);
+  if (noPrice.length) throw new OrderError(staff ? "Enter the agreed price for items without a set price." : "Some items have no online price. Please call us for a quote.", 409, { priceOnRequest: noPrice });
 
   const lines = ids.map((i) => {
     const p = byKey.get(i)!;
     const qty = qtyById.get(i)!;
-    return { productId: p.id, productName: p.name, unitPriceKes: p.priceKes!, qty, lineTotalKes: p.priceKes! * qty };
+    const price = priceOf(i)!;
+    return { productId: p.id, productName: p.name, unitPriceKes: price, qty, lineTotalKes: price * qty };
   });
   const subtotal = lines.reduce((s, l) => s + l.lineTotalKes, 0);
   const plan = input.paymentPlan.type === "installments" ? input.paymentPlan : null;
+  const fee = input.fulfilment === "pickup" ? 0 : (staff?.deliveryFeeKes ?? null);
+  const total = subtotal + (fee ?? 0);
+  if (total > 2_000_000_000) throw new OrderError("The order total is too large");
   if (plan) {
     const why = validatePlan(subtotal, plan, installmentRules);
     if (why) throw new OrderError(why, 400, { field: "paymentPlan" });
   }
 
   for (let attempt = 0; attempt < 5; attempt++) {
-    const ref = makeOrderRef();
+    const ref = staff?.ref ?? makeOrderRef();
     try {
       const order = await db.transaction(async (tx) => {
         const [o] = await tx
           .insert(schema.orders)
           .values({
             ref,
-            source: input.channel === "whatsapp" ? "whatsapp" : "web",
+            source: staff?.source ?? (input.channel === "whatsapp" ? "whatsapp" : "web"),
             paymentPlan: plan ? "installments" : "full",
             planDepositPercent: plan?.depositPercent ?? null,
             planFrequency: plan?.frequency ?? null,
@@ -117,18 +146,21 @@ export async function placeOrder(db: AnyDb, input: PlaceOrderInput, userId: stri
             town: input.fulfilment === "delivery" ? input.town! : null,
             notes: input.notes || null,
             subtotalKes: subtotal,
-            deliveryFeeKes: input.fulfilment === "pickup" ? 0 : null,
-            totalKes: subtotal,
+            deliveryFeeKes: fee,
+            totalKes: total,
           })
           .returning();
         await tx.insert(schema.orderItems).values(lines.map((l) => ({ ...l, orderId: o!.id })));
-        await tx.insert(schema.orderStatusHistory).values({ orderId: o!.id, toStatus: "new", note: input.channel === "whatsapp" ? "Placed on the website and sent on WhatsApp" : "Placed on the website" });
-        if (plan) await writeSchedule(tx, o!.id, buildSchedule(subtotal, plan, eatDate()));
+        await tx.insert(schema.orderStatusHistory).values({ orderId: o!.id, toStatus: "new", changedBy: staff?.actorId ?? null, note: staff ? SOURCE_NOTE[staff.source] : input.channel === "whatsapp" ? "Placed on the website and sent on WhatsApp" : "Placed on the website" });
+        if (plan) await writeSchedule(tx, o!.id, buildSchedule(total, plan, eatDate()));
         return o!;
       });
       return { order, lines };
     } catch (e) {
-      if (String((e as { cause?: { message?: string } }).cause?.message ?? e).includes("orders_ref_uq")) continue; // ref collision, retry
+      if (String((e as { cause?: { message?: string } }).cause?.message ?? e).includes("orders_ref_uq")) {
+        if (staff?.ref) throw new OrderError(`Order ${staff.ref} is already saved. Find it under Orders instead of entering it again.`, 409);
+        continue; // ref collision, retry
+      }
       throw e;
     }
   }
@@ -334,6 +366,16 @@ export async function deleteOrder(db: AnyDb, orderId: string) {
       payments: pays.map((p) => ({ method: p.method, status: p.status, amountKes: p.amountKes, reference: p.reference, at: p.createdAt })),
     };
   });
+}
+
+/** Orders from this phone that are still open, newest first (warns staff before they enter an order twice). */
+export async function openOrdersForPhone(db: AnyDb, phone: string) {
+  return db
+    .select({ id: schema.orders.id, ref: schema.orders.ref, status: schema.orders.status, totalKes: schema.orders.totalKes, createdAt: schema.orders.createdAt })
+    .from(schema.orders)
+    .where(and(eq(schema.orders.customerPhone, phone), inArray(schema.orders.status, EDITABLE)))
+    .orderBy(desc(schema.orders.createdAt))
+    .limit(5);
 }
 
 /** Sum of successful payments for an order. */

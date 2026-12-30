@@ -49,7 +49,7 @@ export function render(name: string, data: Record<string, unknown>): string {
   registerPartials();
   let tpl = cache.get(name);
   if (!tpl) {
-    const src = fs.readFileSync(path.join(DIR, `${name}.hbs`), "utf8");
+    const src = fs.readFileSync(path.join(DIR, `${name}.hbs`), "utf8").replace(/\r\n/g, "\n"); // Windows checkouts
     tpl = hb.compile(src, { noEscape: !name.endsWith(".html"), strict: false });
     cache.set(name, tpl);
   }

@@ -79,6 +79,8 @@ export type OrderDetail = Order & {
   mpesaEnabled: boolean;
   /** Ready-made WhatsApp message about the current status, for the customer. */
   whatsappUpdate: string;
+  /** WhatsApp message with the private invoice link; null when the order is cancelled. */
+  whatsappInvoice: string | null;
 };
 /** "+254712345678" -> "https://wa.me/254712345678?text=..." */
 export const waLink = (e164: string, text?: string) => `https://wa.me/${e164.replace(/\D/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`;

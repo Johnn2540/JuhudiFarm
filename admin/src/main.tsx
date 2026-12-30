@@ -6,6 +6,7 @@ import { Link, Router, match, useRouter } from "./router";
 import { ToastProvider } from "./ui";
 import { Dashboard } from "./pages/Dashboard";
 import { OrderPage, Orders } from "./pages/Orders";
+import { NewOrder } from "./pages/NewOrder";
 import { ProductEdit, Products } from "./pages/Products";
 import { Categories } from "./pages/Categories";
 import { Inquiries } from "./pages/Inquiries";
@@ -179,6 +180,7 @@ function Shell({ me, onLogout, onMe }: { me: Me; onLogout: () => void; onMe: (me
   const routes: [string, (p: Record<string, string>) => React.ReactNode][] = [
     ["/", () => <Dashboard />],
     ["/orders", () => <Orders />],
+    ["/orders/new", () => <NewOrder isAdmin={isAdmin} />],
     ["/orders/:id", (p) => <OrderPage id={p.id!} isAdmin={isAdmin} />],
     ["/products", () => <Products />],
     ["/products/new", () => <ProductEdit />],

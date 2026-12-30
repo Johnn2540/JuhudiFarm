@@ -6,8 +6,9 @@ import { Icon } from "../icons";
 
 const FILTERS: (OrderStatus | "")[] = ["", "new", "confirmed", "awaiting_payment", "paid", "dispatched", "ready_for_pickup", "completed", "cancelled"];
 
+const CHANNEL: Record<string, string> = { web: "Website", phone: "Phone", walk_in: "Showroom" };
 function ChannelTag({ source }: { source: string }) {
-  return source === "whatsapp" ? <span className="tag wa">WhatsApp</span> : <span className="tag web">{source === "web" ? "Website" : source}</span>;
+  return source === "whatsapp" ? <span className="tag wa">WhatsApp</span> : <span className="tag web">{CHANNEL[source] ?? source}</span>;
 }
 
 export function Orders() {
@@ -24,10 +25,10 @@ export function Orders() {
   const { data, error } = useLoad(() => api.get<Paged<Order>>(`/api/admin/orders?${params({ page })}&pageSize=25`), [status, source, query.get("q"), page]);
   return (
     <>
-      <PageHead title="Orders" sub="Website orders (customer signed in with email) and WhatsApp orders (customer sent the order to your WhatsApp). Open an order to confirm it, set delivery and record payments." />
+      <PageHead title="Orders" sub="Website orders (customer signed in with email) and WhatsApp orders (customer sent the order to your WhatsApp). Open an order to confirm it, set delivery and record payments." actions={<Link to="/orders/new" className="btn primary"><Icon name="plus" size={16} />New order</Link>} />
       <div className="toolbar">
         <div className="chips">{FILTERS.map((f) => <button key={f || "all"} className={`chip${status === f ? " on" : ""}`} onClick={() => go(`/orders?${params({ status: f })}`)}>{f ? STATUS_LABEL[f] : "All"}</button>)}</div>
-        <div className="chips">{[["", "All channels"], ["web", "Website"], ["whatsapp", "WhatsApp"]].map(([v, l]) => <button key={v || "any"} className={`chip${source === v ? " on" : ""}`} onClick={() => go(`/orders?${params({ source: v! })}`)}>{l}</button>)}</div>
+        <div className="chips">{[["", "All channels"], ["web", "Website"], ["whatsapp", "WhatsApp"], ["phone", "Phone"], ["walk_in", "Showroom"]].map(([v, l]) => <button key={v || "any"} className={`chip${source === v ? " on" : ""}`} onClick={() => go(`/orders?${params({ source: v! })}`)}>{l}</button>)}</div>
         <form onSubmit={(e) => { e.preventDefault(); go(`/orders?${params({ q })}`); }} className="search">
           <input placeholder="Search ref, name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
           <button className="btn">Search</button>
@@ -96,6 +97,7 @@ export function OrderPage({ id, isAdmin }: { id: string; isAdmin: boolean }) {
           <>
             <Link to="/orders" className="btn"><Icon name="back" size={16} />All orders</Link>
             <a className="btn" href={`/api/admin/orders/${id}/invoice`} target="_blank" rel="noreferrer"><Icon name="printer" size={16} />{o.status === "paid" || o.status === "completed" ? "Print receipt" : "Print invoice"}</a>
+            {o.whatsappInvoice && <a className="btn wa" href={waLink(o.customerPhone, o.whatsappInvoice)} target="_blank" rel="noreferrer" title="Opens WhatsApp with a message and the customer's private invoice link. Press send there."><Icon name="whatsapp" size={16} />{paid >= o.totalKes && o.totalKes > 0 ? "Send receipt" : "Send invoice"}</a>}
           </>
         }
       />

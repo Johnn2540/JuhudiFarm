@@ -104,6 +104,16 @@
       .doc { text-align: left; margin-top: 16px; }
       .details, .parties > div + div, .totals { margin-top: 16px; }
     }
+    /* Customers open this page from WhatsApp: keep every amount visible on a phone. */
+    @media screen and (max-width: 640px) {
+      body { padding: 10px 8px; }
+      .pad { padding: 18px 12px; }
+      thead th { padding: 7px 4px; font-size: 9px; letter-spacing: 0; }
+      tbody td { padding: 8px 4px; font-size: 11.5px; overflow-wrap: anywhere; }
+      tbody td.num { white-space: normal; overflow-wrap: normal; }
+      .items td:first-child, .items th:first-child { width: 18px; }
+      footer { padding: 12px; }
+    }
   </style>
 </head>
 <body>
