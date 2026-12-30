@@ -1,0 +1,59 @@
+<section class="jx-page-hero is-sm">
+  <div class="jx-wrap">
+    <nav class="jx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/delivery">Delivery areas</a><span aria-hidden="true">/</span><span aria-current="page">{{place.name}}</span></nav>
+    <h1>{{place.heading}}</h1>
+    <p>{{place.intro}}</p>
+    <div class="jx-page-hero-a">
+      {{#if waAsk}}<a href="{{waAsk}}" target="_blank" rel="noopener noreferrer" class="jx-btn jx-btn-a jx-btn-lg">{{#if place.showroom}}WhatsApp us before you visit{{else}}Ask for the cost to {{place.name}}{{/if}}</a>{{/if}}
+      <a href="tel:{{s.contact.callPhoneE164}}" class="jx-btn jx-btn-ghost jx-btn-lg">Call {{s.contact.callPhoneDisplay}}</a>
+      {{#if place.showroom}}<a href="{{s.location.mapUrl}}" target="_blank" rel="noopener noreferrer" class="jx-btn jx-btn-ghost jx-btn-lg">Directions</a>{{/if}}
+    </div>
+  </div>
+</section>
+
+<section class="jx-sec jx-page-white">
+  <div class="jx-wrap">
+    <div class="jx-prose jx-faq">
+      <h2>{{#if place.showroom}}Finding the showroom{{else}}Getting your machine to {{place.name}}{{/if}}</h2>
+      <p>{{place.route}}</p>
+      {{#if place.showroom}}
+      <ul>
+        <li>Address: {{#if s.location.street}}{{s.location.street}}, {{/if}}{{s.location.area}}, {{s.location.city}} (<a href="{{s.location.mapUrl}}" target="_blank" rel="noopener noreferrer">map</a>)</li>
+        {{#each hours}}<li>{{this}}</li>{{/each}}
+        {{#if s.hours.note}}<li>{{s.hours.note}}</li>{{/if}}
+      </ul>
+      {{/if}}
+      <h2>{{#if place.showroom}}Plan your visit{{else}}Choosing a machine for {{place.name}}{{/if}}</h2>
+      {{#each place.advice}}
+      <h3>{{this.title}}</h3>
+      <p>{{this.text}}</p>
+      {{/each}}
+      <h2>Machines that suit the area</h2>
+      <ul>{{#each needs}}<li><a href="/c/{{this.slug}}">{{this.name}}</a> {{this.why}}{{#if this.from}}, from {{kes this.from}}{{/if}}.</li>{{/each}}</ul>
+      <p>We also serve {{nearby}}. See <a href="/delivery">all delivery areas</a>.</p>
+      {{#each guides}}<p class="jx-guide-rd">Buying guide: <a href="/guides/{{this.slug}}">{{this.title}}</a></p>{{/each}}
+    </div>
+  </div>
+</section>
+
+{{#if products.length}}
+<section class="jx-sec" aria-labelledby="m-h">
+  <div class="jx-wrap">
+    <div class="jx-sec-h"><h2 id="m-h">Machines to consider in {{place.name}}</h2><p>{{#if place.showroom}}Call first to check what is on display.{{else}}Prices are the same wherever you order from. Delivery is extra.{{/if}}</p></div>
+    <div class="jx-grid">{{#each products}}{{> pcard}}{{/each}}</div>
+    <p class="jx-pp-more"><a href="/#shop" class="jx-btn jx-btn-p">See the whole shop</a></p>
+  </div>
+</section>
+{{/if}}
+
+<section class="jx-sec jx-page-white" aria-labelledby="faq-h">
+  <div class="jx-wrap">
+    <div class="jx-prose jx-faq">
+      <h2 id="faq-h">Questions from buyers in {{place.name}}</h2>
+      {{#each faq}}
+      <h3>{{this.q}}</h3>
+      <p>{{{this.html}}}</p>
+      {{/each}}
+    </div>
+  </div>
+</section>

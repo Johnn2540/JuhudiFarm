@@ -54,6 +54,7 @@ export function Products() {
           </>
         }
       />
+      <p className="muted small">To fill in many products at once: export the CSV, complete the <b>description</b> and <b>specs</b> columns in Excel or Google Sheets, then import it. Write specs like <b>Power: 7.5 HP; Fuel: Petrol; Output: 500 kg/hour</b>. An empty description or specs cell changes nothing.</p>
       <div className="toolbar">
         <form className="search" onSubmit={(e) => { e.preventDefault(); go(`/products?${qs({ q })}`); }}>
           <input placeholder="Search name, web address or SKU" value={q} onChange={(e) => setQ(e.target.value)} />

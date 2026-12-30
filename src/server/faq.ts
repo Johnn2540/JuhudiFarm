@@ -5,6 +5,7 @@
  */
 import type { Settings } from "./services/settings.ts";
 import type { StoreProduct } from "./services/catalog.ts";
+import type { Place } from "../lib/places.ts";
 import { hoursLines } from "./seo.ts";
 
 export type Faq = { q: string; html: string; text: string };
@@ -66,7 +67,7 @@ export function productFaq(p: StoreProduct, s: Settings, catSlug: string): Faq[]
     answer(
       `Do you deliver the ${p.name} to my county?`,
       `Yes. We deliver to any county in ${country}. The cost depends on where you are and the size of the item, and we confirm it with you before you pay. You can also collect it from our showroom in ${where}. `,
-      { href: "/services#delivery", text: "Delivery and pickup" },
+      { href: "/delivery", text: "Delivery areas" },
     ),
   );
 
@@ -144,7 +145,7 @@ export function categoryFaq(cat: { name: string; slug: string }, products: Store
     answer(
       "Do you deliver?",
       `Yes, to any county in ${country}. The cost depends on where you are and the size of the machine, and we confirm it with you before you pay. You can also collect from the showroom. `,
-      { href: "/services#delivery", text: "Delivery and pickup" },
+      { href: "/delivery", text: "Delivery areas" },
     ),
   );
   const i = s.installments;
@@ -160,6 +161,30 @@ export function categoryFaq(cat: { name: string; slug: string }, products: Store
   if (priced.length < products.length) {
     out.push(answer(`A product says "Ask for price". How do I get the price?`, `Please ${callOrWa(s)}, or open the product and ask for a price or a call back. We'll reply with the current price.`));
   }
+  return out;
+}
+
+/** Questions on /delivery (no place) and /delivery/<place>. `cheapest`: the first suggested category and its lowest price. */
+export function deliveryFaq(s: Settings, place: Place | null, cheapest: { name: string; slug: string; from: number } | null): Faq[] {
+  const where = `${s.location.area}, ${s.location.city}`;
+  const to = place?.name ?? "my county";
+  const out: Faq[] = [];
+  if (place?.showroom) {
+    out.push(
+      answer(`Is there a farm machinery shop in ${place.name}?`, `Yes. ${s.business.name} has its showroom in ${where} (`, { href: s.location.mapUrl, text: "map", external: true }, `). Call ${s.contact.callPhoneDisplay} before you come so we can have the machine ready.${hoursSentence(s)}`),
+      answer("Can I collect my order myself?", "Yes. Order first, wait until we tell you it is ready, then bring your order number. If you can't come, we deliver to any county."),
+    );
+  } else {
+    out.push(
+      answer(`How much does delivery to ${to} cost?`, `It depends on the size of the machine and exactly where it is going. Please ${callOrWa(s)} with the machine and the nearest town, and we confirm the cost before you pay.`),
+      answer(`How long does delivery to ${to} take?`, `Machines marked "Available on order" are usually ready in about ${s.search.orderLeadDays} ${s.search.orderLeadDays === 1 ? "day" : "days"}, and transport comes after that. We confirm the timing for your order before you pay.`),
+    );
+    if (place)
+      out.push(answer(`Do you have a shop in ${place.name}?`, `Our showroom is in ${where}. For ${place.name} we take orders ${s.contact.whatsappE164 ? "on WhatsApp, on this website or by phone" : "on this website or by phone"} and arrange delivery, or you can collect from the showroom. `, { href: "/delivery/mlolongo", text: "Visit the showroom" }));
+  }
+  if (cheapest && place) out.push(answer(`How much do ${cheapest.name.toLowerCase()} cost in ${place.name}?`, `Our ${cheapest.name.toLowerCase()} start from ${kes(cheapest.from)}. The price is the same wherever you order from${place.showroom ? "" : ", and delivery is extra"}. `, { href: `/c/${cheapest.slug}`, text: `See all ${cheapest.name.toLowerCase()}` }));
+  const i = s.installments;
+  if (i.enabled) out.push(answer("Can I pay in instalments?", `Yes, with Lipa Mdogo Mdogo: a deposit of at least ${i.minDepositPercent}%, then ${freqText(s)} payments over up to ${i.maxMonths} months, for orders from ${kes(i.minOrderKes)}. We release the machine once it is fully paid. `, { href: "/services#lipa-mdogo-mdogo", text: "How it works" }));
   return out;
 }
 

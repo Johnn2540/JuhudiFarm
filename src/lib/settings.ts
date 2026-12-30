@@ -43,6 +43,8 @@ export const settingSchemas = {
     email: z.string().email().nullable(),
   }),
   location: z.object({
+    /** Road, building or landmark, e.g. "Mombasa Road, next to …" ("" = not shown). */
+    street: z.string().trim().max(120).default(""),
     area: z.string().min(2),
     city: z.string().min(2),
     country: z.string().min(2),
@@ -50,6 +52,8 @@ export const settingSchemas = {
     /** Showroom position (decimal degrees) for Google Maps and search results; null = not set. */
     lat: z.number().min(-90).max(90).nullable().default(DEFAULT_COORDS.lat),
     lng: z.number().min(-180).max(180).nullable().default(DEFAULT_COORDS.lng),
+    /** The shop's own pages elsewhere (Google Business Profile, Facebook, YouTube …): tells search engines they are the same business. */
+    profiles: z.array(z.string().trim().url().max(300).regex(/^https:\/\//i, "Links must start with https://")).max(10, "At most 10 links").default([]),
   }).refine((v) => (v.lat === null) === (v.lng === null), "Give both latitude and longitude, or neither"),
   /** Showroom opening hours, Monday to Sunday (null = closed). Not shown anywhere while every day is null. */
   hours: z.object({
@@ -124,11 +128,13 @@ export const defaultSettings: { [K in SettingKey]: SettingValue<K> } = {
     email: null,
   },
   location: {
+    street: "",
     area: "Mlolongo",
     city: "Nairobi",
     country: "Kenya",
     mapUrl: "https://www.google.com/maps/search/?api=1&query=Mlolongo%2C+Nairobi%2C+Kenya",
     ...DEFAULT_COORDS,
+    profiles: [],
   },
   // Open 24 hours, 7 days a week (schema.org writes a full day as 00:00–23:59).
   hours: { days: Array.from({ length: 7 }, () => ({ opens: "00:00", closes: "23:59" })), note: "" },

@@ -3,6 +3,7 @@
  * Everything comes from the live catalogue and Admin → Site settings, so it never goes out of date.
  */
 import { slugify } from "../lib/slug.ts";
+import { PLACES } from "../lib/places.ts";
 import type { StoreCatalog, StoreProduct } from "./services/catalog.ts";
 import type { Settings } from "./services/settings.ts";
 
@@ -42,6 +43,19 @@ export function ldScript(...items: object[]): string {
 }
 
 export const abs = (baseUrl: string, u: string) => (/^https?:\/\//.test(u) ? u : `${baseUrl}${u.startsWith("/") ? "" : "/"}${u}`);
+
+/**
+ * <title> text: the shop's name is added only when it fits, because Google cuts long titles off and the
+ * product name and "Price in Kenya" matter more.
+ */
+export const pageTitle = (title: string, business: string) => (`${title} | ${business}`.length <= 65 ? `${title} | ${business}` : title);
+
+/** Joins sentences while they fit in a search-result description; the first is always kept. */
+export function metaDescription(parts: (string | false | null)[], max = 160): string {
+  let out = "";
+  for (const p of parts) if (p && (!out || out.length + 1 + p.length <= max)) out += (out ? " " : "") + p;
+  return out;
+}
 
 const DAY_LD = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -92,7 +106,7 @@ const countryCode = (c: string) => ({ kenya: "KE" })[c.trim().toLowerCase()] ?? 
 
 /** The shop as a local business (Google's local results, maps and AI answers about "where to buy …"). */
 export function storeLd(s: Settings, baseUrl: string, cats: { name: string; slug: string }[] = []): object {
-  const sameAs = [s.location.mapUrl].filter((u) => !/google\.com\/maps\/search/.test(u)); // a search link is not the shop's own profile
+  const sameAs = [...new Set([s.location.mapUrl, ...s.location.profiles])].filter((u) => !/google\.com\/maps\/search/.test(u)); // a search link is not the shop's own profile
   return {
     "@type": "Store",
     "@id": `${baseUrl}/#store`,
@@ -104,11 +118,11 @@ export function storeLd(s: Settings, baseUrl: string, cats: { name: string; slug
     image: `${baseUrl}/products/chaff-cutter.jpeg`,
     telephone: s.contact.callPhoneE164,
     ...(s.contact.email ? { email: s.contact.email } : {}),
-    address: { "@type": "PostalAddress", addressLocality: s.location.area, addressRegion: s.location.city, addressCountry: countryCode(s.location.country) },
+    address: { "@type": "PostalAddress", ...(s.location.street ? { streetAddress: s.location.street } : {}), addressLocality: s.location.area, addressRegion: s.location.city, addressCountry: countryCode(s.location.country) },
     ...(s.location.lat !== null && s.location.lng !== null ? { geo: { "@type": "GeoCoordinates", latitude: s.location.lat, longitude: s.location.lng } } : {}),
     hasMap: s.location.mapUrl,
     ...(hoursLines(s).length ? { openingHoursSpecification: openingHoursLd(s) } : {}),
-    areaServed: { "@type": "Country", name: s.location.country },
+    areaServed: [{ "@type": "Country", name: s.location.country }, ...PLACES.map((p) => ({ "@type": "City", name: p.name }))],
     currenciesAccepted: "KES",
     contactPoint: [
       { "@type": "ContactPoint", contactType: "sales", telephone: s.contact.callPhoneE164, areaServed: countryCode(s.location.country), availableLanguage: ["en", "sw"] },
@@ -190,7 +204,7 @@ export function llmsTxt(catalog: StoreCatalog, baseUrl: string, guides: { slug: 
     `- Phone: ${s.contact.callPhoneDisplay} (${s.contact.callPhoneE164})`,
     ...(s.contact.whatsappE164 ? [`- WhatsApp orders (no account needed): ${s.contact.whatsappDisplay}, https://wa.me/${s.contact.whatsappE164.replace(/^\+/, "")}`] : []),
     ...(s.contact.email ? [`- Email: ${s.contact.email}`] : []),
-    `- Showroom: ${s.location.area}, ${s.location.city}, ${s.location.country} (map: ${s.location.mapUrl}${s.location.lat !== null ? `; coordinates ${s.location.lat}, ${s.location.lng}` : ""})`,
+    `- Showroom: ${s.location.street ? `${s.location.street}, ` : ""}${s.location.area}, ${s.location.city}, ${s.location.country} (map: ${s.location.mapUrl}${s.location.lat !== null ? `; coordinates ${s.location.lat}, ${s.location.lng}` : ""})`,
     ...(hoursLines(s).length ? [`- Opening hours (East Africa Time): ${hoursLines(s).join("; ")}${s.hours.note ? `. ${s.hours.note}` : ""}`] : []),
     `- Website orders: add products to the cart at ${baseUrl}/ and check out with an account; every order gets an order number for tracking.`,
     "- Prices: shown on the product page where available; otherwise ask for a quote by phone or WhatsApp.",
@@ -202,6 +216,8 @@ export function llmsTxt(catalog: StoreCatalog, baseUrl: string, guides: { slug: 
     "## Pages",
     "",
     `- [Services](${baseUrl}/services): advice, showroom, ordering, Lipa Mdogo Mdogo, delivery and pickup`,
+    `- [Delivery areas](${baseUrl}/delivery): all 47 counties, how delivery works`,
+    ...PLACES.map((p) => `- [${p.title}](${baseUrl}/delivery/${p.slug}): ${p.intro}`),
     `- [Terms of service](${baseUrl}/terms)`,
     `- [Privacy policy](${baseUrl}/privacy)`,
     `- [Full details for AI assistants](${baseUrl}/llms-full.txt): every product with its description and specifications, and the buying guides in full`,

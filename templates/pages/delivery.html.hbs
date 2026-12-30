@@ -1,0 +1,45 @@
+<section class="jx-page-hero is-sm">
+  <div class="jx-wrap">
+    <nav class="jx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Delivery areas</span></nav>
+    <h1>Farm machinery delivery across {{s.location.country}}</h1>
+    <p>{{s.business.name}} delivers to all 47 counties from the showroom in {{s.location.area}}, {{s.location.city}}. Order from wherever you are, or come and collect.</p>
+    <div class="jx-page-hero-a">
+      {{#if waAsk}}<a href="{{waAsk}}" target="_blank" rel="noopener noreferrer" class="jx-btn jx-btn-a jx-btn-lg">Ask for a delivery cost</a>{{/if}}
+      <a href="tel:{{s.contact.callPhoneE164}}" class="jx-btn jx-btn-ghost jx-btn-lg">Call {{s.contact.callPhoneDisplay}}</a>
+    </div>
+  </div>
+</section>
+
+<section class="jx-sec">
+  <div class="jx-wrap">
+    <div class="jx-sec-h"><h2>Main towns and cities</h2><p>What to think about before you buy, and the machines that suit each area.</p></div>
+    <ul class="jx-guide-list">
+      {{#each places}}
+      <li class="jx-guide-card">
+        <h2><a href="/delivery/{{this.slug}}">{{this.name}}</a></h2>
+        <p>{{this.intro}}</p>
+      </li>
+      {{/each}}
+    </ul>
+  </div>
+</section>
+
+<section class="jx-sec jx-page-white" aria-labelledby="counties-h">
+  <div class="jx-wrap">
+    <div class="jx-prose jx-faq">
+      <h2 id="counties-h">Counties we deliver to</h2>
+      <table class="jx-ptable"><tbody>{{#each regions}}<tr><th scope="row">{{this.name}}</th><td>{{this.list}}</td></tr>{{/each}}</tbody></table>
+      <h2 id="how-h">How delivery works</h2>
+      <ol>
+        <li><strong>Choose your machine</strong> in the <a href="/#shop">shop</a>, or ask us which one fits.</li>
+        <li><strong>Tell us where it is going:</strong> your county, the nearest town and how a vehicle can reach the place.</li>
+        <li><strong>We confirm the delivery cost and timing</strong> before you pay. The cost depends on the distance and the size of the machine.</li>
+        <li><strong>Check the machine when it arrives</strong> and tell us straight away if anything is damaged or missing.</li>
+      </ol>
+      {{#each faq}}
+      <h3>{{this.q}}</h3>
+      <p>{{{this.html}}}</p>
+      {{/each}}
+    </div>
+  </div>
+</section>

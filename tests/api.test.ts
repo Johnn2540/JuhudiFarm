@@ -23,6 +23,10 @@ import { createAuth, createStaffUser } from "../src/server/auth.ts";
 import { createApp } from "../src/server/app.ts";
 import { resetRateLimits } from "../src/server/rate-limit.ts";
 import { invalidateCatalog } from "../src/server/services/catalog.ts";
+import { KENYA_COUNTIES } from "../src/server/services/orders.ts";
+import { PLACES, REGIONS } from "../src/lib/places.ts";
+import { parseSpecs } from "../src/lib/specs.ts";
+import { metaDescription, pageTitle } from "../src/server/seo.ts";
 import { indexNowEnabled, indexNowKey, submitIndexNow } from "../src/server/indexnow.ts";
 
 const BASE = "http://127.0.0.1:8080";
@@ -104,7 +108,8 @@ describe("storefront", () => {
     assert.equal(res.status, 200);
     const html = await res.text();
     const name = p.name.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-    assert.ok(html.includes(`<title>${name} Price in Kenya | Juhudi Farm</title>`));
+    const full = `${p.name} Price in Kenya | Juhudi Farm`;
+    assert.ok(html.includes(`<title>${name} Price in Kenya${full.length <= 65 ? " | Juhudi Farm" : ""}</title>`));
     assert.ok(html.includes(`<h1>${name}</h1>`));
     assert.ok(html.includes(`<link rel="canonical" href="${BASE}/p/${p.slug}">`));
     assert.ok(html.includes('class="jx-header"') && html.includes('class="jx-foot"'));
@@ -118,7 +123,6 @@ describe("storefront", () => {
     assert.equal(prod.offers.price, p.price);
     assert.equal(prod.offers.priceCurrency, "KES");
     assert.equal(prod.offers.itemCondition, "https://schema.org/NewCondition");
-    assert.ok(ld["@graph"][0].hasOfferCatalog.itemListElement.some((x: { url: string }) => x.url === `${BASE}/c/chaff-cutters`), "the shop lists its categories");
     // Questions and answers: visible on the page and in the structured data, with the real price.
     const faq = ld["@graph"][4].mainEntity as { name: string; acceptedAnswer: { text: string } }[];
     assert.equal(faq[0]!.name, `How much is the ${p.name} in Kenya?`);
@@ -168,6 +172,9 @@ describe("storefront", () => {
     const store = ld["@graph"][0];
     assert.equal(store["@type"], "Store");
     assert.equal(store.telephone, "+254787769729");
+    assert.ok(store.hasOfferCatalog.itemListElement.some((x: { url: string }) => x.url === `${BASE}/c/chaff-cutters`), "the shop lists its categories");
+    assert.ok(html.includes('<a href="/delivery">Delivery areas</a>'), "homepage links to the delivery areas");
+    assert.match(html, /<title>[^<]*Kenya[^<]*<\/title>/);
     assert.equal(store.address.addressLocality, "Mlolongo");
     assert.equal(store.address.addressCountry, "KE");
     // The shop links to product and category pages (crawlable), not only to buttons.
@@ -196,7 +203,7 @@ describe("storefront", () => {
   test("sitemap lists the homepage, the information pages, every category with products and every product page", async () => {
     const xml = await (await agent()("/sitemap.xml")).text();
     const cats = new Set(products.map((p) => p.category)).size;
-    assert.equal((xml.match(/<url>/g) ?? []).length, N + 4 + cats + 1 + 4, "+ /guides and the 4 built-in guides");
+    assert.equal((xml.match(/<url>/g) ?? []).length, N + 4 + cats + 1 + 4 + 1 + PLACES.length, "+ /guides, the 4 built-in guides, /delivery and its places");
     assert.ok(xml.includes(`<loc>${BASE}/guides/how-to-choose-a-chaff-cutter</loc><lastmod>`));
     for (const p of ["services", "terms", "privacy"]) assert.ok(xml.includes(`<loc>${BASE}/${p}</loc>`), p);
     assert.ok(xml.includes(`<loc>${BASE}/c/chaff-cutters</loc><lastmod>`), "categories carry the date their newest product changed");
@@ -266,6 +273,45 @@ describe("storefront", () => {
     assert.match(privacy, /Data Protection Act, 2019/);
     assert.match(privacy, /api-services-user-data-policy/);
     assert.equal((await agent()("/terms/")).headers.get("location"), "/terms");
+  });
+
+  test("delivery areas: all 47 counties, and a different page for the showroom's town and each major city", async () => {
+    assert.deepEqual(REGIONS.flatMap((r) => r.counties).sort(), [...KENYA_COUNTIES].sort(), "every county exactly once");
+    const hub = await (await agent()("/delivery")).text();
+    for (const x of ["Turkana", "Lamu", "Murang&#x27;a"]) assert.ok(hub.includes(x), x);
+    const catSlugs = new Set((await (await agent()("/api/catalog")).json() as { categories: { slug: string }[] }).categories.map((x) => x.slug));
+    const md = await (await agent()("/llms.txt")).text();
+    const titles = new Set<string>();
+    for (const p of PLACES) {
+      for (const n of p.needs) assert.ok(catSlugs.has(n.slug), `${p.slug}: ${n.slug}`);
+      const res = await agent()(`/delivery/${p.slug}`);
+      assert.equal(res.status, 200, p.slug);
+      const html = await res.text();
+      assert.ok(hub.includes(`href="/delivery/${p.slug}"`), p.slug);
+      assert.ok(md.includes(`${BASE}/delivery/${p.slug}`), p.slug);
+      assert.ok(html.includes(`<link rel="canonical" href="${BASE}/delivery/${p.slug}">`));
+      assert.equal((html.match(/<h1>/g) ?? []).length, 1);
+      assert.ok(!/\{\{|\[object Object\]|undefined|null/.test(html.replace(/<script[\s\S]*?<\/script>/g, "")), `${p.slug}: template left-overs`);
+      const title = /<title>([^<]*)/.exec(html)![1]!;
+      assert.ok(title.includes(p.name) && title.length <= 65, title);
+      titles.add(title);
+      const types = (JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)![1]!)["@graph"] as { "@type": string }[]).map((x) => x["@type"]);
+      assert.deepEqual(types, ["Store", "WebSite", p.showroom ? "WebPage" : "Service", "BreadcrumbList", "FAQPage"]);
+      if (!p.showroom) assert.ok(html.includes("Our showroom is in Mlolongo"), "never claims a branch");
+      assert.ok(html.includes('href="/p/'), "machines to buy");
+    }
+    assert.equal(titles.size, PLACES.length);
+    assert.equal((await agent()("/delivery/atlantis")).status, 404);
+    assert.equal((await agent()("/delivery/nakuru/")).headers.get("location"), "/delivery/nakuru");
+  });
+
+  test("search titles and descriptions fit, and specs can be written in one CSV cell", () => {
+    assert.equal(pageTitle("Short", "Juhudi Farm"), "Short | Juhudi Farm");
+    assert.equal(pageTitle("x".repeat(60), "Juhudi Farm"), "x".repeat(60));
+    assert.equal(metaDescription(["One.", false, "x".repeat(200), "Two."]), "One. Two.");
+    assert.deepEqual(parseSpecs("Power: 7.5 HP; Ratio: 1:2"), { Power: "7.5 HP", Ratio: "1:2" });
+    assert.deepEqual(parseSpecs("Power: 7.5 HP\nUse: hay; straw"), { Power: "7.5 HP", Use: "hay; straw" });
+    assert.throws(() => parseSpecs("7.5 HP"), /specs must look like/);
   });
 
   test("Google Shopping feed: priced products with photos, prices and stock as on the product pages", async () => {

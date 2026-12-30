@@ -19,12 +19,13 @@ import type { Config } from "./config.ts";
 import type { Storage } from "./storage.ts";
 import { UploadError } from "./storage.ts";
 import { getCatalog, type StoreProduct } from "./services/catalog.ts";
-import { abs, breadcrumbLd, categorySlug, findCategory, hoursLines, ldScript, llmsFullTxt, llmsTxt, merchantFeed, productLd, productSummary, robotsTxt, stockText, storeLd, verifyMeta, websiteLd } from "./seo.ts";
+import { abs, breadcrumbLd, categorySlug, findCategory, hoursLines, ldScript, llmsFullTxt, llmsTxt, merchantFeed, metaDescription, productLd, productSummary, robotsTxt, stockText, storeLd, verifyMeta, websiteLd } from "./seo.ts";
 import { publishedGuides } from "./services/guides.ts";
 import { renderMarkdown } from "./markdown.ts";
-import { categoryFaq, faqLd, productFaq } from "./faq.ts";
+import { categoryFaq, deliveryFaq, faqLd, productFaq } from "./faq.ts";
 import { indexNowKey } from "./indexnow.ts";
 import type { Guide } from "../lib/guides.ts";
+import { PLACES, REGIONS } from "../lib/places.ts";
 import { getSettings } from "./services/settings.ts";
 import { OrderError, PlaceOrderInput, STATUS_LABEL, placeOrder } from "./services/orders.ts";
 import { summarise } from "./services/installments.ts";
@@ -314,6 +315,7 @@ export function createApp(deps: Deps) {
     const urls = [
       `<url><loc>${cfg.BASE_URL}/</loc>${newest ? `<lastmod>${newest}</lastmod>` : ""}<changefreq>daily</changefreq></url>`,
       ...Object.keys(PAGES).map((p) => `<url><loc>${cfg.BASE_URL}/${p}</loc><changefreq>monthly</changefreq></url>`),
+      ...["/delivery", ...PLACES.map((p) => `/delivery/${p.slug}`)].map((p) => `<url><loc>${cfg.BASE_URL}${p}</loc><changefreq>weekly</changefreq></url>`),
       ...catalog.categories.filter((x) => used.has(x.name)).map((x) => `<url><loc>${cfg.BASE_URL}/c/${x.slug}</loc>${catChanged.has(x.name) ? `<lastmod>${catChanged.get(x.name)}</lastmod>` : ""}<changefreq>weekly</changefreq></url>`),
       ...(guides.length ? [`<url><loc>${cfg.BASE_URL}/guides</loc><changefreq>weekly</changefreq></url>`] : []),
       ...guides.map((g) => `<url><loc>${cfg.BASE_URL}/guides/${g.slug}</loc><lastmod>${g.updated}</lastmod></url>`),
@@ -349,7 +351,7 @@ export function createApp(deps: Deps) {
       hasGuides: (await publishedGuides(db)).length > 0,
       footCats: FOOTER_CATS.map((name) => cats.find((x) => x.name === name)).filter(Boolean),
     };
-    return { catalog, s, cats, wa, data, siteLd: [storeLd(s, cfg.BASE_URL, cats), websiteLd(s, cfg.BASE_URL)] };
+    return { catalog, s, cats, wa, data, siteLd: [storeLd(s, cfg.BASE_URL), websiteLd(s, cfg.BASE_URL)] };
   }
 
   /**
@@ -369,6 +371,7 @@ export function createApp(deps: Deps) {
         description: meta.description(s.business.name, `${s.location.area}, ${s.location.city}`),
         ld: ldScript(...siteLd, breadcrumbLd([["Home", `${cfg.BASE_URL}/`], [meta.title, `${cfg.BASE_URL}/${page}`]])),
         updated: LEGAL_UPDATED,
+        places: PLACES,
         productCount: Math.max(10, Math.floor(catalog.products.length / 10) * 10),
         categoryCount: cats.length,
         inst: { ...i, freqText: freq || "regular" },
@@ -437,8 +440,8 @@ export function createApp(deps: Deps) {
     const where = `${s.location.area}, ${s.location.city}`;
     const description =
       p.price !== null
-        ? `${p.name} for ${kes(p.price)} at ${s.business.name}, ${where}. ${stockText(p)}, delivery across ${s.location.country}${s.installments.enabled && p.price >= s.installments.minOrderKes ? ", Lipa Mdogo Mdogo available" : ""}. Call ${s.contact.callPhoneDisplay}.`
-        : `${p.name} in ${s.location.country}: ask ${s.business.name}, ${where}, for today's price. ${stockText(p)}, delivery across ${s.location.country}. Call ${s.contact.callPhoneDisplay}.`;
+        ? metaDescription([`${p.name} for ${kes(p.price)} at ${s.business.name}, ${where}.`, `Delivery across ${s.location.country}.`, `Call ${s.contact.callPhoneDisplay}.`, s.installments.enabled && p.price >= s.installments.minOrderKes && "Lipa Mdogo Mdogo available.", `${stockText(p)}.`])
+        : metaDescription([`${p.name} in ${s.location.country}: ask ${s.business.name}, ${where}, for today's price.`, `Delivery across ${s.location.country}.`, `Call ${s.contact.callPhoneDisplay}.`, `${stockText(p)}.`]);
     const faq = productFaq(p, s, catSlug);
     const html = renderPage("product", {
       ...data,
@@ -516,6 +519,75 @@ export function createApp(deps: Deps) {
     return c.html(html);
   });
   app.get("/c/:slug/", (c) => c.redirect(`/c/${c.req.param("slug")}`, 301));
+
+  /** Delivery areas: every county on one page, and a page for the showroom's town and each major city (src/lib/places.ts). */
+  app.get("/delivery", async (c) => {
+    const { s, wa, data, siteLd } = await pageBase("delivery", "/delivery");
+    const url = `${cfg.BASE_URL}/delivery`;
+    const faq = deliveryFaq(s, null, null);
+    edgeCache(c, 300, 86_400);
+    return c.html(
+      renderPage("delivery", {
+        ...data,
+        title: `Farm Machinery Delivery Across ${s.location.country}`,
+        description: metaDescription([`${s.business.name} delivers tractors, chaff cutters, pumps, generators and more to all 47 counties in ${s.location.country}.`, `Call ${s.contact.callPhoneDisplay}.`]),
+        ld: ldScript(...siteLd, breadcrumbLd([["Home", `${cfg.BASE_URL}/`], ["Delivery areas", url]]), faqLd(url, faq)),
+        places: PLACES,
+        regions: REGIONS.map((r) => ({ name: r.name, list: r.counties.join(", ") })),
+        faq,
+        waAsk: wa && `${wa}?text=${encodeURIComponent(`Hello ${s.business.name}, how much is delivery? Machine: … County and nearest town: …`)}`,
+      }),
+    );
+  });
+  app.get("/delivery/", (c) => c.redirect("/delivery", 301));
+
+  app.get("/delivery/:slug", async (c) => {
+    const place = PLACES.find((x) => x.slug === c.req.param("slug"));
+    if (!place) {
+      const html = await fs.readFile(path.join(cfg.siteDir, "index.html"), "utf8").catch(() => null);
+      return html ? c.html(html, 404) : c.notFound();
+    }
+    const { catalog, s, wa, data, siteLd } = await pageBase("place", `/delivery/${place.slug}`);
+    const url = `${cfg.BASE_URL}/delivery/${place.slug}`;
+    // Suggested categories that have products, with today's lowest price; then two or three machines from each.
+    const needs = place.needs.flatMap((n) => {
+      const cat = catalog.categories.find((x) => x.slug === n.slug);
+      const items = cat ? catalog.products.filter((p) => p.category === cat.name) : [];
+      if (!cat || !items.length) return [];
+      const prices = items.filter((p) => p.price !== null).map((p) => p.price!);
+      return [{ ...n, name: cat.name, items, from: prices.length ? Math.min(...prices) : null }];
+    });
+    const per = Math.ceil(8 / Math.max(1, needs.length));
+    const products = needs.flatMap((n) => [...n.items].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || Number(b.price !== null) - Number(a.price !== null)).slice(0, per));
+    const priced = needs.find((n) => n.from !== null);
+    const faq = deliveryFaq(s, place, priced ? { name: priced.name, slug: priced.slug, from: priced.from! } : null);
+    const guides = (await publishedGuides(db)).filter((g) => g.categories.some((x) => needs.some((n) => n.slug === x)));
+    const html = renderPage("place", {
+      ...data,
+      title: place.title,
+      description: place.showroom
+        ? metaDescription([`Visit the ${s.business.name} showroom in ${s.location.area}, ${s.location.city}: tractors, chaff cutters, pumps, generators and more.`, `Call ${s.contact.callPhoneDisplay}.`])
+        : metaDescription([`Buy ${needs.slice(0, 3).map((n) => n.name.toLowerCase()).join(", ")} and more in ${place.name}, delivered from our ${s.location.area} showroom.`, `Call ${s.contact.callPhoneDisplay}.`, s.installments.enabled && "Lipa Mdogo Mdogo available."]),
+      ld: ldScript(
+        ...siteLd,
+        place.showroom
+          ? { "@type": "WebPage", "@id": `${url}#page`, name: place.heading, url, about: { "@id": `${cfg.BASE_URL}/#store` }, isPartOf: { "@id": `${cfg.BASE_URL}/#website` } }
+          : { "@type": "Service", "@id": `${url}#service`, name: place.heading, serviceType: "Farm machinery sales and delivery", url, provider: { "@id": `${cfg.BASE_URL}/#store` }, areaServed: { "@type": "City", name: place.name, containedInPlace: { "@type": "Country", name: s.location.country } } },
+        breadcrumbLd([["Home", `${cfg.BASE_URL}/`], ["Delivery areas", `${cfg.BASE_URL}/delivery`], [place.name, url]]),
+        faqLd(url, faq),
+      ),
+      place,
+      needs,
+      nearby: `${place.nearby.slice(0, -1).join(", ")} and ${place.nearby.at(-1)}`,
+      products: products.map(card),
+      guides: guides.map(guideLink),
+      faq,
+      waAsk: wa && `${wa}?text=${encodeURIComponent(place.showroom ? `Hello ${s.business.name}, I would like to visit the showroom to see: ` : `Hello ${s.business.name}, how much is delivery to ${place.name}? Machine: `)}`,
+    });
+    edgeCache(c, 300, 86_400);
+    return c.html(html);
+  });
+  app.get("/delivery/:slug/", (c) => c.redirect(`/delivery/${c.req.param("slug")}`, 301));
 
   /** Buying guides: articles that answer farmers' questions before they buy, each with matching products. */
   app.get("/guides", async (c) => {

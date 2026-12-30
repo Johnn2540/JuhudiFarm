@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Handlebars from "handlebars";
 import { displayKenyanPhone } from "../lib/phone.ts";
+import { pageTitle } from "./seo.ts";
 
 // Resolve from the project root so the same path works in local Node and in Vercel's bundled function.
 const DIR = path.resolve(process.cwd(), "templates");
@@ -26,6 +27,7 @@ hb.registerHelper("datetime", (d: unknown) =>
 );
 hb.registerHelper("phone", (p: unknown) => (typeof p === "string" && p.startsWith("+254") ? displayKenyanPhone(p) : String(p ?? "")));
 hb.registerHelper("eq", (a: unknown, b: unknown) => a === b);
+hb.registerHelper("pageTitle", (t: unknown, business: unknown) => pageTitle(String(t ?? ""), String(business ?? "")));
 hb.registerHelper("inc", (n: unknown) => Number(n) + 1);
 hb.registerHelper("plural", (n: unknown, one: string, many: string) => (Number(n) === 1 ? one : many));
 

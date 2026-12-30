@@ -92,7 +92,7 @@
       <div class="jx-why-c jx-page-card">
         <h3>Delivery to you</h3>
         <ul class="jx-ticks">
-          <li>Delivery to any county in Kenya.</li>
+          <li>Delivery to any county in Kenya: see <a href="/delivery">all delivery areas</a>, including{{#each places}}{{#unless this.showroom}} <a href="/delivery/{{this.slug}}">{{this.name}}</a>{{#unless @last}},{{/unless}}{{/unless}}{{/each}}.</li>
           <li>The delivery cost depends on where you are and the size of the machine.</li>
           <li>We confirm the cost and timing with you before you pay.</li>
           <li>Check the machine when it arrives and tell us straight away if anything is damaged or missing.</li>
@@ -102,7 +102,7 @@
         <h3>Pickup from our showroom</h3>
         <ul class="jx-ticks">
           <li>Collect from our showroom in {{s.location.area}}, {{s.location.city}}: <a href="{{s.location.mapUrl}}" target="_blank" rel="noopener noreferrer">get directions</a>.</li>
-          <li>We tell you when your order is ready.</li>
+          <li><a href="/delivery/mlolongo">Plan your visit</a>. We tell you when your order is ready.</li>
           <li>Bring your order number when you come.</li>
         </ul>
       </div>

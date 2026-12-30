@@ -9,6 +9,8 @@ import { z } from "zod";
 import * as schema from "../../db/schema.ts";
 import { parseCsv, toCsv } from "../../lib/csv.ts";
 import { normalizeKenyanPhone } from "../../lib/phone.ts";
+import { PLACES } from "../../lib/places.ts";
+import { formatSpecs, parseSpecs } from "../../lib/specs.ts";
 import { settingSchemas, type SettingKey } from "../../lib/settings.ts";
 import { uniqueSlug, slugify } from "../../lib/slug.ts";
 import { parseWhatsAppOrder } from "../../lib/whatsapp-order.ts";
@@ -406,8 +408,8 @@ export function adminRoutes(deps: Deps) {
     need(c, STAFF);
     const rows = await db.query.products.findMany({ orderBy: [asc(schema.products.name)], with: { category: { columns: { name: true } } }, columns: { search: false } });
     const csv = toCsv([
-      ["slug", "name", "category", "price_kes", "hide_price", "stock_status", "is_active", "is_new", "is_featured", "sku"],
-      ...rows.map((p) => [p.slug, p.name, p.category.name, p.priceKes, p.hidePrice, p.stockStatus, p.isActive, p.isNew, p.isFeatured, p.sku]),
+      ["slug", "name", "category", "price_kes", "hide_price", "stock_status", "is_active", "is_new", "is_featured", "sku", "description", "specs"],
+      ...rows.map((p) => [p.slug, p.name, p.category.name, p.priceKes, p.hidePrice, p.stockStatus, p.isActive, p.isNew, p.isFeatured, p.sku, p.description, formatSpecs(p.specs)]),
     ]);
     c.header("Content-Type", "text/csv; charset=utf-8");
     c.header("Content-Disposition", `attachment; filename="juhudi-products-${new Date().toISOString().slice(0, 10)}.csv"`);
@@ -416,7 +418,7 @@ export function adminRoutes(deps: Deps) {
 
   /**
    * Bulk update/create from CSV (same columns as the export). Rows with an existing slug are updated;
-   * rows with an empty slug are created. Invalid rows are reported and skipped.
+   * rows with an empty slug are created. An empty description or specs cell leaves the saved one alone. Invalid rows are reported and skipped.
    */
   r.post("/products/import", async (c) => {
     const u = need(c, STAFF);
@@ -428,7 +430,8 @@ export function adminRoutes(deps: Deps) {
     if (col("name") < 0 && col("slug") < 0) throw new HttpError(400, 'The CSV needs at least a "slug" or "name" column');
     const cats = await db.select().from(schema.categories);
     const catByName = new Map(cats.map((ct) => [ct.name.toLowerCase(), ct.id]));
-    const existing = await db.select({ id: schema.products.id, slug: schema.products.slug }).from(schema.products);
+    const existing = await db.select({ id: schema.products.id, slug: schema.products.slug, specs: schema.products.specs }).from(schema.products);
+    const savedSpecs = new Map(existing.map((p) => [p.slug, formatSpecs(p.specs).trim()]));
     const bySlug = new Map(existing.map((p) => [p.slug, p.id]));
     const taken = new Set(existing.map((p) => p.slug));
     const bool = (v: string | undefined) => (v === undefined || v.trim() === "" ? undefined : /^(true|yes|1)$/i.test(v.trim()));
@@ -447,6 +450,9 @@ export function adminRoutes(deps: Deps) {
         const catName = get("category");
         const categoryId = catName ? catByName.get(catName.toLowerCase()) : undefined;
         if (catName && !categoryId) throw new Error(`unknown category "${catName}"`);
+        const description = get("description");
+        if (description && description.length > 5000) throw new Error("description is longer than 5000 characters");
+        const specs = get("specs");
         const patch = {
           ...(get("name") ? { name: get("name")! } : {}),
           ...(categoryId ? { categoryId } : {}),
@@ -457,6 +463,8 @@ export function adminRoutes(deps: Deps) {
           ...(bool(get("is_new")) !== undefined ? { isNew: bool(get("is_new"))! } : {}),
           ...(bool(get("is_featured")) !== undefined ? { isFeatured: bool(get("is_featured"))! } : {}),
           ...(get("sku") !== undefined ? { sku: get("sku") || null } : {}),
+          ...(description ? { description } : {}),
+          ...(specs && specs.replace(/\r\n/g, "\n") !== savedSpecs.get(get("slug") ?? "") ? { specs: parseSpecs(specs) } : {}),
         };
         const slug = get("slug");
         if (slug) {
@@ -845,7 +853,7 @@ If you didn't ask for this, ignore this message.`;
     const used = new Set(catalog.products.map((p) => p.category));
     const guides = await publishedGuides(db);
     const paths = [
-      "/", "/services", "/terms", "/privacy", "/llms.txt",
+      "/", "/services", "/terms", "/privacy", "/llms.txt", "/delivery", ...PLACES.map((p) => `/delivery/${p.slug}`),
       ...catalog.categories.filter((x) => used.has(x.name)).map((x) => `/c/${x.slug}`),
       ...(guides.length ? ["/guides", ...guides.map((g) => `/guides/${g.slug}`)] : []),
       ...catalog.products.map((p) => `/p/${p.slug}`),

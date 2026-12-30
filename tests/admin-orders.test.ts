@@ -149,6 +149,16 @@ describe("product price: quick edit and hide", () => {
     assert.equal(((await res.json()) as { updated: number }).updated, 1);
     assert.equal((await catalog()).find((x) => x.uuid === p.uuid)!.price, null);
     await admin("/api/admin/products/import", { method: "POST", headers: { "Content-Type": "text/csv" }, body: `slug,hide_price\n${p.slug},no\n` });
+    // Descriptions and specs: filled in from the CSV, kept when the cell is empty, unchanged by re-importing an export.
+    const imp = async (body: string) => (await (await admin("/api/admin/products/import", { method: "POST", headers: { "Content-Type": "text/csv" }, body })).json()) as { updated: number; errors: { message: string }[] };
+    assert.equal((await imp(`slug,description,specs\n${p.slug},Cuts napier grass.,Power: 7.5 HP; Fuel: Petrol\n`)).updated, 1);
+    assert.equal((await imp(`slug,description,specs\n${p.slug},,\n`)).errors.length, 0);
+    assert.match((await imp(`slug,specs\n${p.slug},just words\n`)).errors[0]!.message, /specs must look like/);
+    const all = await imp(await (await admin("/api/admin/products/export.csv")).text());
+    assert.deepEqual(all.errors, []);
+    const [saved] = await db.select().from(schema.products).where(eq(schema.products.slug, p.slug));
+    assert.equal(saved!.description, "Cuts napier grass.");
+    assert.deepEqual(saved!.specs, { Power: "7.5 HP", Fuel: "Petrol" });
     invalidateCatalog();
     assert.equal((await catalog()).find((x) => x.uuid === p.uuid)!.price, p.price);
   });

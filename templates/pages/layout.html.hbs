@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f2263">
-<title>{{title}} | {{s.business.name}}</title>
+<title>{{pageTitle title s.business.name}}</title>
 <meta name="description" content="{{description}}">
 <link rel="canonical" href="{{baseUrl}}{{path}}">
 <meta property="og:type" content="{{#if ogType}}{{ogType}}{{else}}website{{/if}}">
 <meta property="og:url" content="{{baseUrl}}{{path}}">
 <meta property="og:site_name" content="{{s.business.name}}">
-<meta property="og:title" content="{{title}} | {{s.business.name}}">
+<meta property="og:title" content="{{pageTitle title s.business.name}}">
 <meta property="og:description" content="{{description}}">
 <meta property="og:image" content="{{#if ogImage}}{{ogImage}}{{else}}{{baseUrl}}/products/chaff-cutter.jpeg{{/if}}">
 <meta property="og:locale" content="en_KE">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{title}} | {{s.business.name}}">
+<meta name="twitter:title" content="{{pageTitle title s.business.name}}">
 <meta name="twitter:description" content="{{description}}">
 <meta name="geo.region" content="KE">
 <meta name="geo.placename" content="{{s.location.area}}, {{s.location.city}}">
@@ -74,7 +74,7 @@
       {{#if hasGuides}}<li><a href="/guides">Buying guides</a></li>{{/if}}
       <li><a href="/#how">How to order</a></li>
       {{#if s.installments.enabled}}<li><a href="/services#lipa-mdogo-mdogo">Lipa Mdogo Mdogo</a></li>{{/if}}
-      <li><a href="/services#delivery">Delivery &amp; pickup</a></li>
+      <li><a href="/delivery">Delivery areas</a></li>
       <li><a href="/#contact">Contact us</a></li>
       <li><a href="/admin/" class="jx-staff-l">Staff &amp; admin login</a></li>
     </ul></div>

@@ -5,7 +5,7 @@ import { Field, Loading, PageHead, useAction, useLoad } from "../ui";
 type Settings = {
   business: { name: string; tagline: string };
   contact: { callPhoneDisplay: string; callPhoneE164: string; whatsappDisplay: string | null; whatsappE164: string | null; email: string | null };
-  location: { area: string; city: string; country: string; mapUrl: string; lat: number | null; lng: number | null };
+  location: { street: string; area: string; city: string; country: string; mapUrl: string; lat: number | null; lng: number | null; profiles: string[] };
   hours: { days: (Day | null)[]; note: string };
   hero: { title: string; subtitle: string };
   search: { googleVerification: string; bingVerification: string; orderLeadDays: number };
@@ -69,12 +69,14 @@ export function Settings({ canEdit }: { canEdit: boolean }) {
         <Field label="Email (optional)"><input disabled={!canEdit} type="email" value={s.contact.email ?? ""} onChange={(e) => setS({ ...s, contact: { ...s.contact, email: e.target.value } })} /></Field>
         <div className="form-actions wide"><button className="btn primary" disabled={dis}>Save contact details</button></div>
       </form>
-      <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); const c = parseCoords(coords); if (c === undefined) return alert("Enter the coordinates as latitude, longitude, e.g. -1.3912, 36.9358, or leave them empty"); void save("location", { ...s.location, lat: c ? c[0] : null, lng: c ? c[1] : null }); }}>
+      <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); const c = parseCoords(coords); if (c === undefined) return alert("Enter the coordinates as latitude, longitude, e.g. -1.3912, 36.9358, or leave them empty"); void save("location", { ...s.location, profiles: s.location.profiles.map((x) => x.trim()).filter(Boolean), lat: c ? c[0] : null, lng: c ? c[1] : null }); }}>
         <h2 className="wide">Location</h2>
+        <Field label="Street, building or landmark" wide hint="Helps customers and Google find you, e.g. the road, the building and the shop number. Write it exactly as on your Google Business Profile."><input disabled={!canEdit} maxLength={120} value={s.location.street} onChange={(e) => setS({ ...s, location: { ...s.location, street: e.target.value } })} /></Field>
         <Field label="Area"><input disabled={!canEdit} required value={s.location.area} onChange={(e) => setS({ ...s, location: { ...s.location, area: e.target.value } })} /></Field>
         <Field label="City"><input disabled={!canEdit} required value={s.location.city} onChange={(e) => setS({ ...s, location: { ...s.location, city: e.target.value } })} /></Field>
         <Field label="Google Maps link" wide hint="Open your shop in Google Maps, tap Share, copy the link."><input disabled={!canEdit} type="url" required value={s.location.mapUrl} onChange={(e) => setS({ ...s, location: { ...s.location, mapUrl: e.target.value } })} /></Field>
         <Field label="Map coordinates (optional)" wide hint="Helps Google show the showroom on the map. In Google Maps, right-click (or long-press) the showroom and tap the numbers at the top to copy them, e.g. -1.3912, 36.9358."><input disabled={!canEdit} inputMode="decimal" value={coords} onChange={(e) => setCoords(e.target.value)} placeholder="latitude, longitude" /></Field>
+        <Field label="Your pages elsewhere (optional)" wide hint="One link per line: your Google Business Profile, Facebook, YouTube, TikTok or Instagram page. Tells Google and AI assistants that they belong to this shop."><textarea disabled={!canEdit} rows={3} value={s.location.profiles.join("\n")} onChange={(e) => setS({ ...s, location: { ...s.location, profiles: e.target.value.split("\n") } })} placeholder="https://www.facebook.com/…" /></Field>
         <div className="form-actions wide"><button className="btn primary" disabled={dis}>Save location</button></div>
       </form>
       <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); void save("hours", { ...s.hours, note: s.hours.note.trim() }); }}>
