@@ -62,12 +62,16 @@ export type PlanSummary = {
 };
 export const day = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 export type OrderDetail = Order & {
-  items: { id: number; productName: string; unitPriceKes: number; qty: number; lineTotalKes: number }[];
+  items: { id: number; productId: string | null; productName: string; unitPriceKes: number; qty: number; lineTotalKes: number }[];
   history: { id: number; fromStatus: OrderStatus | null; toStatus: OrderStatus; note: string | null; at: string }[];
   payments: { id: number; method: string; status: string; amountKes: number; reference: string | null; createdAt: string }[];
   allowedTransitions: OrderStatus[];
   plan: PlanSummary | null;
   mpesaEnabled: boolean;
+  /** Deposit, next instalment or balance: what the customer should pay next. */
+  dueNowKes: number;
+  canEditItems: boolean;
+  whatsappInvoiceUrl: string | null;
 };
 export type Category = { id: number; name: string; slug: string; icon: string | null; sortOrder: number; isActive: boolean; productCount?: number };
 export type ProductImage = { id: number; url: string; thumbUrl: string | null; alt: string | null; sortOrder: number };

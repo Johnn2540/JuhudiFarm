@@ -7,9 +7,10 @@ import { z } from "zod";
 import * as schema from "../../db/schema.ts";
 import type { AnyDb } from "../../db/types.ts";
 import { makeOrderRef } from "../../lib/order-ref.ts";
+import { ORDER_REF } from "../../lib/whatsapp-order.ts";
 import { normalizeKenyanPhone } from "../../lib/phone.ts";
 import { render } from "../templates.ts";
-import { PlanChoice, allocatePayments, buildSchedule, eatDate, rescheduleForTotal, validatePlan, writeSchedule, type InstallmentSettings } from "./installments.ts";
+import { PlanChoice, allocatePayments, buildSchedule, eatDate, rescheduleForTotal, summarise, validatePlan, writeSchedule, type InstallmentSettings } from "./installments.ts";
 
 export const KENYA_COUNTIES = [
   "Baringo", "Bomet", "Bungoma", "Busia", "Elgeyo-Marakwet", "Embu", "Garissa", "Homa Bay", "Isiolo", "Kajiado", "Kakamega",
@@ -58,6 +59,8 @@ export const StaffOrderExtras = z.object({
   /** Deposit first, balance on delivery/pickup (not for Lipa Mdogo Mdogo, which has its own deposit). */
   depositPercent: z.number().int().min(1).max(99).optional(),
   notifyCustomer: z.boolean().default(false),
+  /** Order number the customer already has (from a WhatsApp message whose order never reached the server). */
+  ref: z.string().regex(ORDER_REF, "This is not a valid order number").optional(),
 });
 export type StaffOrder = z.infer<typeof StaffOrderExtras> & { actorId: string };
 
@@ -66,6 +69,25 @@ const SOURCE_NOTE = { whatsapp: "WhatsApp order entered by staff", phone: "Phone
 /** Deposit agreed on an order paid as "deposit first, balance on delivery", or null. */
 export function depositAmount(o: Pick<schema.Order, "paymentPlan" | "planDepositPercent" | "totalKes">): number | null {
   return o.paymentPlan === "full" && o.planDepositPercent ? Math.ceil((o.totalKes * o.planDepositPercent) / 100) : null;
+}
+
+/** Sum of an order's successful payments. */
+export const paidTotal = (payments: Pick<schema.Payment, "status" | "amountKes">[]) => payments.reduce((s, p) => s + (p.status === "succeeded" ? p.amountKes : 0), 0);
+
+/**
+ * What the customer should pay next: the rest of the agreed deposit, the next (and any overdue)
+ * Lipa Mdogo Mdogo instalments, or otherwise the whole balance. 0 when fully paid.
+ */
+export function amountDueNow(o: Pick<schema.Order, "paymentPlan" | "planDepositPercent" | "totalKes">, paidKes: number, installments: schema.OrderInstallment[] = []): number {
+  const balance = Math.max(0, o.totalKes - paidKes);
+  const deposit = depositAmount(o);
+  if (deposit !== null && paidKes < deposit) return Math.min(balance, deposit - paidKes);
+  if (o.paymentPlan === "installments" && installments.length) {
+    const plan = summarise(installments);
+    const due = Math.max(plan.overdueKes, plan.next?.amountKes ?? 0);
+    if (due > 0) return Math.min(balance, due);
+  }
+  return balance;
 }
 
 export class OrderError extends Error {
@@ -126,7 +148,7 @@ export async function placeOrder(db: AnyDb, input: PlaceOrderInput, userId: stri
   }
 
   for (let attempt = 0; attempt < 5; attempt++) {
-    const ref = makeOrderRef();
+    const ref = staff?.ref ?? makeOrderRef();
     try {
       const order = await db.transaction(async (tx) => {
         const [o] = await tx
@@ -157,7 +179,10 @@ export async function placeOrder(db: AnyDb, input: PlaceOrderInput, userId: stri
       });
       return { order, lines };
     } catch (e) {
-      if (String((e as { cause?: { message?: string } }).cause?.message ?? e).includes("orders_ref_uq")) continue; // ref collision, retry
+      if (String((e as { cause?: { message?: string } }).cause?.message ?? e).includes("orders_ref_uq")) {
+        if (staff?.ref) throw new OrderError(`Order ${staff.ref} is already saved. Find it under Orders instead of entering it again.`, 409);
+        continue; // ref collision, retry
+      }
       throw e;
     }
   }
@@ -220,6 +245,64 @@ export async function setDeliveryFee(db: AnyDb, orderId: string, feeKes: number)
   return o;
 }
 
+export const EDITABLE: Status[] = ["new", "confirmed", "awaiting_payment"];
+
+/** A line already on the order (lineId: keeps the product and name the customer ordered) or a new product. */
+const EditLine = z.object({
+  lineId: z.number().int().positive().optional(),
+  productId: z.string().uuid().optional(),
+  qty: z.number().int().min(1).max(100),
+  unitPriceKes: z.number().int().min(1).max(20_000_000),
+}).refine((l) => (l.lineId === undefined) !== (l.productId === undefined), "Choose a product");
+export const EditItemsInput = z.object({ items: z.array(EditLine).min(1, "An order needs at least one item").max(50) });
+
+/** Replaces an order's items and agreed prices. Only before any payment, so invoices already paid against never change. */
+export async function editItems(db: AnyDb, orderId: string, items: z.infer<typeof EditItemsInput>["items"], actorId: string) {
+  return db.transaction(async (tx) => {
+    // The row lock also holds back new payments (their foreign key needs this row) until we are done.
+    const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).for("update");
+    if (!o) throw new OrderError("Order not found", 404);
+    if (!EDITABLE.includes(o.status)) throw new OrderError(`Items cannot be changed on an order that is ${STATUS_LABEL[o.status].toLowerCase()}`, 409);
+    const pays = await tx.select().from(schema.payments).where(eq(schema.payments.orderId, orderId));
+    if (paidTotal(pays) > 0) throw new OrderError("Items cannot be changed after a payment has been recorded", 409);
+
+    const old = new Map((await tx.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId))).map((l) => [l.id, l]));
+    const newIds = items.flatMap((i) => (i.productId ? [i.productId] : []));
+    const products = new Map(
+      (newIds.length ? await tx.select().from(schema.products).where(and(eq(schema.products.isActive, true), inArray(schema.products.id, newIds))) : []).map((p) => [p.id, p]),
+    );
+    const lines = items.map((i) => {
+      const kept = i.lineId !== undefined ? old.get(i.lineId) : undefined;
+      const added = i.productId ? products.get(i.productId) : undefined;
+      if (!kept && !added) throw new OrderError("Some items are no longer available. Reload the order and try again.", 409);
+      return { orderId, productId: kept ? kept.productId : added!.id, productName: kept?.productName ?? added!.name, unitPriceKes: i.unitPriceKes, qty: i.qty, lineTotalKes: i.unitPriceKes * i.qty };
+    });
+    const keys = items.map((i, n) => lines[n]!.productId ?? `line-${i.lineId}`);
+    if (new Set(keys).size !== keys.length) throw new OrderError("Each product can only be listed once; change its quantity instead");
+    const subtotal = lines.reduce((s, l) => s + l.lineTotalKes, 0);
+    const total = subtotal + (o.deliveryFeeKes ?? 0);
+    if (total > 2_000_000_000) throw new OrderError("The order total is too large");
+
+    await tx.delete(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
+    await tx.insert(schema.orderItems).values(lines);
+    const [updated] = await tx.update(schema.orders).set({ subtotalKes: subtotal, totalKes: total }).where(eq(schema.orders.id, orderId)).returning();
+    await rescheduleForTotal(tx, updated!);
+    const kes = (n: number) => `KSh ${n.toLocaleString("en-KE")}`;
+    await tx.insert(schema.orderStatusHistory).values({ orderId, fromStatus: o.status, toStatus: o.status, changedBy: actorId, note: `Items updated by staff. Total ${kes(o.totalKes)} → ${kes(total)}` });
+    return { before: o, order: updated! };
+  });
+}
+
+/** Orders from this phone that are still open, newest first (warns staff before they enter an order twice). */
+export async function openOrdersForPhone(db: AnyDb, phone: string) {
+  return db
+    .select({ id: schema.orders.id, ref: schema.orders.ref, status: schema.orders.status, totalKes: schema.orders.totalKes, createdAt: schema.orders.createdAt })
+    .from(schema.orders)
+    .where(and(eq(schema.orders.customerPhone, phone), inArray(schema.orders.status, EDITABLE)))
+    .orderBy(desc(schema.orders.createdAt))
+    .limit(5);
+}
+
 /** Sum of successful payments for an order. */
 export async function paidAmount(db: AnyDb, orderId: string) {
   const [r] = await db
@@ -279,6 +362,6 @@ export async function ordersForCustomer(db: AnyDb, userId: string, phone: string
     where: phone ? or(eq(schema.orders.userId, userId), eq(schema.orders.customerPhone, phone)) : eq(schema.orders.userId, userId),
     orderBy: [desc(schema.orders.createdAt)],
     limit: 50,
-    with: { items: true, installments: true },
+    with: { items: true, installments: true, payments: true },
   });
 }

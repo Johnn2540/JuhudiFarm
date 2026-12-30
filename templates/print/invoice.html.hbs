@@ -41,6 +41,17 @@
     .note { margin-top: 28px; padding: 12px; background: #f6f7fa; border-radius: 6px; color: #5d6170; font-size: 12px; }
     .actions { max-width: 800px; margin: 0 auto 12px; display: flex; justify-content: flex-end; }
     .actions button { font: inherit; padding: 8px 16px; border: 0; border-radius: 6px; background: #1f2263; color: #fff; cursor: pointer; }
+    /* Customers open this page from WhatsApp on their phones. */
+    @media screen and (max-width: 600px) {
+      body { padding: 10px; }
+      .sheet { padding: 16px; }
+      header { flex-direction: column; gap: 12px; }
+      h1, .meta { text-align: left; }
+      .parties { grid-template-columns: 1fr; gap: 14px; }
+      .totals { width: 100%; }
+      th, td { padding: 8px 3px; font-size: 12px; overflow-wrap: anywhere; }
+      .num { overflow-wrap: normal; }
+    }
     @media print { body { background: #fff; padding: 0; } .sheet { box-shadow: none; padding: 0; } .actions { display: none; } }
   </style>
 </head>

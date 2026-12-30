@@ -14,7 +14,8 @@ Edit the wording here — no code changes needed. Restart the server after editi
 | `sms/callback-alert.hbs` | Staff: customer asked for a call back | `name`, `phone`, `productName`, `message` |
 | `email/new-order-subject.hbs` + `email/new-order.hbs` | Staff email: new order | `order`, `items`, `plan`, `adminUrl` |
 | `whatsapp/order.hbs` | Text the customer sends with "Order via WhatsApp" | `business`, `order`, `items`, `plan` |
-| `print/invoice.html.hbs` | Admin → order → Print invoice | `business`, `contact`, `location`, `order`, `items`, `plan`, `payments`, `paidKes`, `balanceKes`, `deposit` (deposit first, balance on delivery: `amountKes`, `dueKes`, `afterKes`) |
+| `whatsapp/invoice.hbs` | Admin → order → Send invoice on WhatsApp | `business`, `callPhone`, `order`, `paidKes`, `balanceKes`, `dueNowKes`, `invoiceUrl` |
+| `print/invoice.html.hbs` | Admin → order → Print invoice, and the customer's invoice link | `business`, `contact`, `location`, `order`, `items`, `plan`, `payments`, `paidKes`, `balanceKes`, `deposit` (deposit first, balance on delivery: `amountKes`, `dueKes`, `afterKes`) |
 
 `order` has: `ref`, `customerName`, `customerPhone`, `fulfilment` ("delivery"/"pickup"), `county`, `town`, `notes`,
 `subtotalKes`, `deliveryFeeKes`, `totalKes`, `paymentPlan`, `planCount`, `planFrequency`, `planDepositPercent`, `createdAt`.

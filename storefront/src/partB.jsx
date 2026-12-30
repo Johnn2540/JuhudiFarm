@@ -574,7 +574,7 @@ function JCallback({ p }) {
 function JOrderCard({ o, phone }) {
   const [busy, setBusy] = l.useState(false);
   const [msg, setMsg] = l.useState("");
-  const canPay = JMPESA && ["confirmed", "awaiting_payment"].includes(o.status) && (o.fulfilment === "pickup" || o.deliveryFeeKes !== null);
+  const canPay = JMPESA && ["confirmed", "awaiting_payment"].includes(o.status) && (o.fulfilment === "pickup" || o.deliveryFeeKes !== null) && o.dueNowKes !== 0;
   const pay = async () => {
     setBusy(true);
     try {
@@ -594,7 +594,7 @@ function JOrderCard({ o, phone }) {
       h("div", { className: "jx-rev-row" }, h("span", null, "Lipa Mdogo Mdogo"), h("b", null, g(o.plan.paidKes), " paid of ", g(o.totalKes))),
       h("div", { className: "jx-prog", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": o.totalKes, "aria-valuenow": o.plan.paidKes }, h("span", { style: { width: Math.min(100, (o.plan.paidKes / Math.max(1, o.totalKes)) * 100) + "%" } })),
       o.plan.next && h("p", { className: "jx-note" }, "Next payment: ", h("b", null, g(o.plan.next.amountKes)), " by ", jday(o.plan.next.dueDate), ". Call ", h("a", { href: JTEL }, JPHONE), " for payment details.")),
-    canPay && h("button", { type: "button", className: "jx-btn jx-btn-wa", disabled: busy, onClick: pay }, busy ? "Sending prompt…" : "Pay " + g(o.totalKes) + " with M-Pesa"),
+    canPay && h("button", { type: "button", className: "jx-btn jx-btn-wa", disabled: busy, onClick: pay }, busy ? "Sending prompt…" : "Pay " + g(o.dueNowKes ?? o.totalKes) + " with M-Pesa"),
     msg && h("p", { className: "jx-note" }, msg));
 }
 

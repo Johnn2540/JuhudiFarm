@@ -1,15 +1,22 @@
-import { useState } from "react";
-import { api, kes, type Order } from "../api";
+import { useEffect, useState } from "react";
+import { api, kes, STATUS_LABEL, when, type Order } from "../api";
 import { Link, useRouter } from "../router";
 import { Field, Loading, PageHead, useAction, useLoad } from "../ui";
+import { linesTotal, OrderLines, type Line, type ProductOption } from "./OrderLines";
 
 type FormData = {
-  products: { id: string; name: string; priceKes: number | null }[];
+  products: ProductOption[];
   counties: string[];
   installments: { enabled: boolean; minDepositPercent: number; allowWeekly: boolean; allowMonthly: boolean };
 };
-type Line = { key: number; id: string; qty: string; price: string };
 type Terms = "full" | "deposit" | "installments";
+type OpenOrder = Pick<Order, "id" | "ref" | "status" | "totalKes" | "createdAt">;
+type Parsed = {
+  ref: string | null; name: string; phone: string; fulfilment: "delivery" | "pickup" | null; county: string; town: string; notes: string;
+  plan: { depositPercent: number; frequency: "weekly" | "monthly"; count: number } | null;
+  items: { name: string; qty: number; productId: string | null; priceKes: number | null; messagePriceKes: number }[];
+  existing: { id: string; ref: string } | null;
+};
 
 /** Staff enter an order received on WhatsApp, by phone or at the showroom. It then works like a website order. */
 export function NewOrder() {
@@ -21,13 +28,45 @@ export function NewOrder() {
   const [terms, setTerms] = useState<Terms>("full");
   const [deposit, setDeposit] = useState("50");
   const [plan, setPlan] = useState({ frequency: "monthly", count: "3" });
+  const [message, setMessage] = useState("");
+  const [parsed, setParsed] = useState<Parsed | null>(null);
+  const [open, setOpen] = useState<OpenOrder[]>([]);
+  // Warn before the same order is entered twice. A failed check never blocks the form.
+  useEffect(() => {
+    setOpen([]);
+    if (f.phone.replace(/\D/g, "").length < 9) return;
+    let live = true;
+    const t = setTimeout(() => api.get<OpenOrder[]>(`/api/admin/orders/open?phone=${encodeURIComponent(f.phone)}`).then((r) => live && setOpen(r), () => {}), 400);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [f.phone]);
   if (!data) return <Loading error={error} />;
 
-  const setLine = (key: number, p: Partial<Line>) => setLines((x) => x.map((l) => (l.key === key ? { ...l, ...p } : l)));
   const delivery = f.fulfilment === "delivery";
-  const subtotal = lines.reduce((s, l) => s + (Number(l.price) || 0) * (Number(l.qty) || 0), 0);
+  const subtotal = linesTotal(lines);
   const total = subtotal + (delivery ? Number(f.fee) || 0 : 0);
   const depositKes = Math.ceil((total * (Number(deposit) || 0)) / 100);
+
+  const readMessage = async () => {
+    setParsed(null);
+    const m = await run(() => api.post<Parsed>("/api/admin/orders/parse", { text: message }));
+    if (!m) return;
+    setParsed(m);
+    if (m.existing) return;
+    setF((x) => ({ ...x, source: "whatsapp", name: m.name, phone: m.phone, fulfilment: m.fulfilment ?? x.fulfilment, county: m.county, town: m.town, fee: "", notes: m.notes }));
+    setLines(m.items.map((i, n) => ({
+      key: n + 1, id: i.productId ?? "", qty: String(i.qty), price: i.priceKes?.toString() ?? "",
+      hint: !i.productId ? `Not found in the shop: “${i.name}”. Choose the product.` : i.priceKes !== i.messagePriceKes ? `The message says ${kes(i.messagePriceKes)} each. Check the price.` : undefined,
+    })));
+    if (m.plan && data.installments.enabled) {
+      setTerms("installments");
+      setDeposit(String(m.plan.depositPercent));
+      setPlan({ frequency: m.plan.frequency, count: String(m.plan.count) });
+    } else setTerms("full");
+  };
+  const ref = parsed && !parsed.existing ? parsed.ref : null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,6 +74,7 @@ export function NewOrder() {
       () =>
         api.post<Order>("/api/admin/orders", {
           source: f.source,
+          ref: ref ?? undefined,
           customer: { name: f.name, phone: f.phone },
           items: lines.map((l) => ({ id: l.id, qty: Number(l.qty), unitPriceKes: Number(l.price) })),
           fulfilment: f.fulfilment,
@@ -53,29 +93,30 @@ export function NewOrder() {
     <form onSubmit={submit} className="stack">
       <PageHead title="New order" sub="Enter an order you received on WhatsApp, by phone or at the showroom. You can print its invoice as soon as it is saved." actions={<Link to="/orders" className="btn">← All orders</Link>} />
       <section className="card">
+        <h2>Fill from a WhatsApp message</h2>
+        <p className="muted small">If the customer sent an order from the shop, paste the whole message here. Check the details before you save.</p>
+        <Field label="WhatsApp message" wide><textarea rows={4} maxLength={20000} value={message} onChange={(e) => setMessage(e.target.value)} /></Field>
+        <p><button type="button" className="btn" disabled={busy || !message.trim()} onClick={readMessage}>Fill the form</button></p>
+        {parsed?.existing && <div className="notice" role="status">This order is already saved. Do not enter it again: <Link to={`/orders/${parsed.existing.id}`}>open order {parsed.existing.ref}</Link>.</div>}
+        {parsed && !parsed.existing && <div className="notice ok" role="status">Form filled{ref ? <>. The order will be saved as <b>{ref}</b>, the number the customer has. <button type="button" className="btn small" onClick={() => setParsed({ ...parsed, ref: null })}>Use a new number</button></> : "."}</div>}
+      </section>
+      <section className="card">
         <h2>Customer</h2>
         <div className="row">
           <Field label="Order received by"><select value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })}><option value="whatsapp">WhatsApp</option><option value="phone">Phone call</option><option value="walk_in">Walk-in</option></select></Field>
           <Field label="Customer name"><input required minLength={2} maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
           <Field label="Customer phone"><input required type="tel" maxLength={20} placeholder="e.g. 0712 345 678" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
         </div>
+        {open.length > 0 && (
+          <div className="notice" role="status">
+            This customer already has {open.length === 1 ? "an open order" : "open orders"}. Check that you are not entering the same one again:
+            <ul>{open.map((o) => <li key={o.id}><a href={`/admin/orders/${o.id}`} target="_blank" rel="noreferrer">{o.ref}</a> · {kes(o.totalKes)} · {STATUS_LABEL[o.status]} · {when(o.createdAt)}</li>)}</ul>
+          </div>
+        )}
       </section>
       <section className="card">
         <h2>Items</h2>
-        {lines.map((l) => (
-          <div className="row" key={l.key}>
-            <Field label="Product">
-              <select required value={l.id} onChange={(e) => setLine(l.key, { id: e.target.value, price: data.products.find((p) => p.id === e.target.value)?.priceKes?.toString() ?? "" })}>
-                <option value="">Choose a product…</option>
-                {data.products.map((p) => <option key={p.id} value={p.id} disabled={lines.some((x) => x.key !== l.key && x.id === p.id)}>{p.name} ({p.priceKes === null ? "no set price" : kes(p.priceKes)})</option>)}
-              </select>
-            </Field>
-            <Field label="Quantity"><input required type="number" min={1} max={100} step={1} value={l.qty} onChange={(e) => setLine(l.key, { qty: e.target.value })} /></Field>
-            <Field label="Agreed price each (KSh)"><input required type="number" min={1} step={1} value={l.price} onChange={(e) => setLine(l.key, { price: e.target.value })} /></Field>
-            {lines.length > 1 && <button type="button" className="btn danger" onClick={() => setLines((x) => x.filter((y) => y.key !== l.key))}>Remove</button>}
-          </div>
-        ))}
-        <button type="button" className="btn" disabled={lines.length >= 50} onClick={() => setLines((x) => [...x, { key: Math.max(...x.map((y) => y.key)) + 1, id: "", qty: "1", price: "" }])}>+ Add another item</button>
+        <OrderLines products={data.products} lines={lines} onChange={setLines} />
       </section>
       <section className="card">
         <h2>Delivery</h2>

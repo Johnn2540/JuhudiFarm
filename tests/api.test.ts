@@ -369,6 +369,139 @@ describe("admin: orders entered by staff", () => {
   });
 });
 
+describe("admin: WhatsApp orders, invoice links and amounts due", () => {
+  type Detail = { id: string; ref: string; status: string; totalKes: number; dueNowKes: number; canEditItems: boolean; whatsappInvoiceUrl: string | null; items: { id: number; productName: string }[]; plan: { schedule: { amountKes: number }[] } | null; history: { note: string | null }[] };
+  let staff: ReturnType<typeof agent>;
+  let priced: typeof products;
+  const text = (d: Detail) => new URL(d.whatsappInvoiceUrl!).searchParams.get("text")!;
+  const link = (d: Detail) => new URL(/https?:\S+\/i\/\S+/.exec(text(d))![0]).pathname;
+  const get = async (id: string) => (await (await staff(`/api/admin/orders/${id}`)).json()) as Detail;
+  const post = (p: string, json: object = {}) => staff(`/api/admin/orders${p}`, { method: "POST", json });
+  const put = (id: string, items: object[]) => staff(`/api/admin/orders/${id}/items`, { method: "PUT", json: { items } });
+  const create = async (extra: object = {}) => {
+    const res = await post("", { source: "whatsapp", customer: { name: "Otieno & Sons", phone: "0799 000 111" }, items: [{ id: priced[0]!.uuid, qty: 1, unitPriceKes: 70000 }], fulfilment: "pickup", ...extra });
+    assert.equal(res.status, 201, await res.clone().text());
+    return get(((await res.json()) as { id: string }).id);
+  };
+  /** Sends an M-Pesa prompt, checks its amount, and lets Safaricom confirm it. */
+  const payByMpesa = async (id: string, expected: number, receipt: string) => {
+    const res = await post(`/${id}/mpesa`);
+    assert.equal(res.status, 200, await res.clone().text());
+    assert.equal((mpesaCalls.at(-1)!.body as { Amount: number }).Amount, expected);
+    const Item = [{ Name: "Amount", Value: expected }, { Name: "MpesaReceiptNumber", Value: receipt }];
+    await agent()("/api/mpesa/callback/cb-secret", { method: "POST", json: { Body: { stkCallback: { CheckoutRequestID: `ws_CO_${mpesaCalls.length}`, ResultCode: 0, ResultDesc: "ok", CallbackMetadata: { Item } } } } });
+  };
+  before(async () => {
+    staff = await signIn("staff@juhudi.test", "staff-password-123");
+    priced = products.filter((p) => p.price !== null && p.price >= 20000);
+  });
+
+  test("M-Pesa asks for the deposit, then the balance (also after dispatch), then nothing", async () => {
+    const o = await create({ depositPercent: 50 });
+    assert.equal((await post(`/${o.id}/mpesa`)).status, 409, "not before the order is confirmed");
+    await post(`/${o.id}/status`, { to: "confirmed", notifyCustomer: false });
+    const sms = notifier.outbox.length;
+    await payByMpesa(o.id, 35000, "DUEDEP1");
+    assert.ok(notifier.outbox.slice(sms).some((m) => m.text.includes("DUEDEP1")), "deposit gets a receipt SMS");
+    let d = await get(o.id);
+    assert.deepEqual([d.status, d.dueNowKes], ["confirmed", 35000]);
+    await post(`/${o.id}/status`, { to: "ready_for_pickup", notifyCustomer: false });
+    await payByMpesa(o.id, 35000, "DUEBAL1");
+    d = await get(o.id);
+    assert.deepEqual([d.status, d.dueNowKes], ["ready_for_pickup", 0]);
+    assert.equal((await post(`/${o.id}/mpesa`)).status, 409, "nothing left to pay");
+    assert.match(text(d), /receipt[\s\S]*Fully paid/);
+  });
+
+  test("M-Pesa asks for one instalment at a time; customers' own Pay button does the same", async () => {
+    const o = await create({ paymentPlan: { type: "installments", depositPercent: 40, frequency: "monthly", count: 2 } });
+    await post(`/${o.id}/status`, { to: "confirmed", notifyCustomer: false });
+    await payByMpesa(o.id, 28000, "DUEINS1");
+    assert.equal((await get(o.id)).dueNowKes, 21000);
+    resetRateLimits();
+    const tracked = (await (await agent()(`/api/orders/lookup?ref=${o.ref}&phone=0799000111`)).json()) as { dueNowKes: number };
+    assert.equal(tracked.dueNowKes, 21000);
+    assert.equal((await agent()(`/api/orders/${o.ref}/pay`, { method: "POST", json: { phone: "0799000111" } })).status, 200);
+    assert.equal((mpesaCalls.at(-1)!.body as { Amount: number }).Amount, 21000);
+  });
+
+  test("overdue instalments are asked for together", async () => {
+    const { amountDueNow } = await import("../src/server/services/orders.ts");
+    const row = (seq: number, dueDate: string) => ({ id: seq, orderId: "x", seq, dueDate, amountKes: 1000, paidKes: 0, remindedAt: null });
+    assert.equal(amountDueNow({ paymentPlan: "installments", planDepositPercent: 25, totalKes: 4000 }, 0, [row(0, "2020-01-01"), row(1, "2020-02-01"), row(2, "2999-01-01"), row(3, "2999-02-01")]), 2000);
+  });
+
+  test("the WhatsApp invoice link works without a login, matches the printed invoice, and cannot be guessed", async () => {
+    const o = await create({ depositPercent: 50 });
+    assert.ok(o.whatsappInvoiceUrl!.startsWith("https://wa.me/254799000111?text="));
+    assert.match(text(o), /Hello Otieno & Sons/);
+    assert.match(text(o), /To pay now: KSh 35,000\nFull balance: KSh 70,000/);
+    const res = await agent()(link(o));
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("cache-control")!, /no-store/);
+    assert.match(res.headers.get("x-robots-tag")!, /noindex/);
+    assert.equal(await res.text(), await (await staff(`/api/admin/orders/${o.id}/invoice`)).text());
+    for (const bad of [o.id, o.ref, "00000000-0000-4000-8000-000000000000"]) assert.equal((await agent()(`/i/${bad}`)).status, 404, bad);
+    await post(`/${o.id}/status`, { to: "cancelled", notifyCustomer: false });
+    assert.equal((await agent()(link(o))).status, 410, "cancelled orders must not be paid");
+    assert.equal((await get(o.id)).whatsappInvoiceUrl, null);
+  });
+
+  test("the invoice key is never in public order responses", async () => {
+    const o = await create();
+    resetRateLimits();
+    const body = await (await agent()(`/api/orders/lookup?ref=${o.ref}&phone=0799000111`)).text();
+    assert.ok(body.includes(o.ref) && !body.includes(link(o).slice(3)) && !body.includes("invoiceToken"));
+  });
+
+  test("items and agreed prices can be changed until something is paid", async () => {
+    const o = await create({ fulfilment: "delivery", county: "Embu", town: "Embu town", deliveryFeeKes: 2000, paymentPlan: { type: "installments", depositPercent: 50, frequency: "monthly", count: 2 } });
+    const line = { lineId: o.items[0]!.id, qty: 2, unitPriceKes: 60000 };
+    const res = await put(o.id, [line, { productId: priced[1]!.uuid, qty: 1, unitPriceKes: 10000 }]);
+    assert.equal(res.status, 200, await res.clone().text());
+    const d = await get(o.id);
+    assert.equal(d.totalKes, 132000);
+    assert.equal(d.plan!.schedule.reduce((s, r) => s + r.amountKes, 0), 132000, "plan follows the new total");
+    assert.equal(d.dueNowKes, 66000);
+    assert.deepEqual(d.items.map((i) => i.productName).sort(), [priced[0]!.name, priced[1]!.name].sort());
+    assert.match(d.history.at(-1)!.note!, /KSh 72,000 → KSh 132,000/);
+    const kept = d.items.find((i) => i.productName === priced[0]!.name)!.id;
+    assert.equal((await put(o.id, [])).status, 400);
+    assert.equal((await put(o.id, [{ lineId: line.lineId, qty: 1, unitPriceKes: 1 }])).status, 409, "line replaced meanwhile");
+    assert.equal((await put(o.id, [{ lineId: kept, qty: 1, unitPriceKes: 5 }, { productId: priced[0]!.uuid, qty: 1, unitPriceKes: 5 }])).status, 400, "same product twice");
+    assert.equal((await agent()(`/api/admin/orders/${o.id}/items`, { method: "PUT", json: { items: [line] } })).status, 401);
+    assert.equal((await get(o.id)).totalKes, 132000, "refused changes leave the order alone");
+    await post(`/${o.id}/payments`, { method: "cash", amountKes: 500 });
+    assert.equal((await put(o.id, [{ lineId: kept, qty: 1, unitPriceKes: 60000 }])).status, 409);
+    assert.equal((await get(o.id)).canEditItems, false);
+  });
+
+  test("staff see a customer's open orders before entering another", async () => {
+    const o = await create({ customer: { name: "Repeat", phone: "0799 000 222" } });
+    const open = async (phone: string) => ((await (await staff(`/api/admin/orders/open?phone=${encodeURIComponent(phone)}`)).json()) as { ref: string }[]).map((x) => x.ref);
+    assert.deepEqual(await open("+254 799 000 222"), [o.ref]);
+    assert.deepEqual(await open("0799"), []);
+    await post(`/${o.id}/status`, { to: "cancelled", notifyCustomer: false });
+    assert.deepEqual(await open("0799000222"), []);
+    assert.equal((await agent()("/api/admin/orders/open?phone=0799000222")).status, 401);
+  });
+
+  test("a pasted WhatsApp message fills the form, using shop prices, and keeps the customer's order number", async () => {
+    type Parsed = { ref: string; name: string; phone: string; county: string; town: string; items: { productId: string | null; qty: number; priceKes: number; messagePriceKes: number }[]; existing: { ref: string } | null };
+    const parse = async (t: string) => (await (await post("/parse", { text: t })).json()) as Parsed;
+    const msg = `Hello Juhudi Farm, I would like to place an order.\nOrder ref: JUH-261230-O0I1\n\n1. ${priced[0]!.name} × 2 = KSh 10\n2. No such machine × 1 = KSh 5,000\n\nSubtotal: KSh 5,010\nPayment: in full\nDelivery to: Kangema, Murang’a County (please confirm delivery cost)\n\nName: Njeri\nPhone: 0799 000 333`;
+    const m = await parse(msg);
+    assert.deepEqual([m.ref, m.name, m.phone, m.county, m.town, m.existing], ["JUH-261230-O0I1", "Njeri", "0799 000 333", "Murang'a", "Kangema", null]);
+    assert.deepEqual([m.items[0]!.productId, m.items[0]!.qty, m.items[0]!.priceKes, m.items[0]!.messagePriceKes], [priced[0]!.uuid, 2, priced[0]!.price, 5]);
+    assert.equal(m.items[1]!.productId, null);
+    assert.equal((await create({ ref: m.ref })).ref, m.ref);
+    assert.equal((await parse(msg)).existing!.ref, m.ref, "pasting it again finds the saved order");
+    const again = await post("", { source: "whatsapp", ref: m.ref, customer: { name: "Njeri", phone: "0799 000 333" }, items: [{ id: priced[0]!.uuid, qty: 1 }], fulfilment: "pickup" });
+    assert.equal(again.status, 409);
+    assert.equal((await post("/parse", { text: "Hi, do you have chaff cutters?" })).status, 400);
+  });
+});
+
 describe("admin: order workflow and payments", () => {
   let admin: ReturnType<typeof agent>;
   let orderId = "";
@@ -392,11 +525,11 @@ describe("admin: order workflow and payments", () => {
     const part = (await (await admin(`/api/admin/orders/${orderId}/payments`, { method: "POST", json: { method: "cash", amountKes: 1000 } })).json()) as { markedPaid: boolean };
     assert.equal(part.markedPaid, false);
 
-    // M-Pesa STK push for the full total, then Safaricom calls back.
+    // M-Pesa STK push for what is still owed (not the full total again), then Safaricom calls back.
     const stk = await admin(`/api/admin/orders/${orderId}/mpesa`, { method: "POST" });
     assert.equal(stk.status, 200, await stk.clone().text());
     const sent = mpesaCalls.at(-1)!.body as { Amount: number; PhoneNumber: string; CallBackURL: string };
-    assert.equal(sent.Amount, fee.totalKes);
+    assert.equal(sent.Amount, fee.totalKes - 1000);
     assert.equal(sent.PhoneNumber, "254712345678");
     assert.ok(sent.CallBackURL.endsWith("/api/mpesa/callback/cb-secret"));
     const callback = {
@@ -406,7 +539,7 @@ describe("admin: order workflow and payments", () => {
           CheckoutRequestID: `ws_CO_${mpesaCalls.length}`,
           ResultCode: 0,
           ResultDesc: "The service request is processed successfully.",
-          CallbackMetadata: { Item: [{ Name: "Amount", Value: fee.totalKes }, { Name: "MpesaReceiptNumber", Value: "SL21ABC123" }, { Name: "PhoneNumber", Value: 254712345678 }] },
+          CallbackMetadata: { Item: [{ Name: "Amount", Value: fee.totalKes - 1000 }, { Name: "MpesaReceiptNumber", Value: "SL21ABC123" }, { Name: "PhoneNumber", Value: 254712345678 }] },
         },
       },
     };

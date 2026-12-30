@@ -11,6 +11,7 @@ import { parseCsv, toCsv } from "../../lib/csv.ts";
 import { normalizeKenyanPhone } from "../../lib/phone.ts";
 import { settingSchemas, type SettingKey } from "../../lib/settings.ts";
 import { uniqueSlug, slugify } from "../../lib/slug.ts";
+import { parseWhatsAppOrder } from "../../lib/whatsapp-order.ts";
 import type { AppUser, Role } from "../auth.ts";
 import { createStaffUser, setPassword } from "../auth.ts";
 import type { Deps, Env } from "../app.ts";
@@ -18,7 +19,8 @@ import { HttpError } from "../app.ts";
 import type { createMpesa } from "../mpesa.ts";
 import { audit } from "../services/audit.ts";
 import { invalidateCatalog } from "../services/catalog.ts";
-import { KENYA_COUNTIES, PlaceOrderInput, STATUS_LABEL, StaffOrderExtras, TRANSITIONS, changeStatus, customerStatusSms, depositAmount, getOrderDetail, placeOrder, recordPayment, setDeliveryFee } from "../services/orders.ts";
+import { EDITABLE, EditItemsInput, KENYA_COUNTIES, PlaceOrderInput, STATUS_LABEL, StaffOrderExtras, TRANSITIONS, amountDueNow, changeStatus, customerStatusSms, editItems, getOrderDetail, openOrdersForPhone, paidTotal, placeOrder, recordPayment, setDeliveryFee } from "../services/orders.ts";
+import { renderInvoice, whatsappInvoiceUrl } from "../services/invoice.ts";
 import { getSettings, putSetting } from "../services/settings.ts";
 import { dueInstallments, eatDate, summarise } from "../services/installments.ts";
 import { removeProductImage, storeProductImage } from "../storage.ts";
@@ -171,11 +173,49 @@ export function adminRoutes(deps: Deps, mpesa: ReturnType<typeof createMpesa> | 
     return c.json(order, 201);
   });
 
+  /** Open orders from a phone number: shown while staff type, so an order is not entered twice. */
+  r.get("/orders/open", async (c) => {
+    need(c, STAFF);
+    const phone = normalizeKenyanPhone(c.req.query("phone") ?? "");
+    return c.json(phone ? await openOrdersForPhone(db, phone) : []);
+  });
+
+  /** Reads a pasted WhatsApp order message into the "New order" form. Saves nothing. */
+  r.post("/orders/parse", async (c) => {
+    need(c, STAFF);
+    const { text } = z.object({ text: z.string().trim().min(1, "Paste the message first").max(20_000) }).parse(await c.req.json());
+    const m = parseWhatsAppOrder(text);
+    const [existing] = m.ref ? await db.select({ id: schema.orders.id, ref: schema.orders.ref }).from(schema.orders).where(eq(schema.orders.ref, m.ref)) : [];
+    if (!m.items.length && !existing) throw new HttpError(400, "No order found in this text. Paste the whole message sent from the shop, or fill in the form below.");
+    const norm = (t: string) => t.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
+    const products = await db.select({ id: schema.products.id, name: schema.products.name, priceKes: schema.products.priceKes }).from(schema.products).where(eq(schema.products.isActive, true));
+    const items = m.items.map((i) => {
+      const messagePriceKes = Math.round(i.lineTotalKes / Math.max(1, i.qty));
+      let found = products.filter((p) => norm(p.name) === norm(i.name));
+      if (found.length > 1) found = found.filter((p) => p.priceKes === messagePriceKes);
+      // The shop's price is used, never the message's: customers can edit the text before sending it.
+      const p = found.length === 1 ? found[0]! : null;
+      return { name: i.name, qty: i.qty, productId: p?.id ?? null, priceKes: p?.priceKes ?? null, messagePriceKes };
+    });
+    const county = KENYA_COUNTIES.find((x) => norm(x) === norm(m.county)) ?? "";
+    return c.json({ ...m, county, items, existing: existing ?? null });
+  });
+
   r.get("/orders/:id", async (c) => {
     need(c, STAFF);
     const o = await getOrderDetail(db, c.req.param("id"));
     if (!o) throw new HttpError(404, "Order not found");
-    return c.json({ ...o, allowedTransitions: TRANSITIONS[o.status], statusLabels: STATUS_LABEL, plan: o.installments.length ? summarise(o.installments) : null, mpesaEnabled: Boolean(mpesa) });
+    const paidKes = paidTotal(o.payments);
+    return c.json({
+      ...o,
+      allowedTransitions: TRANSITIONS[o.status],
+      statusLabels: STATUS_LABEL,
+      plan: o.installments.length ? summarise(o.installments) : null,
+      mpesaEnabled: Boolean(mpesa),
+      dueNowKes: amountDueNow(o, paidKes, o.installments),
+      canEditItems: EDITABLE.includes(o.status) && paidKes === 0,
+      whatsappInvoiceUrl: o.status === "cancelled" ? null : await whatsappInvoiceUrl(db, o, cfg.BASE_URL),
+    });
   });
 
   /** Printable invoice / receipt (templates/print/invoice.html.hbs). */
@@ -183,23 +223,7 @@ export function adminRoutes(deps: Deps, mpesa: ReturnType<typeof createMpesa> | 
     need(c, STAFF);
     const o = await getOrderDetail(db, c.req.param("id"));
     if (!o) throw new HttpError(404, "Order not found");
-    const s = await getSettings(db);
-    const paid = o.payments.filter((p) => p.status === "succeeded");
-    const paidKes = paid.reduce((sum, p) => sum + p.amountKes, 0);
-    const depositKes = depositAmount(o);
-    const html = render("print/invoice.html", {
-      business: s.business.name,
-      contact: s.contact,
-      location: s.location,
-      order: o,
-      items: o.items.map((i) => ({ name: i.productName, qty: i.qty, unitPriceKes: i.unitPriceKes, lineTotalKes: i.lineTotalKes })),
-      plan: o.installments.length ? summarise(o.installments) : null,
-      payments: paid.map((p) => ({ ...p, method: p.method === "mpesa" ? "M-Pesa" : p.method === "bank" ? "Bank" : "Cash" })),
-      paidKes,
-      balanceKes: Math.max(0, o.totalKes - paidKes),
-      deposit: depositKes === null ? null : { amountKes: depositKes, dueKes: Math.max(0, depositKes - paidKes), afterKes: o.totalKes - depositKes },
-    });
-    return c.html(html);
+    return c.html(await renderInvoice(db, o));
   });
 
   r.post("/orders/:id/status", async (c) => {
@@ -212,6 +236,15 @@ export function adminRoutes(deps: Deps, mpesa: ReturnType<typeof createMpesa> | 
       const text = customerStatusSms(order, body.to, s.business.name, s.contact.callPhoneDisplay);
       if (text) void notifier.sms([order.customerPhone], text);
     }
+    return c.json(order);
+  });
+
+  /** Change items, quantities and agreed prices (before any payment). */
+  r.put("/orders/:id/items", async (c) => {
+    const u = need(c, STAFF);
+    const { items } = EditItemsInput.parse(await c.req.json());
+    const { before, order } = await editItems(db, c.req.param("id"), items, u.id);
+    await audit(db, u.id, "order.items", "order", order.id, { fromTotalKes: before.totalKes, toTotalKes: order.totalKes, items });
     return c.json(order);
   });
 
@@ -235,13 +268,16 @@ export function adminRoutes(deps: Deps, mpesa: ReturnType<typeof createMpesa> | 
   r.post("/orders/:id/mpesa", async (c) => {
     const u = need(c, STAFF);
     if (!mpesa) throw new HttpError(503, "M-Pesa is not configured. Add the MPESA_* settings to enable it.");
-    const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, c.req.param("id")));
+    const o = await getOrderDetail(db, c.req.param("id"));
     if (!o) throw new HttpError(404, "Order not found");
-    if (!["confirmed", "awaiting_payment"].includes(o.status)) throw new HttpError(409, "Confirm the order before requesting payment");
-    const res = await mpesa.stkPush({ phoneE164: o.customerPhone, amountKes: o.totalKes, accountRef: o.ref.replace(/-/g, ""), description: "Juhudi Farm" });
-    await db.insert(schema.payments).values({ orderId: o.id, method: "mpesa", status: "pending", amountKes: o.totalKes, providerRef: res.checkoutRequestId, payerPhone: o.customerPhone, recordedBy: u.id });
-    await audit(db, u.id, "order.mpesa_request", "order", o.id, { amountKes: o.totalKes });
-    return c.json({ ok: true, message: "Payment prompt sent to the customer's phone." });
+    // Dispatched / ready for pickup: the balance of a "deposit first" order is collected then.
+    if (!["confirmed", "awaiting_payment", "dispatched", "ready_for_pickup"].includes(o.status)) throw new HttpError(409, "Confirm the order before requesting payment");
+    const amountKes = amountDueNow(o, paidTotal(o.payments), o.installments);
+    if (amountKes <= 0) throw new HttpError(409, "This order is already fully paid");
+    const res = await mpesa.stkPush({ phoneE164: o.customerPhone, amountKes, accountRef: o.ref.replace(/-/g, ""), description: "Juhudi Farm" });
+    await db.insert(schema.payments).values({ orderId: o.id, method: "mpesa", status: "pending", amountKes, providerRef: res.checkoutRequestId, payerPhone: o.customerPhone, recordedBy: u.id });
+    await audit(db, u.id, "order.mpesa_request", "order", o.id, { amountKes });
+    return c.json({ ok: true, message: `Payment prompt for KSh ${amountKes.toLocaleString("en-KE")} sent to the customer's phone.` });
   });
 
   /* ------------------------------------------------------------- products */

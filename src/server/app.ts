@@ -22,8 +22,9 @@ import { UploadError } from "./storage.ts";
 import { createMpesa, mpesaConfigured, parseStkCallback } from "./mpesa.ts";
 import { getCatalog } from "./services/catalog.ts";
 import { getSettings } from "./services/settings.ts";
-import { OrderError, PlaceOrderInput, STATUS_LABEL, ordersForCustomer, placeOrder, settleIfPaid } from "./services/orders.ts";
+import { OrderError, PlaceOrderInput, STATUS_LABEL, amountDueNow, getOrderDetail, ordersForCustomer, paidTotal, placeOrder, settleIfPaid } from "./services/orders.ts";
 import { allocatePayments, summarise } from "./services/installments.ts";
+import { renderInvoice } from "./services/invoice.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { rateLimit } from "./rate-limit.ts";
 import { render } from "./templates.ts";
@@ -129,7 +130,7 @@ export function createApp(deps: Deps) {
     const ref = (c.req.query("ref") ?? "").trim().toUpperCase();
     const phone = normalizeKenyanPhone(c.req.query("phone") ?? "");
     if (!ref || !phone) return c.json({ error: "Enter your order reference and phone number" }, 400);
-    const o = await db.query.orders.findFirst({ where: and(eq(schema.orders.ref, ref), eq(schema.orders.customerPhone, phone)), with: { items: true, installments: true } });
+    const o = await db.query.orders.findFirst({ where: and(eq(schema.orders.ref, ref), eq(schema.orders.customerPhone, phone)), with: { items: true, installments: true, payments: true } });
     if (!o) return c.json({ error: "No order found with that reference and phone number" }, 404);
     return c.json(publicOrder(o));
   });
@@ -139,12 +140,14 @@ export function createApp(deps: Deps) {
     if (!mpesa) return c.json({ error: "M-Pesa payments are not available yet. Please call us." }, 503);
     const body = z.object({ phone: z.string() }).parse(await c.req.json());
     const phone = normalizeKenyanPhone(body.phone);
-    const o = await db.query.orders.findFirst({ where: eq(schema.orders.ref, (c.req.param("ref") ?? "").toUpperCase()) });
+    const o = await db.query.orders.findFirst({ where: eq(schema.orders.ref, (c.req.param("ref") ?? "").toUpperCase()), with: { installments: true, payments: true } });
     if (!o || !phone || o.customerPhone !== phone) return c.json({ error: "Order not found for this phone number" }, 404);
     if (!["confirmed", "awaiting_payment"].includes(o.status) || (o.fulfilment === "delivery" && o.deliveryFeeKes === null))
       return c.json({ error: "We need to confirm your order before you pay. We'll call you shortly." }, 409);
-    const res = await mpesa.stkPush({ phoneE164: phone, amountKes: o.totalKes, accountRef: o.ref.replace(/-/g, ""), description: "Juhudi Farm" });
-    await db.insert(schema.payments).values({ orderId: o.id, method: "mpesa", status: "pending", amountKes: o.totalKes, providerRef: res.checkoutRequestId, payerPhone: phone });
+    const amountKes = amountDueNow(o, paidTotal(o.payments), o.installments);
+    if (amountKes <= 0) return c.json({ error: "This order is already fully paid." }, 409);
+    const res = await mpesa.stkPush({ phoneE164: phone, amountKes, accountRef: o.ref.replace(/-/g, ""), description: "Juhudi Farm" });
+    await db.insert(schema.payments).values({ orderId: o.id, method: "mpesa", status: "pending", amountKes, providerRef: res.checkoutRequestId, payerPhone: phone });
     return c.json({ message: res.customerMessage || "Check your phone and enter your M-Pesa PIN." });
   });
 
@@ -159,8 +162,10 @@ export function createApp(deps: Deps) {
         .update(schema.payments)
         .set({ status: ok ? "succeeded" : "failed", reference: cb.receipt ?? null, raw: cb })
         .where(eq(schema.payments.id, p.id));
-      if (ok) await allocatePayments(db, p.orderId);
-      if (ok && (await settleIfPaid(db, p.orderId, null))) {
+      if (ok) {
+        await allocatePayments(db, p.orderId);
+        await settleIfPaid(db, p.orderId, null);
+        // Deposits and instalments get a receipt SMS too, not only the payment that completes the order.
         const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, p.orderId));
         const s = await getSettings(db);
         const t = { business: s.business.name, order: o, receipt: cb.receipt, amountKes: cb.amount };
@@ -281,6 +286,18 @@ export function createApp(deps: Deps) {
     return c.html(out);
   });
 
+  /** The customer's private invoice link, sent by staff on WhatsApp. No login: the token is the key. */
+  app.get("/i/:token", rateLimit({ windowMs: 60_000, max: 60, key: "invoice" }), async (c) => {
+    c.header("Cache-Control", "private, no-store");
+    c.header("X-Robots-Tag", "noindex, nofollow");
+    const token = c.req.param("token") ?? "";
+    const [row] = z.string().uuid().safeParse(token).success ? await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.invoiceToken, token)) : [];
+    const o = row && (await getOrderDetail(db, row.id));
+    if (!o) return c.text("This invoice link is not valid. Please ask us for a new one.", 404);
+    if (o.status === "cancelled") return c.text(`Order ${o.ref} was cancelled. Please do not pay for it. Contact us if you have a question.`, 410);
+    return c.html(await renderInvoice(db, o));
+  });
+
   /* ---------------------------------------------------------------- static */
   app.get("/uploads/*", staticDir(cfg.uploadDir, "/uploads", { immutable: true }));
   app.get("/admin", (c) => c.redirect("/admin/"));
@@ -296,7 +313,7 @@ export class HttpError extends Error {
   }
 }
 
-type OrderWithItems = schema.Order & { items: schema.OrderItem[]; installments?: schema.OrderInstallment[] };
+type OrderWithItems = schema.Order & { items: schema.OrderItem[]; installments?: schema.OrderInstallment[]; payments: schema.Payment[] };
 function publicOrder(o: OrderWithItems) {
   return {
     ref: o.ref,
@@ -307,6 +324,8 @@ function publicOrder(o: OrderWithItems) {
     subtotalKes: o.subtotalKes,
     deliveryFeeKes: o.deliveryFeeKes,
     totalKes: o.totalKes,
+    /** What "Pay with M-Pesa" will ask for: deposit, next instalment or balance. */
+    dueNowKes: amountDueNow(o, paidTotal(o.payments), o.installments),
     paymentPlan: o.paymentPlan,
     plan: o.paymentPlan === "installments" && o.installments?.length ? summarise(o.installments) : null,
     items: o.items.map((i) => ({ name: i.productName, qty: i.qty, unitPriceKes: i.unitPriceKes, lineTotalKes: i.lineTotalKes })),

@@ -1,6 +1,7 @@
 /** Handlebars message templates: all compile, and render the right values. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { parseWhatsAppOrder } from "../src/lib/whatsapp-order.ts";
 import { render, templateNames } from "../src/server/templates.ts";
 
 const order = {
@@ -80,4 +81,19 @@ test("invoice escapes HTML and shows the balance", () => {
   assert.ok(!html.includes("<script>alert(1)</script>"), "customer input is escaped");
   assert.match(html, /Balance due<\/span><span>KSh 44,500/);
   assert.match(html, /Lipa Mdogo Mdogo plan/);
+});
+
+test("the WhatsApp order text can be read back into an order", () => {
+  const notes = "Call first\nPhone: 0700 000 000";
+  const two = [...items, { name: "Pipe 2 x 3 m", qty: 12, unitPriceKes: 100, lineTotalKes: 1200 }];
+  const wa = render("whatsapp/order", { ...base, items: two, order: { ...order, town: "Syokimau, Gate B", notes } });
+  // As copied from a phone: Windows line ends and invisible direction marks.
+  const p = parseWhatsAppOrder("\u200e" + wa.replace(/\n/g, "\r\n"));
+  assert.deepEqual(p, {
+    ref: order.ref, name: "Jane Wanjiku", phone: "0712 345 678", fulfilment: "delivery", county: "Machakos", town: "Syokimau, Gate B", notes,
+    plan: { depositPercent: 40, count: 4, frequency: "weekly" },
+    items: [{ name: "E2E Solar Pump", qty: 1, lineTotalKes: 45500 }, { name: "Pipe 2 x 3 m", qty: 12, lineTotalKes: 1200 }],
+  });
+  assert.equal(parseWhatsAppOrder(render("whatsapp/order", { ...base, plan: null, order: { ...order, fulfilment: "pickup" } })).fulfilment, "pickup");
+  assert.deepEqual(parseWhatsAppOrder("Hello, is this available?").items, []);
 });

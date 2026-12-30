@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, day, kes, STATUS_LABEL, when, type Order, type OrderDetail, type OrderStatus, type Paged } from "../api";
 import { Link, useRouter } from "../router";
 import { Field, Loading, PageHead, Pager, StatusBadge, useAction, useLoad } from "../ui";
+import { linesTotal, OrderLines, type Line, type ProductOption } from "./OrderLines";
 
 const FILTERS: (OrderStatus | "")[] = ["", "new", "confirmed", "awaiting_payment", "paid", "dispatched", "ready_for_pickup", "completed", "cancelled"];
 
@@ -49,12 +50,33 @@ export function Orders() {
   );
 }
 
+/** Change products, quantities and agreed prices before the customer has paid anything. */
+function EditItems({ order, onDone }: { order: OrderDetail; onDone: (saved: boolean) => void }) {
+  const { busy, run } = useAction();
+  const { data, error } = useLoad(() => api.get<{ products: ProductOption[] }>("/api/admin/order-form"), []);
+  const [lines, setLines] = useState<Line[]>(order.items.map((i, n) => ({ key: n + 1, id: i.productId ?? "", qty: String(i.qty), price: String(i.unitPriceKes), saved: { lineId: i.id, name: i.productName } })));
+  if (!data) return <Loading error={error} />;
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const items = lines.map((l) => ({ ...(l.saved ? { lineId: l.saved.lineId } : { productId: l.id }), qty: Number(l.qty), unitPriceKes: Number(l.price) }));
+    if (await run(() => api.put(`/api/admin/orders/${order.id}/items`, { items }), "Items updated")) onDone(true);
+  };
+  return (
+    <form onSubmit={save}>
+      <OrderLines products={data.products} lines={lines} onChange={setLines} />
+      <div className="kv"><span>New subtotal</span><b>{kes(linesTotal(lines))}</b></div>
+      <div className="row"><button className="btn primary" disabled={busy}>Save items</button><button type="button" className="btn" onClick={() => onDone(false)}>Cancel</button></div>
+    </form>
+  );
+}
+
 export function OrderPage({ id }: { id: string }) {
   const { data: o, error, reload } = useLoad(() => api.get<OrderDetail>(`/api/admin/orders/${id}`), [id]);
   const { busy, run } = useAction();
   const [note, setNote] = useState("");
   const [notify, setNotify] = useState(true);
   const [fee, setFee] = useState("");
+  const [editing, setEditing] = useState(false);
   const [pay, setPay] = useState({ method: "mpesa", amount: "", reference: "" });
   if (!o) return <Loading error={error} />;
   const paid = o.payments.filter((p) => p.status === "succeeded").reduce((s, p) => s + p.amountKes, 0);
@@ -71,11 +93,12 @@ export function OrderPage({ id }: { id: string }) {
       <PageHead
         title={`Order ${o.ref}`}
         sub={<>Placed {when(o.createdAt)} · <StatusBadge status={o.status} /></>}
-        actions={<><Link to="/orders" className="btn">← All orders</Link><a className="btn" href={`/api/admin/orders/${id}/invoice`} target="_blank" rel="noreferrer">{o.status === "paid" || o.status === "completed" ? "Print receipt" : "Print invoice"}</a></>}
+        actions={<><Link to="/orders" className="btn">← All orders</Link><a className="btn" href={`/api/admin/orders/${id}/invoice`} target="_blank" rel="noreferrer">{o.status === "paid" || o.status === "completed" ? "Print receipt" : "Print invoice"}</a>{o.whatsappInvoiceUrl && <a className="btn primary" href={o.whatsappInvoiceUrl} target="_blank" rel="noreferrer">Send {paid >= o.totalKes ? "receipt" : "invoice"} on WhatsApp</a>}</>}
       />
       <div className="grid2">
         <section className="card">
           <h2>Items</h2>
+          {editing && o.canEditItems ? <EditItems order={o} onDone={(saved) => { setEditing(false); if (saved) reload(); }} /> : <>
           <table className="table compact">
             <tbody>
               {o.items.map((i) => <tr key={i.id}><td>{i.productName}<div className="muted small">{kes(i.unitPriceKes)} each</div></td><td className="num">× {i.qty}</td><td className="num">{kes(i.lineTotalKes)}</td></tr>)}
@@ -87,12 +110,14 @@ export function OrderPage({ id }: { id: string }) {
               <tr><td colSpan={2}>Paid</td><td className="num">{kes(paid)}</td></tr>
             </tfoot>
           </table>
+          {o.canEditItems && <p><button type="button" className="btn" onClick={() => setEditing(true)}>Edit items and prices</button></p>}
           {canEditFee && (
             <form className="inline-form" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api.post(`/api/admin/orders/${id}/delivery-fee`, { feeKes: Number(fee) }), "Delivery fee saved")) { setFee(""); reload(); } }}>
               <Field label="Delivery fee (KSh)"><input type="number" min={0} step={1} required value={fee} onChange={(e) => setFee(e.target.value)} placeholder={o.deliveryFeeKes?.toString() ?? "e.g. 1500"} /></Field>
               <button className="btn" disabled={busy}>Save fee</button>
             </form>
           )}
+          </>}
         </section>
         <section className="card">
           <h2>Customer</h2>
@@ -145,12 +170,12 @@ export function OrderPage({ id }: { id: string }) {
           <p className="muted small">When payments add up to the total, the order is marked Paid automatically.</p>
           <form className="row" onSubmit={async (e) => { e.preventDefault(); const r = await run(() => api.post<{ markedPaid: boolean }>(`/api/admin/orders/${id}/payments`, { method: pay.method, amountKes: Number(pay.amount), reference: pay.reference || undefined }), "Payment recorded"); if (r) { setPay({ method: "mpesa", amount: "", reference: "" }); reload(); } }}>
             <Field label="Method"><select value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}><option value="mpesa">M-Pesa</option><option value="bank">Bank</option><option value="cash">Cash</option></select></Field>
-            <Field label="Amount (KSh)" hint={o.plan?.next ? `Next instalment: ${kes(o.plan.next.amountKes)}` : undefined}><input type="number" min={1} step={1} required value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} placeholder={String(o.plan?.next?.amountKes ?? o.totalKes - paid)} /></Field>
+            <Field label="Amount (KSh)" hint={o.plan?.next ? `Next instalment: ${kes(o.plan.next.amountKes)}` : undefined}><input type="number" min={1} step={1} required value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} placeholder={String(o.dueNowKes)} /></Field>
             <Field label="Reference (M-Pesa code / bank ref)"><input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value.toUpperCase() })} placeholder="e.g. SL21ABC123" /></Field>
             <button className="btn primary" disabled={busy}>Record payment</button>
           </form>
-          {o.mpesaEnabled && ["confirmed", "awaiting_payment"].includes(o.status) && (
-            <p><button className="btn" disabled={busy} onClick={async () => { const r = await run(() => api.post<{ message: string }>(`/api/admin/orders/${id}/mpesa`)); if (r) alert(r.message); }}>Send M-Pesa payment prompt to {o.customerPhone}</button></p>
+          {o.mpesaEnabled && o.dueNowKes > 0 && ["confirmed", "awaiting_payment", "dispatched", "ready_for_pickup"].includes(o.status) && (
+            <p><button className="btn" disabled={busy} onClick={async () => { const r = await run(() => api.post<{ message: string }>(`/api/admin/orders/${id}/mpesa`)); if (r) alert(r.message); }}>Send M-Pesa payment prompt for {kes(o.dueNowKes)} to {o.customerPhone}</button></p>
           )}
         </section>
       )}

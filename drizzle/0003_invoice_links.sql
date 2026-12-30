@@ -1,0 +1,2 @@
+ALTER TABLE "orders" ADD COLUMN "invoice_token" uuid DEFAULT gen_random_uuid() NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "orders_invoice_token_uq" ON "orders" USING btree ("invoice_token");

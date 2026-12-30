@@ -143,7 +143,7 @@ with sync_playwright() as p:
 
     # ---------------------------------------------- admin processes the order
     a.get_by_role("link", name="Orders").first.click()
-    a.wait_for_selector("text=Orders placed on the website")
+    a.wait_for_selector("text=Orders from the website")
     a.wait_for_selector(f"table tbody tr:has-text('{ref}')", timeout=10000)
     row = a.locator("table tbody tr", has_text=ref)
     check("order visible in admin", row.count() == 1)

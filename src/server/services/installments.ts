@@ -88,10 +88,10 @@ export async function allocatePayments(db: Tx, orderId: string) {
 }
 
 /**
- * Keeps the schedule in line with the order total after the delivery fee changes:
+ * Keeps the schedule in line with the order total after the delivery fee or the items change:
  * before any payment the whole schedule is rebuilt; afterwards the difference goes on the last instalment.
  */
-export async function rescheduleForTotal(db: AnyDb, order: schema.Order) {
+export async function rescheduleForTotal(db: Tx, order: schema.Order) {
   if (order.paymentPlan !== "installments") return;
   const rows = await db.select().from(schema.orderInstallments).where(eq(schema.orderInstallments.orderId, order.id)).orderBy(asc(schema.orderInstallments.seq));
   const scheduled = rows.reduce((s, r) => s + r.amountKes, 0);

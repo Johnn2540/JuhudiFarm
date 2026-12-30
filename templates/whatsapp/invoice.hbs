@@ -1,0 +1,20 @@
+Hello {{order.customerName}}, here is your {{#if balanceKes}}invoice{{else}}receipt{{/if}} from {{business}}.
+
+Order: {{order.ref}}
+Total: {{kes order.totalKes}}{{#if (eq order.fulfilment "delivery")}}{{#if (eq order.deliveryFeeKes null)}} (delivery cost to be confirmed){{/if}}{{/if}}
+{{#if paidKes}}
+Paid: {{kes paidKes}}
+{{/if}}
+{{#if balanceKes}}
+To pay now: {{kes dueNowKes}}
+{{#unless (eq dueNowKes balanceKes)}}
+Full balance: {{kes balanceKes}}
+{{/unless}}
+{{else}}
+Fully paid. Thank you!
+{{/if}}
+
+View or save it here:
+{{invoiceUrl}}
+
+Questions? Reply here or call {{callPhone}}.

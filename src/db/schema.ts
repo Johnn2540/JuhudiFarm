@@ -252,11 +252,14 @@ export const orders = pgTable(
     planDepositPercent: integer("plan_deposit_percent"),
     planFrequency: planFrequency("plan_frequency"),
     planCount: integer("plan_count"),
+    /** Unguessable key of the customer's invoice link (/i/<token>). Change it to disable a link that was shared. */
+    invoiceToken: uuid("invoice_token").notNull().defaultRandom(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     uniqueIndex("orders_ref_uq").on(t.ref),
+    uniqueIndex("orders_invoice_token_uq").on(t.invoiceToken),
     index("orders_status_created_idx").on(t.status, t.createdAt.desc()),
     index("orders_phone_idx").on(t.customerPhone),
     index("orders_user_idx").on(t.userId),
@@ -450,5 +453,6 @@ export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
+export type Payment = typeof payments.$inferSelect;
 export type OrderInstallment = typeof orderInstallments.$inferSelect;
 export type SiteSetting = typeof siteSettings.$inferSelect;
