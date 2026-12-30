@@ -112,7 +112,7 @@ export function storeLd(s: Settings, baseUrl: string, cats: { name: string; slug
     "@id": `${baseUrl}/#store`,
     name: s.business.name,
     slogan: s.business.tagline,
-    description: `Farm machinery and equipment shop in ${s.location.area}, ${s.location.city}: tractors, chaff cutters, posho mills, water pumps, generators, solar kits and more, with delivery across ${s.location.country}.`,
+    description: `Farm machinery and equipment shop in ${s.location.area}, ${s.location.city}: tractors, chaff cutters, posho mills, water pumps, generators, solar kits, motorcycles, tuk-tuks and more, with delivery across ${s.location.country}.`,
     url: `${baseUrl}/`,
     logo: `${baseUrl}/juhudi-agro-logo.webp`,
     image: `${baseUrl}/products/chaff-cutter.jpeg`,
@@ -145,6 +145,12 @@ export function breadcrumbLd(items: [name: string, url: string][]): object {
   return { "@type": "BreadcrumbList", itemListElement: items.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) };
 }
 
+/** Second-hand products carry a "Condition" specification starting with "Used"; everything else is sold new. */
+export const isUsed = (p: StoreProduct) => Object.entries(p.specs ?? {}).some(([k, v]) => /^condition$/i.test(k.trim()) && /^(used|second[- ]?hand)/i.test(v.trim()));
+
+/** Google Shopping does not take motor vehicles, so these categories stay out of the product feed. */
+const NOT_IN_FEED = new Set(["Motorcycles", "Tuk-Tuks"]);
+
 const AVAIL = { in: "InStock", low: "LimitedAvailability", out: "OutOfStock", ask: "BackOrder" } as const;
 
 export function productLd(p: StoreProduct, s: Settings, baseUrl: string, description: string): object {
@@ -163,7 +169,7 @@ export function productLd(p: StoreProduct, s: Settings, baseUrl: string, descrip
     ...(props.length ? { additionalProperty: props } : {}),
     // A price only when the shop shows one: never invent prices for "Ask for price" products.
     ...(p.price !== null
-      ? { offers: { "@type": "Offer", priceCurrency: "KES", price: p.price, availability: `https://schema.org/${AVAIL[p.stock]}`, itemCondition: "https://schema.org/NewCondition", url, seller: { "@id": `${baseUrl}/#store` } } }
+      ? { offers: { "@type": "Offer", priceCurrency: "KES", price: p.price, availability: `https://schema.org/${AVAIL[p.stock]}`, itemCondition: `https://schema.org/${isUsed(p) ? "UsedCondition" : "NewCondition"}`, url, seller: { "@id": `${baseUrl}/#store` } } }
       : {}),
   };
 }
@@ -197,7 +203,7 @@ export function llmsTxt(catalog: StoreCatalog, baseUrl: string, guides: { slug: 
   const lines = [
     `# ${s.business.name}`,
     "",
-    `> ${s.business.name} sells farm machinery and equipment from its showroom in ${s.location.area}, ${s.location.city}, ${s.location.country}: tractors, chaff cutters, posho mills, water pumps, generators, solar kits and more. ${catalog.products.length} products in ${byCat.size} categories, with delivery to any county in ${s.location.country}.`,
+    `> ${s.business.name} sells farm machinery and equipment from its showroom in ${s.location.area}, ${s.location.city}, ${s.location.country}: tractors, chaff cutters, posho mills, water pumps, generators, solar kits, motorcycles, tuk-tuks and more. ${catalog.products.length} products in ${byCat.size} categories, with delivery to any county in ${s.location.country}.`,
     "",
     "## Contact and ordering",
     "",
@@ -251,7 +257,7 @@ export function merchantFeed(catalog: StoreCatalog, baseUrl: string, now = new D
   const ready = new Date(now.getTime() + 3 * 3600_000 + s.search.orderLeadDays * 86_400_000).toISOString().slice(0, 10);
   const tag = (k: string, v: string | number) => `<g:${k}>${xml(String(v))}</g:${k}>`;
   const items = catalog.products
-    .filter((p) => p.price !== null && p.price > 0 && p.image)
+    .filter((p) => p.price !== null && p.price > 0 && p.image && !NOT_IN_FEED.has(p.category))
     .map((p) => {
       const sale = p.oldPrice !== null && p.oldPrice > p.price!;
       const desc = productSummary(p, s).replace(/\s+/g, " ").slice(0, 4990);
@@ -266,7 +272,7 @@ export function merchantFeed(catalog: StoreCatalog, baseUrl: string, now = new D
         ...(p.stock === "ask" ? [tag("availability_date", `${ready}T09:00+0300`)] : []),
         tag("price", `${(sale ? p.oldPrice! : p.price!).toFixed(2)} KES`),
         ...(sale ? [tag("sale_price", `${p.price!.toFixed(2)} KES`)] : []),
-        tag("condition", "new"),
+        tag("condition", isUsed(p) ? "used" : "new"),
         tag("identifier_exists", "no"),
         tag("product_type", p.category),
         "</item>",

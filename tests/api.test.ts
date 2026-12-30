@@ -26,7 +26,7 @@ import { invalidateCatalog } from "../src/server/services/catalog.ts";
 import { KENYA_COUNTIES } from "../src/server/services/orders.ts";
 import { PLACES, REGIONS } from "../src/lib/places.ts";
 import { parseSpecs } from "../src/lib/specs.ts";
-import { metaDescription, pageTitle } from "../src/server/seo.ts";
+import { isUsed, merchantFeed, metaDescription, pageTitle, productLd } from "../src/server/seo.ts";
 import { indexNowEnabled, indexNowKey, submitIndexNow } from "../src/server/indexnow.ts";
 
 const BASE = "http://127.0.0.1:8080";
@@ -303,6 +303,17 @@ describe("storefront", () => {
     assert.equal(titles.size, PLACES.length);
     assert.equal((await agent()("/delivery/atlantis")).status, 404);
     assert.equal((await agent()("/delivery/nakuru/")).headers.get("location"), "/delivery/nakuru");
+  });
+
+  test("used products are never presented to Google as new, and vehicles stay out of the Shopping feed", async () => {
+    const cat = (await (await agent()("/api/catalog")).json()) as Parameters<typeof merchantFeed>[0];
+    const base = { ...cat.products.find((x) => x.price !== null && x.image)!, category: "Tools & Equipment" };
+    const used = { ...base, specs: { Condition: "Used, good condition" } };
+    assert.equal(isUsed(used), true);
+    assert.equal(isUsed({ ...base, specs: { Condition: "New" } }), false);
+    assert.match(JSON.stringify(productLd(used, cat.settings, BASE, "x")), /UsedCondition/);
+    assert.match(merchantFeed({ ...cat, products: [used] }, BASE), /<g:condition>used</);
+    assert.ok(!merchantFeed({ ...cat, products: [{ ...base, category: "Motorcycles" }] }, BASE).includes("<item>"));
   });
 
   test("search titles and descriptions fit, and specs can be written in one CSV cell", () => {
