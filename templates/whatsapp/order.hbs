@@ -1,0 +1,21 @@
+Hello {{business}}, I would like to place an order.
+Order ref: {{order.ref}}
+
+{{#each items}}
+{{inc @index}}. {{name}} × {{qty}} = {{kes lineTotalKes}}
+{{/each}}
+
+Subtotal: {{kes order.subtotalKes}}
+{{#if plan}}
+Payment: Lipa Mdogo Mdogo, {{order.planDepositPercent}}% deposit then {{order.planCount}} {{order.planFrequency}} {{plural order.planCount "payment" "payments"}}
+{{#each plan.schedule}}
+  {{#if (eq seq 0)}}Deposit{{else}}Payment {{seq}}{{/if}}: {{kes amountKes}} by {{date dueDate}}
+{{/each}}
+{{else}}
+Payment: in full
+{{/if}}
+{{#if (eq order.fulfilment "pickup")}}Pickup: showroom{{else}}Delivery to: {{order.town}}, {{order.county}} County (please confirm delivery cost){{/if}}
+
+Name: {{order.customerName}}
+Phone: {{phone order.customerPhone}}
+{{#if order.notes}}Notes: {{order.notes}}{{/if}}

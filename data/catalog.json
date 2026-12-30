@@ -1,0 +1,4364 @@
+{
+  "source": "Extracted from the static site bundle (agr/assets/index-CpYymylC.js)",
+  "extractedAt": "2026-12-02T16:07:48.872Z",
+  "categories": [
+    {
+      "name": "Tractors",
+      "icon": "🚜",
+      "sortOrder": 10
+    },
+    {
+      "name": "Chaff Cutters",
+      "icon": "🌾",
+      "sortOrder": 20
+    },
+    {
+      "name": "Feed Choppers",
+      "icon": "🐄",
+      "sortOrder": 30
+    },
+    {
+      "name": "Farm Equipment",
+      "icon": "🧑‍🌾",
+      "sortOrder": 40
+    },
+    {
+      "name": "Dairy Equipment",
+      "icon": "🥛",
+      "sortOrder": 50
+    },
+    {
+      "name": "Incubators",
+      "icon": "🐣",
+      "sortOrder": 60
+    },
+    {
+      "name": "Water Pumps",
+      "icon": "💧",
+      "sortOrder": 70
+    },
+    {
+      "name": "Irrigation",
+      "icon": "🚿",
+      "sortOrder": 80
+    },
+    {
+      "name": "Water Tanks",
+      "icon": "🛢️",
+      "sortOrder": 90
+    },
+    {
+      "name": "Engines & Motors",
+      "icon": "⚙️",
+      "sortOrder": 100
+    },
+    {
+      "name": "Generators",
+      "icon": "🔌",
+      "sortOrder": 110
+    },
+    {
+      "name": "Solar & Power",
+      "icon": "☀️",
+      "sortOrder": 120
+    },
+    {
+      "name": "Saws & Cutters",
+      "icon": "🪚",
+      "sortOrder": 130
+    },
+    {
+      "name": "Tools & Equipment",
+      "icon": "🛠️",
+      "sortOrder": 140
+    },
+    {
+      "name": "Car Care & Garage",
+      "icon": "🚗",
+      "sortOrder": 150
+    },
+    {
+      "name": "Home Appliances",
+      "icon": "🏠",
+      "sortOrder": 160
+    },
+    {
+      "name": "Roofing & Construction",
+      "icon": "🏠",
+      "sortOrder": 170
+    },
+    {
+      "name": "Motorcycles",
+      "icon": "🏍️",
+      "sortOrder": 180
+    },
+    {
+      "name": "Tuk-Tuks",
+      "icon": "🛺",
+      "sortOrder": 190
+    },
+    {
+      "name": "Construction Machinery",
+      "icon": "🏗️",
+      "sortOrder": 200
+    },
+    {
+      "name": "Farm Transport & Utility",
+      "icon": "🚜",
+      "sortOrder": 210
+    }
+  ],
+  "products": [
+    {
+      "legacyId": "j-chaff",
+      "name": "10HP diesel high-speed chaff cutter",
+      "category": "Chaff Cutters",
+      "priceKes": 70000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/chaff-cutter.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-feed",
+      "name": "10HP diesel feed chopper",
+      "category": "Feed Choppers",
+      "priceKes": 60000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/feed-chopper.webp",
+        "width": 394,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-incubators",
+      "name": "128 eggs ACDC automatic incubator",
+      "category": "Incubators",
+      "priceKes": 18000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/incubator.webp",
+        "width": 480,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-milkatm",
+      "name": "100 litre milk ATM machine",
+      "category": "Dairy Equipment",
+      "priceKes": 50000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/milk-atm.webp",
+        "width": 480,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-powersaws",
+      "name": "Husqvarna power saw",
+      "category": "Saws & Cutters",
+      "priceKes": null,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/powersaw.webp",
+        "width": 640,
+        "height": 548
+      }
+    },
+    {
+      "legacyId": "j-tractors",
+      "name": "10HP walking tractor",
+      "category": "Tractors",
+      "priceKes": 120000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/walking-tractor.webp",
+        "width": 640,
+        "height": 480
+      }
+    },
+    {
+      "legacyId": "j-pumps",
+      "name": "1HP electric water pump",
+      "category": "Water Pumps",
+      "priceKes": 8500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/water-pump.webp",
+        "width": 283,
+        "height": 275
+      }
+    },
+    {
+      "legacyId": "j-engines",
+      "name": "10HP air-cooled diesel engine",
+      "category": "Engines & Motors",
+      "priceKes": 30000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/diesel-engine.webp",
+        "width": 551,
+        "height": 603
+      }
+    },
+    {
+      "legacyId": "j-motors",
+      "name": "1.5HP electric motor",
+      "category": "Engines & Motors",
+      "priceKes": 10500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/electric-motor.webp",
+        "width": 285,
+        "height": 375
+      }
+    },
+    {
+      "legacyId": "j-tanks",
+      "name": "Kentainers water storage tank",
+      "category": "Water Tanks",
+      "priceKes": null,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/kentainers-tanks.webp",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-new-01",
+      "name": "5HP Petrol Chaff Cutter - 2 Blades",
+      "category": "Chaff Cutters",
+      "priceKes": 24000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-1.webp",
+        "width": 480,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-new-02",
+      "name": "Manual Chaff Cutter - 3 Blade",
+      "category": "Chaff Cutters",
+      "priceKes": 16000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-4.webp",
+        "width": 409,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-new-03",
+      "name": "Dera 2 Stroke Brushcutter",
+      "category": "Saws & Cutters",
+      "priceKes": 10000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-12.webp",
+        "width": 522,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-new-04",
+      "name": "Astramilano 3-Inch Diesel High Pressure Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 25000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-2.webp",
+        "width": 259,
+        "height": 194
+      }
+    },
+    {
+      "legacyId": "j-new-05",
+      "name": "ACP50 Aico Japan Water Pump 2 Inches 8HP Engine",
+      "category": "Water Pumps",
+      "priceKes": 12000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-8.webp",
+        "width": 574,
+        "height": 534
+      }
+    },
+    {
+      "legacyId": "j-new-06",
+      "name": "1HP Electric Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 7500,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-6.webp",
+        "width": 283,
+        "height": 275
+      }
+    },
+    {
+      "legacyId": "j-new-07",
+      "name": "18 HP Walking Tractor",
+      "category": "Tractors",
+      "priceKes": 260000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-10.webp",
+        "width": 640,
+        "height": 550
+      }
+    },
+    {
+      "legacyId": "j-new-08",
+      "name": "14 HP Walking Tractor",
+      "category": "Tractors",
+      "priceKes": 160000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-14.webp",
+        "width": 640,
+        "height": 480
+      }
+    },
+    {
+      "legacyId": "j-new-09",
+      "name": "Power Tiller 8HP",
+      "category": "Tractors",
+      "priceKes": 60000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-3.webp",
+        "width": 640,
+        "height": 533
+      }
+    },
+    {
+      "legacyId": "j-new-10",
+      "name": "Milk ATM Machines 50 Litres",
+      "category": "Dairy Equipment",
+      "priceKes": 40000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-5.webp",
+        "width": 480,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-new-11",
+      "name": "Milk ATM Machines 150 Litres",
+      "category": "Dairy Equipment",
+      "priceKes": 60000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-7.webp",
+        "width": 512,
+        "height": 640
+      }
+    },
+    {
+      "legacyId": "j-new-12",
+      "name": "300 Eggs ACDC Automatic Incubator",
+      "category": "Incubators",
+      "priceKes": 30000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-9.webp",
+        "width": 500,
+        "height": 500
+      }
+    },
+    {
+      "legacyId": "j-new-13",
+      "name": "192 Eggs ACDC Automatic Incubator",
+      "category": "Incubators",
+      "priceKes": 20000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-11.webp",
+        "width": 554,
+        "height": 554
+      }
+    },
+    {
+      "legacyId": "j-new-14",
+      "name": "7.5HP Petrol High-Speed Chaff Cutter - Compact",
+      "category": "Chaff Cutters",
+      "priceKes": 35000,
+      "isNew": true,
+      "description": null,
+      "image": {
+        "url": "/products/image-13.webp",
+        "width": 484,
+        "height": 413
+      }
+    },
+    {
+      "legacyId": "l-87993872",
+      "name": "5kw (5000Watts) MUST Full Solar Backup System Kit",
+      "category": "Solar & Power",
+      "priceKes": 359500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/87993872.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-64339227",
+      "name": "3KW (3000Watts) MUST Full Backup System Kit",
+      "category": "Solar & Power",
+      "priceKes": 189000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/64339227.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-56187613",
+      "name": "2KW (2500Watts) MUST Full Backup System kit",
+      "category": "Solar & Power",
+      "priceKes": 113500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/56187613.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-47693574",
+      "name": "1KW (1000watts) MUST Solar Full Backup System Kit",
+      "category": "Solar & Power",
+      "priceKes": 101000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/47693574.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-95136678",
+      "name": "MUST 1KW 1000Watts 12V MPPT Solar Hybrid Inverter",
+      "category": "Solar & Power",
+      "priceKes": 27500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/95136678.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-22161617",
+      "name": "MUST 2KW 2000Watts 24V MPPT Solar Hybrid Inverter",
+      "category": "Solar & Power",
+      "priceKes": 36500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/22161617.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-16789548",
+      "name": "MUST 12KW 12000Watts 48V 200A MPPT Hybrid Solar Inverter (PRO)",
+      "category": "Solar & Power",
+      "priceKes": 249500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/16789548.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-64148874",
+      "name": "MUST 10KW 10000Watts 48V 200A MPPT Hybrid Solar Inverter (PRO)",
+      "category": "Solar & Power",
+      "priceKes": 179500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/64148874.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-77144835",
+      "name": "MUST 6KW 6000Watts 48V MPPT PRO Hybrid Inverter",
+      "category": "Solar & Power",
+      "priceKes": 106000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/77144835.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-11389311",
+      "name": "MUST 3KW 3000Watts 24V 230VAC Inverter Charger",
+      "category": "Solar & Power",
+      "priceKes": 45500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/11389311.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-62572489",
+      "name": "MUST 5.2KW 5200Watts 48V MPPT Solar Hybrid Inverter PRO (450V DC)",
+      "category": "Solar & Power",
+      "priceKes": 77000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/62572489.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-25869255",
+      "name": "MUST 3KW 3000Watts 24V MPPT Solar Hybrid Inverter",
+      "category": "Solar & Power",
+      "priceKes": 38500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/25869255.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-98366399",
+      "name": "MUST 2KW 2500Watts 24V MPPT Solar Hybrid Inverter",
+      "category": "Solar & Power",
+      "priceKes": 34000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/98366399.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-21473628",
+      "name": "MUST 5KW 5000Watts 48V MPPT Solar Hybrid Inverter",
+      "category": "Solar & Power",
+      "priceKes": 72000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/21473628.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-56315345",
+      "name": "WOKIN 300KG Foldable Platform Trolley/Truck",
+      "category": "Tools & Equipment",
+      "priceKes": 14999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/56315345.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-38822547",
+      "name": "WOKIN 24 Liters Electric Air Compressor",
+      "category": "Car Care & Garage",
+      "priceKes": 21000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/38822547.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-74735663",
+      "name": "Wokin 200L Electric Concrete Mixer",
+      "category": "Tools & Equipment",
+      "priceKes": 52000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/74735663.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-15981461",
+      "name": "AICO JAPAN 16 Liters Manual Sprayer",
+      "category": "Farm Equipment",
+      "priceKes": 6900,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/15981461.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-86962752",
+      "name": "AICO JAPAN 20 Liters Manual Sprayer",
+      "category": "Farm Equipment",
+      "priceKes": 7500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/86962752.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-55968265",
+      "name": "AICO JAPAN 20 Liters 2 in 1 Battery and Manual Sprayer",
+      "category": "Solar & Power",
+      "priceKes": 9800,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/55968265.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-58923198",
+      "name": "AICO 150 - 200KGs Rice Mill & Maize Mill",
+      "category": "Farm Equipment",
+      "priceKes": 53000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/58923198.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-83958756",
+      "name": "AICO JAPAN Petrol Trolley Sprayer",
+      "category": "Farm Equipment",
+      "priceKes": 36999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/83958756.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-25921641",
+      "name": "AICO Japan 20L 2 Stroke Engine Knapsack Sprayer",
+      "category": "Farm Equipment",
+      "priceKes": 18200,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/25921641.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-32173429",
+      "name": "AICO Japan 500L Diesel Concrete Mixer",
+      "category": "Tools & Equipment",
+      "priceKes": 229500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/32173429.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-72678643",
+      "name": "AICO Japan 400L Diesel Concrete Mixer",
+      "category": "Tools & Equipment",
+      "priceKes": 194500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/72678643.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-93839434",
+      "name": "AICO Japan 1000L 3 Phase Electric Air Compressor",
+      "category": "Car Care & Garage",
+      "priceKes": 469500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/93839434.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-93713878",
+      "name": "AICO Japan 500L 3 Phase Electric Air Compressor",
+      "category": "Car Care & Garage",
+      "priceKes": 186500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/93713878.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-75311195",
+      "name": "AICO Japan 300L Belt Driven Electric Air Compressor",
+      "category": "Car Care & Garage",
+      "priceKes": 94500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/75311195.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-25513552",
+      "name": "AICO Japan 200L Belt Driven Electric Air Compressor",
+      "category": "Car Care & Garage",
+      "priceKes": 73000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/25513552.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-68692342",
+      "name": "AICO Japan 150L Belt Driven Electric Air Compressor",
+      "category": "Car Care & Garage",
+      "priceKes": 67000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/68692342.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-76294894",
+      "name": "AICO Japan 100L Belt Driven Electric Air Compressor",
+      "category": "Car Care & Garage",
+      "priceKes": 47600,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/76294894.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-17451557",
+      "name": "AICO Japan 50L Belt Driven Electric Air Compressor",
+      "category": "Car Care & Garage",
+      "priceKes": 36500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/17451557.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-85649481",
+      "name": "AICO Japan 25 Liters Electric Air Compressor",
+      "category": "Car Care & Garage",
+      "priceKes": 18499,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/85649481.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-94148642",
+      "name": "AICO Japan 8.7Kva Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 141500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/94148642.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-38984164",
+      "name": "AICO Japan 10Kva Diesel Silent Generator (ATS)",
+      "category": "Generators",
+      "priceKes": 155000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/38984164.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-51882861",
+      "name": "AICO Japan 10Kva Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 145000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/51882861.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-41397245",
+      "name": "AICO Japan 7.5Kva Diesel Silent Generator (ATS)",
+      "category": "Generators",
+      "priceKes": 149500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/41397245.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-16544864",
+      "name": "AICO Japan 7.5Kva Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 131500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/16544864.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-11786761",
+      "name": "AICO Japan 8kva 8000Watts Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 74999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/11786761.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-78845676",
+      "name": "AICO Japan 7kva 7000Watts Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 69999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/78845676.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-93462349",
+      "name": "AICO Japan 5kva 5000Watts Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 42499,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/93462349.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-35147151",
+      "name": "AICO Japan 4kva 4000Watts Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 34999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/35147151.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-12233337",
+      "name": "AICO Japan 3Kva 3000Watts Rope Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 29999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/12233337.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-94351755",
+      "name": "AICO Japan 3kva 3000Watts Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 32500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/94351755.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-97153423",
+      "name": "AICO 3Kva 3000Watts Rope Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 25499,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/97153423.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-87159251",
+      "name": "AICO Japan 20 Inches Manual Push Lawn Mower",
+      "category": "Farm Equipment",
+      "priceKes": 18999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/87159251.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-56746429",
+      "name": "AICO Japan 18 Inches Manual Push Lawn Mower",
+      "category": "Farm Equipment",
+      "priceKes": 17999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/56746429.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-35118837",
+      "name": "AICO Japan 16 Inches Manual Lawn Mower",
+      "category": "Farm Equipment",
+      "priceKes": 14999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/35118837.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-52792933",
+      "name": "AICO 8HP Petrol Concrete Vibrator with 6M Poker",
+      "category": "Tools & Equipment",
+      "priceKes": 30500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/52792933.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-13664413",
+      "name": "AICO 2 Inch 90M Head Petrol High Pressure Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 33500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/13664413.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-95253331",
+      "name": "AICO 50 Liters Petrol Air Compressor",
+      "category": "Car Care & Garage",
+      "priceKes": 44999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/95253331.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-22661974",
+      "name": "AICO 60 Meter Head DC Submersible Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 23500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/22661974.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-28949646",
+      "name": "AICO 4200Ppsi Electric High Pressure Carwash Machine",
+      "category": "Car Care & Garage",
+      "priceKes": 69999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/28949646.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-62196753",
+      "name": "AICO 100 Liters Wet & Dry Vacuum Cleaner",
+      "category": "Car Care & Garage",
+      "priceKes": 49500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/62196753.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-67585834",
+      "name": "AICO Double Barrel 40Liters Milking Machine",
+      "category": "Dairy Equipment",
+      "priceKes": 69000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/67585834.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-37648666",
+      "name": "AICO Single Barrel 20Liters Milking Machine",
+      "category": "Dairy Equipment",
+      "priceKes": 57500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/37648666.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-27781881",
+      "name": "AICO Japan 20 Liters Wet & Dry Vacuum Cleaner",
+      "category": "Car Care & Garage",
+      "priceKes": 11999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/27781881.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-93761773",
+      "name": "AICO Japan 50 Liters Wet & Dry Vacuum Cleaner",
+      "category": "Car Care & Garage",
+      "priceKes": 22600,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/93761773.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-58751422",
+      "name": "AICO 3500Psi High Pressure Petrol Carwash Machine",
+      "category": "Car Care & Garage",
+      "priceKes": 42500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/58751422.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-68924126",
+      "name": "AICO Japan 13.1Kva Three Phase Diesel Silent Generator with ATS",
+      "category": "Generators",
+      "priceKes": 315000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/68924126.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-65784974",
+      "name": "AICO Japan 11.8Kva Three Phase Diesel Silent Generator with ATS",
+      "category": "Generators",
+      "priceKes": 240000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/65784974.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-72473326",
+      "name": "AICO Japan 4.3Kva Diesel Open Generator",
+      "category": "Generators",
+      "priceKes": 79999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/72473326.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-17325667",
+      "name": "AICO Floor Scrubbing Machine",
+      "category": "Home Appliances",
+      "priceKes": 87500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/17325667.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-43627821",
+      "name": "AICO Japan 7.5HP 320 Meters 3 Phase Deep Well Electric Submersible Pump",
+      "category": "Water Pumps",
+      "priceKes": 76299,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/43627821.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-19964188",
+      "name": "AICO Japan 5.5HP 256 Meters 3 Phase Deep Well Electric Submersible Pump",
+      "category": "Water Pumps",
+      "priceKes": 65500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/19964188.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-95776773",
+      "name": "AICO Japan 4HP 224 Meters 3 Phase Deep Well Electric Submersible Pump",
+      "category": "Water Pumps",
+      "priceKes": 54000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/95776773.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-46617887",
+      "name": "AICO Japan 3HP 192 Meters 3 Phase Electric Submersible Pump",
+      "category": "Water Pumps",
+      "priceKes": 43500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/46617887.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-81998794",
+      "name": "AICO Japan 3HP 220 Meters Deep Well Electric Submersible Pump",
+      "category": "Water Pumps",
+      "priceKes": 32000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/81998794.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-33286469",
+      "name": "AICO Japan 2HP 210 Meters Deep Well Electric Submersible Pump",
+      "category": "Water Pumps",
+      "priceKes": 27500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/33286469.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-57238959",
+      "name": "AICO Japan 1HP 150 Meters Deep Well Electric Submersible Pump",
+      "category": "Water Pumps",
+      "priceKes": 21500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/57238959.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-96872817",
+      "name": "AICO Japan 0.5HP 80 Meters Deep Well Electric Submersible Pump",
+      "category": "Water Pumps",
+      "priceKes": 18500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/96872817.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-85468955",
+      "name": "AICO Japan 8.1Kva (6.5kW(Diesel Welding Generator",
+      "category": "Generators",
+      "priceKes": 139500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/85468955.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-99497411",
+      "name": "AICO Japan 2 Inch 100M High Pressure Petrol Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 28500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/99497411.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-48728818",
+      "name": "AICO Japan 12Kva Automatic Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 180000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/48728818.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-41279322",
+      "name": "AICO Japan 12Kva 3 Phase Automatic Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 189999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/41279322.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-94389785",
+      "name": "AICO Japan 10Kva 3 Phase Automatic Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 186000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/94389785.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-19141932",
+      "name": "AICO 6Kva Key Start Diesel Open Generator",
+      "category": "Generators",
+      "priceKes": 105000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/19141932.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-11793952",
+      "name": "AICO Japan 8.7Kva Diesel Silent Generator (ATS)",
+      "category": "Generators",
+      "priceKes": 148500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/11793952.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-36525758",
+      "name": "Motovario Italy (CUMMINS) 62.5Kva 3 Phase Water Cooled Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 2150000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/36525758.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-61758336",
+      "name": "HL Power UK 200Kva 3 Phase Automatic Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 4301000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/61758336.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-62289863",
+      "name": "HL Power UK 150Kva 3 Phase Automatic Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 3249000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/62289863.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-22616166",
+      "name": "HL Power UK 100Kva 3 Phase Automatic Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 2699000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/22616166.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-51746482",
+      "name": "HL Power UK 25Kva 3 Phase Automatic Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 1099000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/51746482.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-23486269",
+      "name": "Marstek 100AH 5KW Lithium Battery",
+      "category": "Solar & Power",
+      "priceKes": 153500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/23486269.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-49975878",
+      "name": "Marstek 200 Watts Portable Foldable Solar Panel",
+      "category": "Solar & Power",
+      "priceKes": 37999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/49975878.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-35384779",
+      "name": "Marstek 5Kw Hybrid Inverter",
+      "category": "Solar & Power",
+      "priceKes": 162500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/35384779.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-21123587",
+      "name": "Goldenmax 5Kva 120A 48V Solar Hybrid Inverter",
+      "category": "Generators",
+      "priceKes": 73000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/21123587.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-92689345",
+      "name": "Goldenmax 3Kva 60A 24V Solar Hybrid Inverter",
+      "category": "Generators",
+      "priceKes": 45900,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/92689345.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-54124359",
+      "name": "Goldenmax 2Kva 60A 24V Solar Hybrid Inverter",
+      "category": "Generators",
+      "priceKes": 39900,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/54124359.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-95748957",
+      "name": "Goldenmax 1.6KW 60A 12V Solar Hybrid Inverter",
+      "category": "Solar & Power",
+      "priceKes": 35500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/95748957.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-69428333",
+      "name": "Goldenmax 200Ah Gel Deep Cycle Slim Battery",
+      "category": "Solar & Power",
+      "priceKes": 35500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/69428333.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-71575621",
+      "name": "35HP JD Key Start Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 139500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/71575621.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-34817926",
+      "name": "30HP JD Key Start Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 120000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/34817926.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-37336629",
+      "name": "24HP JD Key Start Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 108999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/37336629.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-93338273",
+      "name": "22HP JD Key Start Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 98500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/93338273.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-79663352",
+      "name": "30HP JD Radiator Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 115000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/79663352.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-28198467",
+      "name": "24HP JD Radiator Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 103500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/28198467.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-35585288",
+      "name": "22HP JD Radiator Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 93500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/35585288.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-21422935",
+      "name": "18HP JD Radiator Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 86500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/21422935.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-39576114",
+      "name": "16HP JD Radiator Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 80500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/39576114.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-86152537",
+      "name": "35HP JD Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 126500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/86152537.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-92864489",
+      "name": "30HP JD Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 115000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/92864489.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-13433137",
+      "name": "24HP JD Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 93500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/13433137.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-16879713",
+      "name": "22HP JD Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 83500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/16879713.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-89822836",
+      "name": "18HP JD Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 73499,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/89822836.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-84856998",
+      "name": "16HP JD Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 69500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/84856998.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-41871255",
+      "name": "14HP JD Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 67900,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/41871255.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-17418417",
+      "name": "10HP JD Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 36900,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/17418417.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-22292797",
+      "name": "7.5HP JD Water Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 34500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/22292797.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-77193181",
+      "name": "INVT 15Kw (20Hp) 3 Phase Solar Pumping Inverter",
+      "category": "Solar & Power",
+      "priceKes": 96500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/77193181.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-57327262",
+      "name": "INVT 11Kw (15Hp) 3 Phase Solar Pumping Inverter",
+      "category": "Solar & Power",
+      "priceKes": 79999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/57327262.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-95386379",
+      "name": "INVT 7.5Kw (10Hp) 3 Phase Solar Pumping Inverter",
+      "category": "Solar & Power",
+      "priceKes": 65500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/95386379.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-78395721",
+      "name": "INVT 5.5Kw (7.5Hp) 3 Phase Solar Pumping Inverter",
+      "category": "Solar & Power",
+      "priceKes": 53500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/78395721.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-15432416",
+      "name": "INVT 4Kw (5.5HP) 3 Phase Solar Pumping Inverter",
+      "category": "Solar & Power",
+      "priceKes": 48999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/15432416.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-88614561",
+      "name": "INVT 2.2Kw (3HP) 3 Phase Solar Pumping Inverter",
+      "category": "Solar & Power",
+      "priceKes": 38999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/88614561.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-33445625",
+      "name": "Shiyuan 3 Inch 10M Solar Brushless Surface Pump With Solar Panels Full Kit",
+      "category": "Water Pumps",
+      "priceKes": 102000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/33445625.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-95594794",
+      "name": "Shiyuan 2 Inch 15M Solar Brushless Surface Pump With Solar Panels Full Kit",
+      "category": "Water Pumps",
+      "priceKes": 84999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/95594794.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-33569144",
+      "name": "Shiyuan 3 Inch 10M Solar Surface Pump & Solar Panels Full Kit",
+      "category": "Water Pumps",
+      "priceKes": 85999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/33569144.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-44853949",
+      "name": "Shiyuan 2 Inch 15M Solar Surface Pump & Solar Panels Full Kit",
+      "category": "Water Pumps",
+      "priceKes": 81500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/44853949.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-37553769",
+      "name": "Shiyuan 3 Inch Solar Brushless Surface Pump with Controller",
+      "category": "Water Pumps",
+      "priceKes": 35000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/37553769.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-68681912",
+      "name": "Shiyuan 2 Inch Solar Brushless Surface Pump with Controller",
+      "category": "Water Pumps",
+      "priceKes": 34000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/68681912.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-75832337",
+      "name": "SHIYUAN 45 Meter Head DC Solar Booster Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 14700,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/75832337.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-37791939",
+      "name": "SHIYUAN 25 Meter Head DC Solar Booster Water pump",
+      "category": "Water Pumps",
+      "priceKes": 13500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/37791939.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-56139371",
+      "name": "SHIYUAN 3 Inch DC 10M Head 1320Watts Solar Surface Pump",
+      "category": "Water Pumps",
+      "priceKes": 34500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/56139371.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-85929148",
+      "name": "SHIYUAN 2 Inch 15M Head 990Watts Solar Surface Pump",
+      "category": "Water Pumps",
+      "priceKes": 33000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/85929148.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-44995684",
+      "name": "Milano 150 - 200KGs Rice Mill & Maize Mill",
+      "category": "Farm Equipment",
+      "priceKes": 51000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/44995684.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-67458656",
+      "name": "Astramilano 2 Inch 100M High Pressure Petrol Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 29500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/67458656.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-22984772",
+      "name": "Astramilano 3 Inch Diesel High Pressure Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 64999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/22984772.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-53871164",
+      "name": "Astramilano 8KVA 8000Watts Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 74999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/53871164.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-94437792",
+      "name": "Astramilano 7KVA 7000Watts Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 69500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/94437792.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-79833768",
+      "name": "Astramilano 5KVA 5000Watts Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 41500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/79833768.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-56829461",
+      "name": "Astramilano 4KVA 4000Watts Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 33000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/56829461.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-34496547",
+      "name": "Astramilano 4KVA 4000Watts Petrol Generator",
+      "category": "Generators",
+      "priceKes": 27999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/34496547.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-47672659",
+      "name": "Astramilano 3KVA 3000Watts Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 29999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/47672659.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-87923289",
+      "name": "Astramilano 3KVA 3000Watts Petrol Generator",
+      "category": "Generators",
+      "priceKes": 26500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/87923289.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-78512317",
+      "name": "Astramilano 10HP Low Speed Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 38999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/78512317.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-34755581",
+      "name": "Astramilano 7.5HP Low Speed Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 30990,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/34755581.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-96313363",
+      "name": "Astramilano 7.5HP High Speed Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 31990,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/96313363.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-72437143",
+      "name": "Astramilano 5HP Low Speed Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 22300,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/72437143.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-68241628",
+      "name": "Astramilano 5HP High Speed Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 22500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/68241628.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-18955891",
+      "name": "Astramilano 3HP Low Speed Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 16500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/18955891.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-91822926",
+      "name": "Astramilano 3HP High Speed Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 16800,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/91822926.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-79422168",
+      "name": "Astramilano 2HP Low Speed Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 14000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/79422168.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-78736779",
+      "name": "Astramilano 2HP High Speed Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 14500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/78736779.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-58913968",
+      "name": "ASTRAMILANO 8HP Petrol Concrete Vibrator with 6M Poker",
+      "category": "Tools & Equipment",
+      "priceKes": 30500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/58913968.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-41496825",
+      "name": "4 Inch Hard Ring 30 Meter Roll Suction Pipe (Green)",
+      "category": "Irrigation",
+      "priceKes": 39500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/41496825.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-99374896",
+      "name": "3 Inch Hard Ring 30 Meter Roll Suction Pipe (Green)",
+      "category": "Irrigation",
+      "priceKes": 21000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/99374896.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-47938679",
+      "name": "2 Inch Hard Ring 30 Meter Roll Suction Pipe (Green)",
+      "category": "Irrigation",
+      "priceKes": 11799,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/47938679.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-85688782",
+      "name": "ASTRAMILANO 2 Inch 90M Head Petrol High Pressure Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 29500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/85688782.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-29563417",
+      "name": "ASTRAMILANO 2 Inch 90M Head Petrol High Pressure Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 27500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/29563417.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-16434596",
+      "name": "Astramilano 8.5Kva Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 136500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/16434596.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-61522127",
+      "name": "HISAKI 7.5Kva Petrol Generator",
+      "category": "Generators",
+      "priceKes": 85500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/61522127.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-54223189",
+      "name": "Hisaki Japan 3 Tones Wide Pallet Truck",
+      "category": "Tools & Equipment",
+      "priceKes": 43500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/54223189.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-27748154",
+      "name": "Hisaki Japan 3 Tones Narrow Pallet Truck",
+      "category": "Tools & Equipment",
+      "priceKes": 40500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/27748154.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-73736744",
+      "name": "HISAKI 3 Inch 16HP Diesel High Pressure Pump",
+      "category": "Water Pumps",
+      "priceKes": 73000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/73736744.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-18674139",
+      "name": "HISAKI Japan 3Kva Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 34999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/18674139.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-13138829",
+      "name": "HISAKI Japan 7Kva Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 72500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/13138829.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-54814616",
+      "name": "HISAKI Japan 5Kva Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 47500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/54814616.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-83677817",
+      "name": "HISAKI Japan 4Kva Key Start Petrol Generator",
+      "category": "Generators",
+      "priceKes": 39999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/83677817.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-28722336",
+      "name": "HISAKI Japan 8.1Kva (6.5kW(Diesel Welding Generator",
+      "category": "Generators",
+      "priceKes": 147500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/28722336.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-84124799",
+      "name": "HISAKI 18.75Kva Water Cooled 3 phase Diesel Silent Generator",
+      "category": "Generators",
+      "priceKes": 770000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/84124799.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-77515368",
+      "name": "HISAKI Japan 272 72 CC 24 Inch Power saw",
+      "category": "Tools & Equipment",
+      "priceKes": 48499,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/77515368.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-81444574",
+      "name": "HISAKI 3900Psi 10HP Diesel Carwash Machine",
+      "category": "Car Care & Garage",
+      "priceKes": 121500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/81444574.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-15248831",
+      "name": "HISAKI 3450Psi 7HP Diesel Carwash Machine",
+      "category": "Car Care & Garage",
+      "priceKes": 109500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/15248831.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-67727361",
+      "name": "HISAKI 2700Psi Electric Carwash Machine",
+      "category": "Car Care & Garage",
+      "priceKes": 59000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/67727361.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-45632179",
+      "name": "HISAKI 3450Psi Electric High Pressure Carwash Machine",
+      "category": "Car Care & Garage",
+      "priceKes": 77500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/45632179.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-65742979",
+      "name": "Hisaki 7.5HP Petrol Sol Engine",
+      "category": "Engines & Motors",
+      "priceKes": 14500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/65742979.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-99452948",
+      "name": "HISAKI 19.3Kva Diesel Silent Three Phase Generator with ATS",
+      "category": "Generators",
+      "priceKes": 545000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/99452948.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-38445685",
+      "name": "HISAKI 16.2Kva Diesel Silent Three Phase Generator with ATS",
+      "category": "Generators",
+      "priceKes": 460000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/38445685.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-87196623",
+      "name": "HISAKI 13.7Kva Diesel Silent Three Phase Generator with ATS",
+      "category": "Generators",
+      "priceKes": 330000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/87196623.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-27979925",
+      "name": "HISAKI 10Kva Diesel Silent Single Phase Generator with ATS",
+      "category": "Generators",
+      "priceKes": 192500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/27979925.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-47927897",
+      "name": "HISAKI 10Kva Diesel Silent Three Phase Generator with ATS",
+      "category": "Generators",
+      "priceKes": 198000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/47927897.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-23871512",
+      "name": "CIGMA UK 110 Meter Head 3 Inch High Pressure Water pump",
+      "category": "Water Pumps",
+      "priceKes": 69500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/23871512.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-63953855",
+      "name": "CIGMA UK 100 Meter Head 2 Inch High Pressure Water pump",
+      "category": "Water Pumps",
+      "priceKes": 57000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/63953855.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-14925194",
+      "name": "Ritar 200AH Solar Battery",
+      "category": "Solar & Power",
+      "priceKes": 26500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/14925194.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-65459326",
+      "name": "AICO Japan 50 Liters Electric Air Compressor",
+      "category": "Car Care & Garage",
+      "priceKes": 23000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/65459326.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-59819319",
+      "name": "Astramilano 3200 Psi Petrol carwash Machine",
+      "category": "Car Care & Garage",
+      "priceKes": 28500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/59819319.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-57391372",
+      "name": "Esquire 500L Diesel Concrete Mixer",
+      "category": "Tools & Equipment",
+      "priceKes": 328500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/57391372.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-99275761",
+      "name": "KATO GERMANY 8HP Petrol Concrete Vibrator with 6M Poker",
+      "category": "Tools & Equipment",
+      "priceKes": 30000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/99275761.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-32744435",
+      "name": "MILANO 8HP Petrol Concrete Vibrator with 6M Poker",
+      "category": "Tools & Equipment",
+      "priceKes": 29999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/32744435.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-15553728",
+      "name": "AICO 3 Inch High Pressure Diesel Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 73000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/15553728.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-77797157",
+      "name": "Primo Italy 3 Inch 110m Head Diesel Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 74000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/77797157.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-69841896",
+      "name": "Primo Italy 4 Inch 110m Head Diesel Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 79999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/69841896.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-89745512",
+      "name": "100HP 1500RPM THREE PHASE ELECTRIC MOTOR",
+      "category": "Engines & Motors",
+      "priceKes": 474999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/89745512.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-67852121",
+      "name": "CATCO UK 100HP 3000RPM Three Phase Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 474999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/67852121.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-23334989",
+      "name": "CATCO UK 10HP 1500RPM Three Phase Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 69999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/23334989.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-56249791",
+      "name": "CATCO UK 10HP 3000RPM Three Phase Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 69999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/56249791.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-49197214",
+      "name": "CATCO UK 150HP 3000RPM Three Phase Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 474999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/49197214.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-23913742",
+      "name": "CATCO UK 15HP 1500RPM Three Phase Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 100999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/23913742.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-19974591",
+      "name": "CATCO UK 15HP 3000RPM Three Phase Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 101500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/19974591.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-41485335",
+      "name": "CATCO UK 20HP 1500RPM Three Phase Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 110999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/41485335.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-94847733",
+      "name": "CATCO UK 20HP 3000RPM Three Phase Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 110999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/94847733.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-53146794",
+      "name": "CATCO UK 25HP 1500RPM Three Phase Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 145999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/53146794.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-67867171",
+      "name": "CATCO UK 25HP 3000RPM Three Phase Electric Motor",
+      "category": "Engines & Motors",
+      "priceKes": 145999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/67867171.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-69657518",
+      "name": "AICO 10HP Air Cooled Diesel Engine",
+      "category": "Engines & Motors",
+      "priceKes": 47999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/69657518.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-12895362",
+      "name": "10 Liters Metal Fuel Jerrycan",
+      "category": "Tools & Equipment",
+      "priceKes": 6500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/12895362.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-42522391",
+      "name": "10 Liters Plastic Fuel Jerrycan",
+      "category": "Tools & Equipment",
+      "priceKes": 4450,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/42522391.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-77322993",
+      "name": "20 Liters Metal Fuel Jerrycan",
+      "category": "Tools & Equipment",
+      "priceKes": 8500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/77322993.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-54181188",
+      "name": "20 Liters Plastic Fuel Jerrycan",
+      "category": "Tools & Equipment",
+      "priceKes": 6000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/54181188.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-29484129",
+      "name": "200Watts 6 Inches Bench Grinder",
+      "category": "Tools & Equipment",
+      "priceKes": 6900,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/29484129.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-99976246",
+      "name": "375 Watts 8 Inches Bench Grinder",
+      "category": "Tools & Equipment",
+      "priceKes": 7500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/99976246.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-33786164",
+      "name": "5 Liters Metal Fuel Jerrycan",
+      "category": "Tools & Equipment",
+      "priceKes": 5250,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/33786164.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-76355852",
+      "name": "5 Liters Plastic Fuel Jerrycan",
+      "category": "Tools & Equipment",
+      "priceKes": 3550,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/76355852.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-54618739",
+      "name": "Hawk King 2 Stroke Hedge Trimmer",
+      "category": "Tools & Equipment",
+      "priceKes": 23500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/54618739.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-53647939",
+      "name": "INGCO 1400Watts Angle Polisher",
+      "category": "Tools & Equipment",
+      "priceKes": 9300,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/53647939.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-71634584",
+      "name": "LIDA Wood Working Machine",
+      "category": "Tools & Equipment",
+      "priceKes": 128950,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/71634584.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-77592889",
+      "name": "Milano Italia Wood Lathe Machine",
+      "category": "Tools & Equipment",
+      "priceKes": 69500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/77592889.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-79717629",
+      "name": "STANLEY 300KG Foldable Platform Hand Truck",
+      "category": "Tools & Equipment",
+      "priceKes": 26000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/79717629.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-29136686",
+      "name": "TOLSEN 400watts Corded Blower",
+      "category": "Tools & Equipment",
+      "priceKes": 4950,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/29136686.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-52975452",
+      "name": "1 Inch 12 Meter Clear Steel Suction Pipe",
+      "category": "Irrigation",
+      "priceKes": 6700,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/52975452.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-73628179",
+      "name": "1.5 Inch 30 Meter Clear Steel Suction Pipe",
+      "category": "Irrigation",
+      "priceKes": 12500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/73628179.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-87615722",
+      "name": "1.5 Inch 30 Meters Canvas Horse Pipe",
+      "category": "Irrigation",
+      "priceKes": 3300,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/87615722.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-31919671",
+      "name": "2 Inch 100 Meters Lay Flat Delivery Pipe",
+      "category": "Irrigation",
+      "priceKes": 11000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/31919671.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-47261212",
+      "name": "2 Inch 30 Meter Clear Steel Suction Pipe",
+      "category": "Irrigation",
+      "priceKes": 17999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/47261212.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-28293556",
+      "name": "2 Inch 30 Meters Canvas Horse Pipe",
+      "category": "Irrigation",
+      "priceKes": 3500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/28293556.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-93784239",
+      "name": "2 Inch 65M Head BPZ Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 39500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/93784239.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-85855839",
+      "name": "2 Inch Petrol Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 19200,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/85855839.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-68683236",
+      "name": "3 Inch 100 Meters BPZ Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 45000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/68683236.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-56822124",
+      "name": "3 Inch 100 Meters Lay Flat Delivery Pipe",
+      "category": "Irrigation",
+      "priceKes": 12500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/56822124.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-42336864",
+      "name": "3 Inch 30 Meter Clear Steel Suction Pipe",
+      "category": "Irrigation",
+      "priceKes": 24999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/42336864.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-66164675",
+      "name": "3 Inch 30 Meters Canvas Horse Pipe",
+      "category": "Irrigation",
+      "priceKes": 3850,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/66164675.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-38341422",
+      "name": "4 Inch 12 Meter Clear Steel Suction Pipe",
+      "category": "Irrigation",
+      "priceKes": 16500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/38341422.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-81882187",
+      "name": "4 Inch 30 Meters Canvas Horse Pipe",
+      "category": "Irrigation",
+      "priceKes": 7999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/81882187.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-98268963",
+      "name": "1HP Electric Bone Saw Machine",
+      "category": "Home Appliances",
+      "priceKes": 55000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/98268963.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-94721681",
+      "name": "1KG Electric Spice Grinder",
+      "category": "Home Appliances",
+      "priceKes": 17000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/94721681.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-15642729",
+      "name": "800 Gram Electric Spice Grinder",
+      "category": "Home Appliances",
+      "priceKes": 12999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/15642729.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-67761129",
+      "name": "PREMIER 128L Solar Double Door DC Refrigerator",
+      "category": "Home Appliances",
+      "priceKes": 47500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/67761129.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-78668478",
+      "name": "PREMIER 85L Single Glass Door Room Refrigerator",
+      "category": "Home Appliances",
+      "priceKes": 27999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/78668478.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-81128195",
+      "name": "PREMIER 90L Solar Single Door DC Refrigerator",
+      "category": "Home Appliances",
+      "priceKes": 38999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/81128195.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-77753362",
+      "name": "Honda Daishin 2 Inch Pressure Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 51000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/77753362.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-64131323",
+      "name": "Honda Daishin 3 Inch Pressure Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 52500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/64131323.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-46928253",
+      "name": "KATO GERMANY 2 Inch 95M Head Petrol High Pressure Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 33500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/46928253.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-83418266",
+      "name": "MILANO 2 Inch 90M Head Petrol High Pressure Water Pump",
+      "category": "Water Pumps",
+      "priceKes": 30500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/83418266.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-44365157",
+      "name": "Solarmax 600W Power Inverter",
+      "category": "Solar & Power",
+      "priceKes": 4499,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/44365157.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-53994951",
+      "name": "1000Watts S1000P-S Marstek Portable Power Station",
+      "category": "Solar & Power",
+      "priceKes": 76999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/53994951.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-14159355",
+      "name": "100Watts Remote Controlled Solar Floodlight",
+      "category": "Solar & Power",
+      "priceKes": 6499,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/14159355.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-75464416",
+      "name": "150 Liters Non-Pressurized Solar water heater",
+      "category": "Solar & Power",
+      "priceKes": 67500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/75464416.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-69911866",
+      "name": "150Liters Dc Solar Chest Freezer",
+      "category": "Solar & Power",
+      "priceKes": 52500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/69911866.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-69777384",
+      "name": "150Watts Solar Backup Kit",
+      "category": "Solar & Power",
+      "priceKes": 24000,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/69777384.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-48264684",
+      "name": "200 Liters Non-Pressurized Solar water heater",
+      "category": "Solar & Power",
+      "priceKes": 79500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/48264684.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-58516294",
+      "name": "2000Watts S2000F Marstek Portable Power Station",
+      "category": "Solar & Power",
+      "priceKes": 124500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/58516294.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-59795791",
+      "name": "200Liters Dc Solar Chest Freezer",
+      "category": "Solar & Power",
+      "priceKes": 57500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/59795791.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-47248676",
+      "name": "200Watts Remote Controlled Solar Floodlight",
+      "category": "Solar & Power",
+      "priceKes": 7600,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/47248676.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-62688118",
+      "name": "240 Liters Non-Pressurized Solar water heater",
+      "category": "Solar & Power",
+      "priceKes": 91500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/62688118.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-11137875",
+      "name": "300 Liters Non-Pressurized Solar water heater",
+      "category": "Solar & Power",
+      "priceKes": 98500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/11137875.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-69721385",
+      "name": "300 Watts Monocrystalline Solar Panel",
+      "category": "Solar & Power",
+      "priceKes": 13500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/69721385.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-91367789",
+      "name": "300Watts Remote Controlled Solar Floodlight",
+      "category": "Solar & Power",
+      "priceKes": 8950,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/91367789.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-85644591",
+      "name": "360 Liters Non-Pressurized Galvanized Solar water heater",
+      "category": "Solar & Power",
+      "priceKes": 126499,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/85644591.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-94523942",
+      "name": "500Watts S500S Marstek Portable Power Station",
+      "category": "Solar & Power",
+      "priceKes": 57500,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/94523942.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "l-98243535",
+      "name": "50Watts Remote Controlled Solar Floodlight",
+      "category": "Solar & Power",
+      "priceKes": 3999,
+      "isNew": false,
+      "description": null,
+      "image": {
+        "url": "/products/logike/98243535.webp",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "legacyId": "mb-colour-box-profile",
+      "name": "Maisha Colour Box Profile",
+      "category": "Roofing & Construction",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Colour-coated box profile roofing sheets with customised lengths. Ask the team to confirm gauge, colour, size and current price.",
+      "image": {
+        "url": "https://maishmabati.com/assets/p-boxprofile-D2qlgbgS.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-corrugated-mabati",
+      "name": "Maisha Corrugated Mabati (per metre)",
+      "category": "Roofing & Construction",
+      "priceKes": 320,
+      "isNew": false,
+      "description": "Classic corrugated steel roofing sheets for homes and utility buildings. Listed price is per metre; confirm gauge, colour and required length when ordering.",
+      "image": {
+        "url": "https://nipromotemarket.com/storage/app/public/review/2025-10-25-68fc5ee7b8e94.webp",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-plain-sheet",
+      "name": "Plain Galvanised Sheet (per metre)",
+      "category": "Roofing & Construction",
+      "priceKes": 400,
+      "isNew": false,
+      "description": "Flat galvanised steel sheet for roofing, cladding and general fabrication. Listed price is per metre.",
+      "image": {
+        "url": "https://media.adeo.com/media/4396272/media.jpg?fit=bounds&format=jpg&height=3000&quality=80&width=3000",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-ordinary-dumuzas",
+      "name": "Ordinary Dumuzas (per metre)",
+      "category": "Roofing & Construction",
+      "priceKes": 300,
+      "isNew": false,
+      "description": "Standard galvanised corrugated mabati for everyday roofing. Listed price is per metre; lengths and gauge are confirmed at order.",
+      "image": {
+        "url": "https://cdn11.bigcommerce.com/s-y68fmiln5q/images/stencil/1280x1280/products/455/406/Galv-Roof-Sheet-big__27848.1675753821.png?c=1",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-premium-tile",
+      "name": "Maisha Premium Tile Mabati",
+      "category": "Roofing & Construction",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Steel roofing with a traditional tile profile. Ask for current pricing, colour, gauge and customised lengths.",
+      "image": {
+        "url": "https://maishmabati.com/assets/p-roman-DxrP3qcY.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-roman-tile",
+      "name": "Maisha Roman Tile Mabati",
+      "category": "Roofing & Construction",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Roman tile-profile steel roofing sheets. Ask for current pricing, colour, gauge and customised lengths.",
+      "image": {
+        "url": "https://maishmabati.com/assets/p-roman-DxrP3qcY.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-stone-coated",
+      "name": "Stone-Coated Roofing Sheet (per piece)",
+      "category": "Roofing & Construction",
+      "priceKes": 600,
+      "isNew": false,
+      "description": "Stone-granule finish roofing with a tile look. Listed price is per piece; confirm the required profile and colour.",
+      "image": {
+        "url": "https://fastlanehardware.co.ke/wp-content/uploads/2024/06/dc41fb2e514c4af082e465605ca5192e.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-ordinary-nails",
+      "name": "Ordinary Nails (per kg)",
+      "category": "Roofing & Construction",
+      "priceKes": 155,
+      "isNew": false,
+      "description": "Standard construction nails for everyday fastening. Listed price is per kilogram.",
+      "image": {
+        "url": "https://image.made-in-china.com/202f0j00WbTVuZHsJERC/1-2-14-Common-Nails-Steel-Nails-Iron-Nail-Round-Wire-Nails-Concrete-Nails-Roofing-Nails-with-Umbrella-Head-Staples-U-Nails-Roofing-Screws-with-Plastic-Washer.webp",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-roofing-nails",
+      "name": "Roofing Nails (per kg)",
+      "category": "Roofing & Construction",
+      "priceKes": 195,
+      "isNew": false,
+      "description": "Large-head nails for securing roofing sheets. Listed price is per kilogram.",
+      "image": {
+        "url": "https://image.made-in-china.com/2f0j00CkUWIOjPlNGn/Zinc-Rubber-Washer-Galvanized-Twisted-Umbrella-Head-Roofing-Nails.webp",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-rubber-washers",
+      "name": "Rubber Roofing Washers (per packet)",
+      "category": "Roofing & Construction",
+      "priceKes": 120,
+      "isNew": false,
+      "description": "Colour-coded sealing washers for roofing fixings. Listed price is per packet.",
+      "image": {
+        "url": "https://media.adeo.com/mkp/2e931c10474b52460026c4ef12c7c6d8/media.png?width=640",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-binding-wire",
+      "name": "Galvanised Binding Wire (per roll)",
+      "category": "Roofing & Construction",
+      "priceKes": 2500,
+      "isNew": false,
+      "description": "Galvanised wire for tying reinforcement and general site work. Listed price is per roll.",
+      "image": {
+        "url": "https://images.prom.ua/5416309538_w640_h640_provoloka-vyazalnaya-otsinkovannaya.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-valley-flashing",
+      "name": "Roof Valley Flashing (per metre)",
+      "category": "Roofing & Construction",
+      "priceKes": 350,
+      "isNew": false,
+      "description": "Flashing for the junction between roof slopes, directing rainwater toward the eaves. Listed price is per metre.",
+      "image": {
+        "url": "https://static.wixstatic.com/media/940059_b7d34d51bae34be8ac731d10426b8a78~mv2.jpg/v1/fill/w_580%2Ch_420%2Cq_80/940059_b7d34d51bae34be8ac731d10426b8a78~mv2.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-roofing-tops",
+      "name": "Roofing Tops / Ridge Caps (per piece)",
+      "category": "Roofing & Construction",
+      "priceKes": 420,
+      "isNew": false,
+      "description": "Ridge caps for finishing the peak of a roof. Listed price is per piece; confirm the matching profile and colour.",
+      "image": {
+        "url": "https://homehardware.sirv.com/products/2742/2742985/%21vicwest-10-painted-rrfr-home-hardware-a.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-cypress-timber",
+      "name": "Cypress Timber (per foot)",
+      "category": "Roofing & Construction",
+      "priceKes": 22,
+      "isNew": false,
+      "description": "Cypress boards for roof framing, battens and general construction. Listed price is per foot.",
+      "image": {
+        "url": "https://mobileimages.lowes.com/productimages/57fcc04e-24bc-4eec-978f-52c851f006f8/00728428.jpg?size=pdhz",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-simba-325r",
+      "name": "Simba Cement 32.5R (50 kg bag)",
+      "category": "Roofing & Construction",
+      "priceKes": 600,
+      "isNew": false,
+      "description": "32.5R grade Portland composite cement for general masonry and construction. Listed price is per 50 kg bag.",
+      "image": {
+        "url": "https://www.simbacementkenyaea.co.ke/img/cement32.5r.png",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-simba-power-425n",
+      "name": "Simba Power Cement 42.5N (50 kg bag)",
+      "category": "Roofing & Construction",
+      "priceKes": 700,
+      "isNew": false,
+      "description": "42.5N grade cement for structural work and higher-strength mixes. Listed price is per 50 kg bag.",
+      "image": {
+        "url": "https://static.wixstatic.com/media/5031ef_5fb8cbbda945422789ca697b9b0be3ec~mv2.jpg/v1/fit/w_500%2Ch_500%2Cq_90/file.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-cement-bulk-50-100",
+      "name": "Cement Bulk Order (50–100 bags)",
+      "category": "Roofing & Construction",
+      "priceKes": 550,
+      "isNew": false,
+      "description": "Wholesale order for approximately 50–100 bags. Listed price is per bag; confirm cement grade and delivery.",
+      "image": {
+        "url": "https://www.simbacementkenyaea.co.ke/img/cement32.5r.png",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-cement-bulk-canter",
+      "name": "Cement Bulk Order — Canter (150–200 bags)",
+      "category": "Roofing & Construction",
+      "priceKes": 510,
+      "isNew": false,
+      "description": "Medium bulk order of approximately 150–200 bags. Listed price is per bag; confirm cement grade and delivery.",
+      "image": {
+        "url": "https://static.wixstatic.com/media/5031ef_5fb8cbbda945422789ca697b9b0be3ec~mv2.jpg/v1/fit/w_500%2Ch_500%2Cq_90/file.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-cement-bulk-trailer",
+      "name": "Cement Bulk Order — Full Trailer (600–800 bags)",
+      "category": "Roofing & Construction",
+      "priceKes": 480,
+      "isNew": false,
+      "description": "Wholesale full trailer order of approximately 600–800 bags. Listed price is per bag; confirm cement grade and delivery.",
+      "image": {
+        "url": "https://www.simbacementkenyaea.co.ke/img/cement32.5r.png",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-d16",
+      "name": "D16 Deformed Steel Bar (per bar)",
+      "category": "Roofing & Construction",
+      "priceKes": 2050,
+      "isNew": false,
+      "description": "16 mm deformed reinforcement bar for reinforced concrete work. Listed price is per bar.",
+      "image": {
+        "url": "https://en.dehametal.com/Upload/Dosyalar/resim-jpg/nervurlu-insaat-demiri-04167992-65bb-4f52-972d-b2eb848c303d.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-d8",
+      "name": "D8 Deformed Steel Bar (per bar)",
+      "category": "Roofing & Construction",
+      "priceKes": 500,
+      "isNew": false,
+      "description": "8 mm deformed reinforcement bar for reinforced concrete work. Listed price is per bar.",
+      "image": {
+        "url": "https://en.dehametal.com/Upload/Dosyalar/resim-jpg/nervurlu-insaat-demiri-04167992-65bb-4f52-972d-b2eb848c303d.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mb-d10",
+      "name": "D10 Deformed Steel Bar (per bar)",
+      "category": "Roofing & Construction",
+      "priceKes": 700,
+      "isNew": false,
+      "description": "10 mm deformed reinforcement bar for reinforced concrete work. Listed price is per bar.",
+      "image": {
+        "url": "https://en.dehametal.com/Upload/Dosyalar/resim-jpg/nervurlu-insaat-demiri-04167992-65bb-4f52-972d-b2eb848c303d.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mk-suzuki-gixxer-150sf",
+      "name": "Suzuki Gixxer 150SF (155cc)",
+      "category": "Motorcycles",
+      "priceKes": 450000,
+      "isNew": false,
+      "description": "Local used — good condition · 2022 · 300 km · Nairobi. Listed by Harshil Hadau.",
+      "image": {
+        "url": "https://img.autotrader.co.za/42843110/Crop800x600",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mk-tris-bushbuck-252",
+      "name": "Tris Bushbuck 252",
+      "category": "Motorcycles",
+      "priceKes": 299999,
+      "isNew": false,
+      "description": "Brand new listing · 200cc · 2022 · 0 km · Nairobi. Photo shows Tris motorcycles and is representative; confirm the exact model and colour with the seller.",
+      "image": {
+        "url": "https://media.licdn.com/dms/image/v2/D4D22AQFzYYeBgggkVw/feedshare-shrink_800/B4DZSCkn6iG8Ag-/0/1737357429835?e=2147483647&t=ZHrBSuYaGuE6MUDShTukHZ8wSsNA9mq0ZmRmPFIBJYQ&v=beta",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mk-super-tekken-discovery-adv-250",
+      "name": "Super Tekken Discovery ADV 250",
+      "category": "Motorcycles",
+      "priceKes": 265000,
+      "isNew": false,
+      "description": "Local used — good condition · 250cc · 2025 · 14,000 km · Nairobi. Listed by Daniel Monyo Ndambuki.",
+      "image": {
+        "url": "https://zimcompass.ap-south-1.linodeobjects.com/zimcompass-product_4a7b638665408047190575.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mk-tris-bomber-252",
+      "name": "Tris Bomber 252",
+      "category": "Motorcycles",
+      "priceKes": 259999,
+      "isNew": false,
+      "description": "Brand new listing · 200cc · 2022 · 0 km · Nairobi. Confirm the exact model and colour with the seller.",
+      "image": {
+        "url": "https://cdn.freewebstore.com/resize/755969/tris_bomberbhxl6fkt_1792851523873.jpg/400/400/0/?bg=ffffff",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mk-tris-concorde-169",
+      "name": "Tris Concorde 169 (Black)",
+      "category": "Motorcycles",
+      "priceKes": 189999,
+      "isNew": false,
+      "description": "Brand new listing · 170cc · 2021 · 0 km · Nairobi. Listed as black.",
+      "image": {
+        "url": "https://img.umoja.co.ke/media/24567340/5031357-md.webp",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mk-dutymax-150cc",
+      "name": "UM DutyMax 150cc",
+      "category": "Motorcycles",
+      "priceKes": 163000,
+      "isNew": false,
+      "description": "Brand new listing · 150cc · 2025 · 0 km · Nairobi. Seller: Wicky Bright Motorcycles.",
+      "image": {
+        "url": "https://umtanzania.com/wp-content/uploads/2022/10/Duty_Max.png",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mk-tris-bushbaby-209",
+      "name": "Tris Bushbaby 209",
+      "category": "Motorcycles",
+      "priceKes": 239999,
+      "isNew": false,
+      "description": "Brand new listing · 200cc · 2021 · 0 km · Nairobi. Photo shows Tris motorcycles and is representative; confirm the exact model and colour with the seller.",
+      "image": {
+        "url": "https://media.licdn.com/dms/image/v2/D4D22AQFzYYeBgggkVw/feedshare-shrink_800/B4DZSCkn6iG8Ag-/0/1737357429835?e=2147483647&t=ZHrBSuYaGuE6MUDShTukHZ8wSsNA9mq0ZmRmPFIBJYQ&v=beta",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mw-tvs-hlx-150",
+      "name": "TVS HLX 150",
+      "category": "Motorcycles",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Mwananchi Motors featured work motorbike. Financing shown on the source listing: KSh 15,000 deposit, KSh 150 per day for 21 months. Ask Mwananchi Motors to confirm current stock, cash price and final financing terms.",
+      "image": {
+        "url": "https://zimcompass.ap-south-1.linodeobjects.com/zimcompass-product_9d7c638619627227240397.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mw-bajaj-boxer-bm-150",
+      "name": "Bajaj Boxer BM 150",
+      "category": "Motorcycles",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Mwananchi Motors featured work motorbike. Financing shown on the source listing: KSh 15,000 deposit, KSh 150 per day for 21 months. Ask Mwananchi Motors to confirm current stock, cash price and final financing terms.",
+      "image": {
+        "url": "https://zimcompass.ap-south-1.linodeobjects.com/zimcompass-product_7ae0639095203061357169.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mw-tvs-hlx-series",
+      "name": "TVS HLX Series",
+      "category": "Motorcycles",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Mwananchi Motors listing for fresh TVS HLX stock; model and colour may vary. Financing shown: KSh 15,000 deposit, KSh 150 per day for 21 months. Confirm exact variant, availability, cash price and final terms with the seller.",
+      "image": {
+        "url": "https://pbs.twimg.com/media/F7K22cmWoAI9prl.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mw-bajaj-boxer",
+      "name": "Bajaj Boxer (current stock)",
+      "category": "Motorcycles",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Mwananchi Motors listing for an available Boxer motorcycle; model and colour may vary. Financing shown: KSh 15,000 deposit, KSh 150 per day for 21 months. Confirm exact variant, availability, cash price and final terms with the seller.",
+      "image": {
+        "url": "https://zimcompass.ap-south-1.linodeobjects.com/zimcompass-product_c571638907283904852810.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mw-motorbike-stock",
+      "name": "Motorbike Stock (models vary)",
+      "category": "Motorcycles",
+      "priceKes": null,
+      "isNew": false,
+      "description": "General stock listing from Mwananchi Motors; ask the dealer for current makes, models and colours. Financing shown: KSh 15,000 deposit, KSh 150 per day for 21 months. Cash price and availability on request.",
+      "image": {
+        "url": "https://pbs.twimg.com/media/F7K22clWoAAH7Gl.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mw-boxer-available",
+      "name": "Boxer (available stock)",
+      "category": "Motorcycles",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Mwananchi Motors listing for a Boxer motorcycle marked available; exact model and colour are not specified. Financing shown: KSh 15,000 deposit, KSh 150 per day for 21 months. Confirm stock and cash price with the seller.",
+      "image": {
+        "url": "https://businesslist.co.ke/img/ke/j/1586783352-11-endurance-bikes-and-spares-limited.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mw-passenger-tuk-tuk",
+      "name": "Passenger Tuk-Tuk",
+      "category": "Tuk-Tuks",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Passenger transport tuk-tuk featured by Mwananchi Motors. Financing shown: KSh 30,000 deposit, KSh 150 per day for 21 months. Ask for current make, passenger configuration, cash price, stock and final financing terms.",
+      "image": {
+        "url": "https://mybigorder.com/uploads/all/e10PKwKZSGV38lz2yMXW90QDKOHMt3oJapF3kY9B.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mw-cargo-tuk-tuk",
+      "name": "Cargo Tuk-Tuk",
+      "category": "Tuk-Tuks",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Cargo tuk-tuk featured by Mwananchi Motors for deliveries, farm produce and local logistics. Financing shown: KSh 30,000 deposit, KSh 150 per day for 21 months. Ask for current make, load configuration, cash price, stock and final terms.",
+      "image": {
+        "url": "https://zimcompass.ap-south-1.linodeobjects.com/product_52c8638451861742797942.jpeg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "mw-heavy-duty-cargo",
+      "name": "Heavy-Duty Cargo Tuk-Tuk",
+      "category": "Tuk-Tuks",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Heavy-duty cargo configuration featured by Mwananchi Motors. Financing shown: KSh 30,000 deposit, KSh 150 per day for 21 months. Ask the dealer to confirm payload/configuration, cash price, stock and final terms.",
+      "image": {
+        "url": "https://zimcompass.ap-south-1.linodeobjects.com/product_52c8638451861742797942.jpeg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-tractor-150",
+      "name": "Sanfagri 150 Wheeled Tractor (15 HP)",
+      "category": "Tractors",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Compact wheeled tractor for orchards, gardens, greenhouses and small farms. The manufacturer lists a 15 HP class machine with PTO and hydraulic system, suitable for tilling, sowing, mowing and hauling. Attachments and configuration on request.",
+      "image": {
+        "url": "https://shopcdnalpha.grainajz.com/category/512042/5307/32092bfb514beea7f5b20cdc3980b315/Mini_tractor_%283%29.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-tractor-354",
+      "name": "Sanfagri 354 Wheeled Tractor (35 HP)",
+      "category": "Tractors",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Compact 4WD tractor for small and medium farms, orchards, greenhouses and hilly fields. Manufacturer specifications describe a 35 HP, 3-cylinder diesel model with hydraulic steering, differential lock, three-point hitch and PTO. 2WD and optional attachments may be available; confirm configuration.",
+      "image": {
+        "url": "https://shopcdnalpha.grainajz.com/category/512042/5307/69b2dee5713de51651829856ab89ae36/1.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-tractor-504",
+      "name": "Sanfagri 504 Wheeled Tractor (50 HP)",
+      "category": "Tractors",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Multipurpose 4WD tractor for farms, orchards, greenhouses and transport. The listed 50 HP model has a 4-cylinder diesel engine, hydraulic steering, differential lock, three-point hitch and PTO. Optional canopy, cabin, front loader, backhoe and rotary tiller; ask for the exact build and quote.",
+      "image": {
+        "url": "https://shopcdnalpha.grainajz.com/category/512042/5307/69b2dee5713de51651829856ab89ae36/1.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-tractor-804",
+      "name": "Sanfagri 804 Wheeled Tractor (80 HP)",
+      "category": "Tractors",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Heavy-duty 4WD tractor for larger farms, dry land, paddy fields, orchards and hauling. The manufacturer lists an 80 HP, 4-cylinder water-cooled diesel engine, hydraulic steering, differential lock, wet brakes, three-point hitch and PTO. Cabin, loader, backhoe and implements are optional.",
+      "image": {
+        "url": "https://shopcdnalpha.grainajz.com/category/512042/5307/3ab9595254e918c6ac0e4d6d6f72e247/IMG_3884.JPG",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-disc-harrow",
+      "name": "Sanfagri Disc Harrow",
+      "category": "Farm Equipment",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Tractor-mounted disc harrow for breaking clods and preparing a seedbed. Match tractor power and working width to the field and soil conditions; request the available disc size and configuration.",
+      "image": {
+        "url": "https://electroshop.md/images/cache/products/diskovaya-borona-17-mdisk-460mm/800x600/67f39e934b2130.47439334_ljmnifqegphko.jpeg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-hydraulic-turnover-plow",
+      "name": "Sanfagri Hydraulic Turnover Plow",
+      "category": "Farm Equipment",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Hydraulic reversible plough for deep tillage, residue burial and land reclamation. The manufacturer lists 3–6 bottom configurations for 50–280 HP tractors, with adjustable working width and a 3-point hitch. Confirm model, tractor match and included hydraulic parts.",
+      "image": {
+        "url": "https://images.ever-power.net/uploads/2024/09/Disc-Ploughs-32.webp",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-disc-plough",
+      "name": "Sanfagri Disc Plough",
+      "category": "Farm Equipment",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Tractor-mounted disc plough for primary tillage, stubble cleaning and hard or weedy fields. The source lists a 1LYQ-320 configuration with three discs, 600 mm working width and 25–30 HP matched power. Confirm available size and tractor compatibility.",
+      "image": {
+        "url": "https://image.made-in-china.com/202f0j00MLCBelZfCYkR/Hot-Sale-Small-Farm-Tractor-Use-Heavy-Duty-2-3-4-5-6-7-Disk-Plough-Cultivators-Plow-with-Top-Quality.webp",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-maize-planter",
+      "name": "Sanfagri Maize Planter",
+      "category": "Farm Equipment",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Tractor-mounted maize planter for row planting. Ask for row count, seed spacing, fertilizer box options, compatible tractor power and current price.",
+      "image": {
+        "url": "https://image.made-in-china.com/202f0j00LsRUKhdZlDbj/2-6-Rows-Corn-Planter-Maize-Planter-with-Fertilize-Box-Farm-Seeder.webp",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-wheat-seeder",
+      "name": "Sanfagri Wheat Seeder",
+      "category": "Farm Equipment",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Multi-row seeder for wheat and other grains. The source describes simultaneous seed and fertilizer placement, adjustable depth and density, and compatibility with 20–90 HP tractors including 354, 504 and 804 models. Confirm row configuration and included equipment.",
+      "image": {
+        "url": "https://images.moneycontrol.com/static-hindinews/2024/11/4-farmimg.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-two-way-disc-plough",
+      "name": "Sanfagri Two-Way Disc Plough",
+      "category": "Farm Equipment",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Reversible disc plough for dry land, hard soil and smaller or terraced fields. The manufacturer lists a 1LY(SX)-325, 3-disc model with 750 mm working width and 60–65 HP matched power. Confirm direction-changing mechanism and tractor fit.",
+      "image": {
+        "url": "https://image.made-in-china.com/2f0j00pholVGmMMACB/Tractor-3-Point-Hitch-New-Type-Italian-Design-Disc-Plough-Plow.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-subsoiler",
+      "name": "Sanfagri Subsoiler",
+      "category": "Farm Equipment",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Tractor-mounted subsoiler for loosening compacted soil beneath the surface. Request the available tine count, working depth, power requirement and hitch configuration.",
+      "image": {
+        "url": "https://img.agriexpo.online/de/images_ag/photo-g/192754-19598473.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-rotary-tiller",
+      "name": "Sanfagri Rotary Tiller",
+      "category": "Farm Equipment",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Rotary tiller for soil loosening, ploughing and seedbed preparation in fields, orchards and greenhouses. The manufacturer lists 1.0–2.0 m working widths and tractor matching from 12–120 HP, depending on model. Ask for the matching size and price.",
+      "image": {
+        "url": "https://shopcdnalpha.grainajz.com/category/512042/5307/2adcd6b58ebc15cf843a06ba67f55f36/photobank_%286%29.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-backhoe-loader",
+      "name": "Sanfagri Integrated Front Loader & Rear Digger",
+      "category": "Construction Machinery",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Integrated front shovel and rear digging attachment listed for agricultural and construction work. Request the base machine, bucket sizes, operating specifications, certification and delivered quotation.",
+      "image": {
+        "url": "https://www.profilt.lt/storage/articles/May2023/5.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-all-terrain-forklift",
+      "name": "Sanfagri 4WD All-Terrain Forklift",
+      "category": "Construction Machinery",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Four-wheel-drive forklift listed for uneven ground and outdoor material handling. Ask for rated capacity, lift height, mast options, engine specification and current quotation.",
+      "image": {
+        "url": "https://www.eima.it/images/espositori/schede/222_1.jpg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "legacyId": "sf-four-wheel-agricultural-vehicle",
+      "name": "Sanfagri Four-Wheel Agricultural Vehicle",
+      "category": "Farm Transport & Utility",
+      "priceKes": null,
+      "isNew": false,
+      "description": "Compact four-wheel farm transporter for moving grain, fertilizer, tools and other loads on farmland, orchards and country roads. The source describes a cargo box, fuel-efficient engine and compatibility with selected farm implements. Confirm payload and configuration.",
+      "image": {
+        "url": "https://shopcdnalpha.grainajz.com/category/512042/5307/05da34e6b8ac474ad9e2a6a5d3b0bf53/1.jpg",
+        "width": null,
+        "height": null
+      }
+    }
+  ]
+}

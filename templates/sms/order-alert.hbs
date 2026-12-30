@@ -1,0 +1,5 @@
+New {{#if (eq order.source "whatsapp")}}WhatsApp {{/if}}order {{order.ref}}:
+{{#each items}}{{qty}}x {{name}}{{#unless @last}}, {{/unless}}{{/each}}. {{kes order.subtotalKes}}.
+{{#if plan}}Lipa Mdogo Mdogo: deposit {{kes plan.deposit}} then {{order.planCount}} {{order.planFrequency}} payments.{{/if}}
+{{order.customerName}} {{order.customerPhone}}.
+{{#if (eq order.fulfilment "pickup")}}Pickup.{{else}}Deliver to {{order.town}}, {{order.county}}.{{/if}}

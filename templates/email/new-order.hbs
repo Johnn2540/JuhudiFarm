@@ -1,0 +1,21 @@
+Order {{order.ref}} — {{datetime order.createdAt}}
+
+{{#each items}}
+{{qty}} x {{name}} @ {{kes unitPriceKes}} = {{kes lineTotalKes}}
+{{/each}}
+
+Subtotal: {{kes order.subtotalKes}}
+{{#if plan}}
+Payment: Lipa Mdogo Mdogo ({{order.planDepositPercent}}% deposit, {{order.planCount}} {{order.planFrequency}} {{plural order.planCount "payment" "payments"}})
+{{#each plan.schedule}}
+  {{#if (eq seq 0)}}Deposit{{else}}Payment {{seq}}{{/if}}: {{kes amountKes}} by {{date dueDate}}
+{{/each}}
+{{else}}
+Payment: in full
+{{/if}}
+
+Customer: {{order.customerName}}, {{phone order.customerPhone}}
+{{#if (eq order.fulfilment "pickup")}}Pickup at the showroom{{else}}Delivery: {{order.town}}, {{order.county}} County{{/if}}
+{{#if order.notes}}Notes: {{order.notes}}{{/if}}
+
+Manage: {{adminUrl}}
