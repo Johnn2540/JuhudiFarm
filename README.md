@@ -98,6 +98,20 @@ password, or with **Continue with Google** if their login email is that Google a
 - First admin: `npm run admin:create -- --email … --name … --password …` (against the database in `.env`).
 - If a session ends while the admin is open, it returns to the login screen.
 
+## Phone app (PWA)
+
+Customers can install the shop on their phone from the browser; no app store is involved.
+
+- **Install card** (`public/pwa.js`): Android shows **Install**; iPhones get "Share → Add to Home Screen" steps, because
+  Apple doesn't let websites open an install window. It waits while someone is typing or has a product, the cart or
+  checkout open. After **Not now** it asks again after 3 days, then 7, then every 30. Ignored: after a day.
+- **Installed**: never shown again on that phone (Android detects it; on iPhone the customer taps **I've added it**).
+  If the app is removed later, Android may offer it again.
+- **Service worker** (`public/sw.js`): only shows the offline page (`templates/pages/offline.html.hbs`). Prices, orders
+  and sign-in always come from the network. Read the note at the top of the file before removing it.
+- **Name, colours, shortcuts** → `public/manifest.webmanifest`. **Icons** → `npm run pwa:icons`.
+- Installing needs HTTPS (or `localhost`/`127.0.0.1`).
+
 ## Everyday commands
 
 | Command | What it does |
@@ -112,6 +126,8 @@ password, or with **Continue with Google** if their login email is that Google a
 | `npm test` | Database, API and template tests (no network needed) |
 | `npm run test:e2e -- http://127.0.0.1:8090 .` | Full browser test against a running test server |
 | `npm run test:layout` | Checks every screen width from 320px to 1920px |
+| `npm run test:pwa -- http://127.0.0.1:8090` | Browser test of the phone app: install card, "Not now", installed, offline page |
+| `npm run pwa:icons` | Remake the phone app icons after changing the logo |
 | `python tests/accounts_e2e.py http://127.0.0.1:8091 .` | Browser test for Google buttons, customer requests and admin sign-in (see the file's header) |
 
 ## Changing things

@@ -2,6 +2,7 @@
  * HTTP application (Hono): storefront API (catalogue, orders, order tracking, call-backs), staff sign-in,
  * admin API, SEO routes (product pages, sitemap) and static files (storefront, admin panel, uploads).
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Hono, type Context } from "hono";
@@ -341,6 +342,7 @@ export function createApp(deps: Deps) {
       baseUrl: cfg.BASE_URL,
       host: new URL(cfg.BASE_URL).host.replace(/^www\./, ""),
       cssHref: await siteCss(),
+      pwaHead: await pwaHead(),
       year: new Date().getFullYear(),
       waUrl: wa,
       waAdvice: wa && `${wa}?text=${encodeURIComponent(`Hello ${s.business.name}, I need help choosing the right machine. This is what I need it for: `)}`,
@@ -392,6 +394,31 @@ export function createApp(deps: Deps) {
     return cssHref;
   }
 
+  /**
+   * <head> tags that make the shop installable on phones: manifest, iPhone icon and the install card (public/pwa.js).
+   * The script's address changes with its contents, so phones and Cloudflare never keep an old copy.
+   */
+  let pwaTags: string | null = null;
+  async function pwaHead() {
+    if (pwaTags) return pwaTags;
+    const js = await fs.readFile(path.join(cfg.siteDir, "pwa.js")).catch(() => null);
+    const v = js ? `?v=${createHash("sha256").update(js).digest("hex").slice(0, 10)}` : "";
+    pwaTags = [
+      `<link rel="manifest" href="/manifest.webmanifest">`,
+      `<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">`,
+      `<meta name="apple-mobile-web-app-title" content="Juhudi Farm">`,
+      `<script src="/pwa.js${v}" defer></script>`,
+    ].join("");
+    return pwaTags;
+  }
+
+  /** Shown by the service worker (public/sw.js) when there is no internet. Self-contained: no other files needed. */
+  app.get("/offline", async (c) => {
+    c.header("X-Robots-Tag", "noindex");
+    edgeCache(c, 300, 86_400);
+    return c.html(render("pages/offline.html", { s: (await getCatalog(db)).settings }));
+  });
+
   /** Card data for templates/pages/_pcard.html.hbs. */
   const card = (p: StoreProduct) => ({
     slug: p.slug, name: p.name, category: p.category, isNew: p.isNew,
@@ -415,6 +442,7 @@ export function createApp(deps: Deps) {
       `<meta property="og:url" content="${cfg.BASE_URL}/">`,
       `<meta property="og:image" content="${cfg.BASE_URL}/products/chaff-cutter.jpeg">`,
       ldScript(storeLd(s, cfg.BASE_URL, catalog.categories.filter((x) => used.has(x.name))), websiteLd(s, cfg.BASE_URL)),
+      await pwaHead(),
     ].join("");
     edgeCache(c, 300, 86_400);
     return c.html(html.replace(/<meta property="og:image"[^>]*>/, "").replace("</head>", `${head}</head>`));
@@ -747,7 +775,7 @@ function publicOrder(o: OrderWithItems) {
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
-  ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml",
+  ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml", ".webmanifest": "application/manifest+json",
 };
 
 /**
@@ -782,7 +810,8 @@ function staticDir(root: string, prefix: string, opts: { spa?: boolean; immutabl
     } else if (opts.immutable || (opts.hashedAssets && /^\/assets\//.test(rel))) {
       c.header("Cache-Control", "public, max-age=31536000, immutable");
       c.header("Vercel-CDN-Cache-Control", "max-age=31536000");
-    } else c.header("Cache-Control", "public, max-age=86400");
+    } else if (rel === "/sw.js") c.header("Cache-Control", "no-cache, no-store, must-revalidate"); // updates must reach phones at once
+    else c.header("Cache-Control", "public, max-age=86400");
     return c.body(new Uint8Array(data));
   };
 }

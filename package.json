@@ -25,6 +25,8 @@
     "storefront:version": "node storefront/version.mjs",
     "storefront:build": "npm run storefront:js && npm run storefront:version && npm run storefront:html && npm run storefront:css && npm run storefront:version",
     "test:e2e": "python tests/fullstack_e2e.py",
+    "pwa:icons": "tsx scripts/pwa-icons.ts",
+    "test:pwa": "python tests/pwa_e2e.py",
     "test:layout": "python storefront/tests/layout_sweep.py",
     "admin:password": "tsx scripts/set-password.ts"
   },
